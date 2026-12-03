@@ -1,0 +1,11 @@
+{
+  "extends": "../../apps/desktop/tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "typeRoots": ["../../apps/desktop/node_modules/@types"],
+    "esModuleInterop": true
+  },
+  "include": ["src", "../../apps/desktop/src/vite-env.d.ts"]
+}
