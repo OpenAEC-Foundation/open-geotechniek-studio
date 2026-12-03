@@ -100,6 +100,7 @@
     "fileName": "carte"
   },
   "bro": {
+    "requestTimeout": "Le service BRO ne répond pas dans les {{seconds}} secondes. Veuillez réessayer.",
     "docChangedKeep": "Le document actif a changé ; la sélection restante est conservée.",
     "docChanged": "Le document actif a changé.",
     "added": "{{n}} CPT BRO ajouté(s)",

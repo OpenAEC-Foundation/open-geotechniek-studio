@@ -100,6 +100,7 @@
     "fileName": "kaart"
   },
   "bro": {
+    "requestTimeout": "De BRO-dienst reageert niet binnen {{seconds}} seconden. Probeer het opnieuw.",
     "docChangedKeep": "Het actieve document is gewijzigd; resterende selectie behouden.",
     "docChanged": "Het actieve document is gewijzigd.",
     "added": "{{n}} BRO-sondering(en) toegevoegd",

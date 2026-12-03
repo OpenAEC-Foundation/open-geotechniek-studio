@@ -17,6 +17,25 @@ import {isBroLimit} from "./broSearch";
 
 const BRO_BASE = "https://publiek.broservices.nl";
 const SEARCH_START_DATE = "2017-01-01";
+const BRO_TIMEOUT_MS = 10000;
+
+/** Keep the deadline active until the response body has been read as well. */
+async function readBroXml(url: string, init?: RequestInit) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), BRO_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, { ...init, signal: controller.signal });
+    return { ok: response.ok, status: response.status, text: await response.text() };
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new Error(i18next.t("map:bro.requestTimeout", {
+        defaultValue: "De BRO-dienst reageert niet binnen {{seconds}} seconden. Probeer het opnieuw.",
+        seconds: BRO_TIMEOUT_MS / 1000,
+      }));
+    }
+    throw error;
+  } finally { clearTimeout(timer); }
+}
 
 /** Mirror van Rust `BroFeature` — gebruikt door MapView's markers. */
 export interface BroFeature {
@@ -65,17 +84,17 @@ type BroKind = "cpt" | "bore";
 /** Get full CPT dispatch XML. */
 export async function fetchBroCptXml(broId: string): Promise<string> {
   const url = `${BRO_BASE}/sr/cpt/v1/objects/${encodeURIComponent(broId)}`;
-  const r = await fetch(url, { headers: { Accept: "application/xml" } });
+  const r = await readBroXml(url, { headers: { Accept: "application/xml" } });
   if (!r.ok) throw new Error(`BRO CPT ${broId}: HTTP ${r.status}`);
-  return r.text();
+  return r.text;
 }
 
 /** Get full BHR-GT dispatch XML. */
 export async function fetchBroBoreXml(broId: string): Promise<string> {
   const url = `${BRO_BASE}/sr/bhrgt/v2/objects/${encodeURIComponent(broId)}`;
-  const r = await fetch(url, { headers: { Accept: "application/xml" } });
+  const r = await readBroXml(url, { headers: { Accept: "application/xml" } });
   if (!r.ok) throw new Error(`BRO BHR ${broId}: HTTP ${r.status}`);
-  return r.text();
+  return r.text;
 }
 
 // ── Internals ─────────────────────────────────────────────────────
@@ -96,7 +115,7 @@ async function postCharacteristics(url: string, bbox: BroBBox): Promise<string> 
       },
     },
   };
-  const r = await fetch(url, {
+  const r = await readBroXml(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -105,13 +124,13 @@ async function postCharacteristics(url: string, bbox: BroBBox): Promise<string> 
     body: JSON.stringify(body),
   });
   if (!r.ok) {
-    const raw=await r.text();
+    const raw=r.text;
     const document=new DOMParser().parseFromString(raw,'text/xml');
     const message=document.getElementsByTagName('parsererror').length?raw:document.documentElement.textContent??raw;
     if(isBroLimit(message))throw new Error('OGS_BRO_RESULT_LIMIT: '+message.slice(0,400));
     throw new Error(`BRO HTTP ${r.status}: ${message.slice(0,400)}`);
   }
-  return r.text();
+  return r.text;
 }
 
 /**
