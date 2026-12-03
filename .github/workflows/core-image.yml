@@ -1,0 +1,117 @@
+name: Geotechniek core container
+
+on:
+  pull_request:
+    paths:
+      - 'packages/core/**'
+      - 'apps/desktop/src/**'
+      - 'apps/desktop/package*.json'
+      - 'scripts/build-core.mjs'
+      - 'scripts/test-core-container.mjs'
+      - 'deploy/Dockerfile'
+      - '.dockerignore'
+      - '.github/workflows/core-image.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Optional existing release tag to test; empty tests this workflow commit. Never publishes.'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-image-${{ github.event.release.tag_name || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    outputs:
+      ref: ${{ steps.source.outputs.ref }}
+      version: ${{ steps.source.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Pin source commit and validate release version
+        id: source
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const version = JSON.parse(fs.readFileSync('packages/core/package.json')).version;
+          const app = JSON.parse(fs.readFileSync('apps/desktop/package.json')).version;
+          if (!/^20\d{2}\.[1-9]\d?\.\d+$/.test(version) || app !== version) throw new Error('Invalid or mismatched core/app version');
+          if (process.env.RELEASE_TAG && process.env.RELEASE_TAG !== `v${version}`) throw new Error('Tag/version mismatch');
+          const ref = execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'utf8'}).trim();
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `ref=${ref}\nversion=${version}\n`);
+          JS
+  smoke:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.source.outputs.ref }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - name: Build a runnable image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/Dockerfile
+          platforms: linux/${{ matrix.arch }}
+          load: true
+          tags: geotechniek-core:test-${{ matrix.arch }}
+          cache-from: type=gha,scope=core-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=core-${{ matrix.arch }}
+      - name: Verify container health, authentication and API
+        run: node scripts/test-core-container.mjs geotechniek-core:test-${{ matrix.arch }} linux/${{ matrix.arch }}
+  publish:
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    needs: [source, smoke]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.source.outputs.ref }}
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish both architectures with provenance and SBOM
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/openaec-foundation/geotechniek-core:${{ needs.source.outputs.version }}
+            ghcr.io/openaec-foundation/geotechniek-core:latest
+          provenance: mode=max
+          sbom: true
