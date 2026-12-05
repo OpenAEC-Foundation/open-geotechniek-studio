@@ -25,7 +25,8 @@ function digest(value: unknown): string {
 
 const ROOT = resolve(__dirname, "../../../..");
 const PARITY = resolve(ROOT, "packages/core/test/file-parity.json");
-const text = (path: string, enc: BufferEncoding = "utf8") => readFileSync(resolve(ROOT, path), enc);
+// Regeleinden gelijk trekken: een checkout met autocrlf mag de vingerafdrukken niet veranderen.
+const text = (path: string, enc: BufferEncoding = "utf8") => readFileSync(resolve(ROOT, path), enc).replace(/\r\n/g, "\n");
 const plain = (v: unknown) => JSON.parse(JSON.stringify(v));
 
 const BHR_XML = text("tests/fixtures/bore/bhr-gt.xml");

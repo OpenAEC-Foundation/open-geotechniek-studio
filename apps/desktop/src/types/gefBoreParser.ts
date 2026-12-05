@@ -27,7 +27,9 @@ export function parseGefBore(content: string, filename: string): Bore {
   const end = /^\s*#EOH\s*=?[^\S\r\n]*$/im.exec(content);
   if (!end) throw new Error(m("gefBore.missingEoh", "GEF-boring mist #EOH."));
   const header = new Map<string, string[]>();
-  for (const line of content.slice(0, end.index).split(/\r?\n/)) {
+  // De #EOH-regex kan tussen \r en \n beginnen; splits daarom ook op een losse \r, anders valt bij
+  // Windows-regeleinden de laatste kopregel (vaak #ZID) weg.
+  for (const line of content.slice(0, end.index).split(/\r\n|\r|\n/)) {
     const match = /^\s*#(\w+)\s*=\s*(.*)$/.exec(line);
     if (!match) continue;
     const key = match[1].toUpperCase();

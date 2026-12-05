@@ -366,7 +366,8 @@ test("MCP external stdio client initializes, lists tools and calls settlement", 
 
 // ---------------------------------------------------------------- files, exports, edits, projects (ops)
 const repo = new URL("../../", import.meta.url);
-const repoText = (p, enc = "utf8") => fs.readFileSync(new URL(p, repo), enc);
+// Regeleinden gelijk trekken: een checkout met autocrlf mag de vingerafdrukken niet veranderen.
+const repoText = (p, enc = "utf8") => fs.readFileSync(new URL(p, repo), enc).replace(/\r\n/g, "\n");
 const fileParity = JSON.parse(fs.readFileSync(new URL("test/file-parity.json", import.meta.url), "utf8"));
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const fsPath = (url) => decodeURIComponent(url.pathname).replace(/^\/([A-Za-z]:)/, "$1");
