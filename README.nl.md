@@ -110,7 +110,20 @@ Een projectbestand bewaart de sonderingen, de importmeldingen, de situatietekeni
 
 ## MCP
 
-De desktopapp heeft een MCP-server voor een AI-assistent. `open-geo-studio --mcp-studio` bedient het geopende Studio-venster: bestanden openen, projectgegevens wijzigen, paalberekeningen toevoegen en aanpassen, de draagvermogentabel lezen, een weergave openen en een PDF-rapport wegschrijven. Een indicator rechtsonder toont wanneer een client verbonden is en wat hij doet. De server draait alleen op je eigen computer, werkt met absolute paden en opent nooit een bestandsdialoog. `open-geo-studio --mcp` start een aparte modus zonder venster. Zie [docs/API.md](docs/API.md).
+De desktopapp heeft een MCP-server voor een AI-assistent. `open-geo-studio --mcp-studio` bedient het geopende Studio-venster: bestanden openen, projectgegevens wijzigen, paalberekeningen toevoegen en aanpassen, de draagvermogentabel lezen, een weergave openen en een PDF-rapport wegschrijven. Een indicator rechtsonder toont wanneer een client verbonden is en wat hij doet. De server draait alleen op je eigen computer, werkt met absolute paden en opent nooit een bestandsdialoog. `open-geo-studio --mcp` is de MCP-server van de headless rekenkern: alle rekenmodules, rapporten, bestanden en projecten, zonder venster. Zie [docs/API.md](docs/API.md).
+
+## Headless gebruiken
+
+Alles wat zonder venster zinvol is, werkt ook headless: alle rekenmodules met hun rapport, het sonderingsrapport, alle bestandsformaten lezen en schrijven, meetbewerkingen, BRO en hele projecten (openen, opslaan, doorrekenen, rapporteren). Met de geïnstalleerde app, zonder Node:
+
+```sh
+open-geo-studio --headless compute pile-bearing-capacity invoer.json --cpt S01.gef
+open-geo-studio --headless project report project.ifcgeo -o rapporten
+open-geo-studio --headless serve        # HTTP API
+open-geo-studio --mcp                   # MCP-server
+```
+
+De installers zetten het programma `ogs` naast de app (Windows: in de installatiemap, Linux: `/usr/bin/ogs`, macOS: in de app-bundel); de release heeft het ook als losse download en als Docker-image. Opdrachten: `ogs help`. Wat waar beschikbaar is: [docs/API-dekking.md](docs/API-dekking.md); details: [packages/core/README.md](packages/core/README.md).
 
 ## Testen en betrouwbaarheid
 
