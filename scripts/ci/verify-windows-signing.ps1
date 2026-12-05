@@ -19,6 +19,12 @@ if ($process.ExitCode -ne 0) { throw "Installer exited: $($process.ExitCode)" }
 try {
     Assert-Signed (Join-Path $installDir 'open-geo-studio.exe')
     Assert-Signed (Join-Path $installDir 'uninstall.exe')
+    # Headless: the program ogs next to the application, and open-geo-studio --headless (no window).
+    Assert-Signed (Join-Path $installDir 'ogs.exe')
+    node ../../scripts/smoke-ogs.mjs (Join-Path $installDir 'ogs.exe')
+    if ($LASTEXITCODE -ne 0) { throw 'Smoke test of the installed ogs.exe failed' }
+    node ../../scripts/smoke-ogs.mjs (Join-Path $installDir 'open-geo-studio.exe') --headless
+    if ($LASTEXITCODE -ne 0) { throw 'Smoke test of open-geo-studio.exe --headless failed' }
 } finally {
     $uninstaller = Join-Path $installDir 'uninstall.exe'
     if (Test-Path $uninstaller) {
