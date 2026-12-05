@@ -264,3 +264,14 @@ export function computeSystems(base:PileInput,cpts:Map<string,Cpt>,config:Capaci
   ...(config.extraTypes??[]).filter(t=>t.pileTypeId!==base.pileTypeId).map(t=>({pileTypeId:t.pileTypeId,main:false,
    m:computeCapacityMatrix(typeInput(base,t.pileTypeId),cpts,{...config,sizesMm:t.sizesMm})}))];
 }
+
+/** Samenvatting van een tabel als platte gegevens: Rc;net;d of de reden per cel, en per maat het gekozen niveau (MCP en headless kern). */
+export function capacitySummary(m:CapacityMatrix) {
+ return {
+  sizesMm:m.sizesMm, toeNaps:m.toeNaps, target:m.target,
+  choices:chooseLevels(m),
+  soundings:m.cpts.map(c=>({cptId:c.cptId,missing:c.missing,note:c.profileNote,
+   rcNetD:c.cells.map(row=>row.map(cell=>cell.result.ok?cell.result.summary.rcNetD:null)),
+   reasons:c.cells.map(row=>row.map(cell=>cell.result.ok?null:invalidReason(cell.result.error,cell.result.errorCode)))})),
+ };
+}

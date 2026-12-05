@@ -4,6 +4,7 @@ import i18next from "i18next";
 import { useCptStore } from "../store/useCptStore";
 import { saveBlobAsFile } from "../utils/browserSave";
 import { documentIfcxText, type IfcxSource } from "./documentIfcx";
+import { ifcxFileName } from "./fileName";
 
 /** Bron voor de IFCX van het actieve document; null zonder sonderingen. */
 export function activeIfcxSource(): IfcxSource | null {
@@ -15,10 +16,7 @@ export function activeIfcxSource(): IfcxSource | null {
   return null;
 }
 
-/** Bestandsnaam zonder tekens die Windows of macOS weigeren. */
-export function ifcxFileName(title: string): string {
-  return `${(title || "project").replace(/[\\/:*?"<>|]+/g, "_").trim() || "project"}.ifcx`;
-}
+export { ifcxFileName } from "./fileName";
 
 /** Vraagt een opslaglocatie en schrijft de IFCX; geeft het pad/de naam terug, of null bij annuleren. */
 export async function exportActiveIfcx(): Promise<string | null> {

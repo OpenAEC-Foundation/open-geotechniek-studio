@@ -4,3 +4,5 @@
 **/dist
 **/.env*
 release-artifacts
+**/dist-bin
+**/src-tauri/binaries

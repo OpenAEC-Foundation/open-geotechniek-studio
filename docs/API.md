@@ -9,9 +9,20 @@ The Node core (`@openaec/geotechniek-core`, `packages/core`) runs every calculat
 | Form | Start | Covers |
 | --- | --- | --- |
 | Library (Node and browser ESM) | `import { compute, report } from '@openaec/geotechniek-core'` | everything |
-| HTTP API v1 + v2 | `npx ogs serve` or `node packages/core/dist/server.mjs` (127.0.0.1:8788) | `GET /modules`, `GET /modules/{id}/schema`, `POST /modules/{id}/default`, `POST /modules/{id}/compute`, `POST /modules/{id}/report` (application/pdf), `POST /cpt/report`, `POST /cpt/layers`, `GET /openapi.json`; v1 unchanged |
-| MCP (stdio) | `npx ogs mcp` | `list_modules`, `module_schema`, `default_input`, `compute_module`, `module_report`, `cpt_report`, `cpt_layers` + the v1 tools |
-| CLI | `npx ogs …` | `modules`, `schema`, `default`, `compute`, `report`, `cpt-report`, `parse` |
+| HTTP API v1 + v2 | `ogs serve` (127.0.0.1:8788), Docker image | modules (`/modules/{id}/schema`, `…/default`, `…/compute`, `…/report`), `POST /cpt/report`, `POST /cpt/layers`, and the operations: `/files/read`, `/cpt/export`, `/cpt/geojson`, `/cpt/bro-xml`, `/cpt/edit`, `/cpt/coordinates`, `/cpt/dissipation`, `/cpt/layer-interpretation`, `/cpt/magnetometer`, `/cpt/soil-model`, `/bro/search`, `/bro/fetch`, `/pile/capacity-table`, `/pile/pile-plan`, `/project/read`, `/project/save`, `/project/compute`, `/project/report`, `/project/ifcx`, `/project/placements`; `GET /openapi.json`; v1 unchanged |
+| MCP (stdio) | `ogs mcp`, `open-geo-studio --mcp` | `list_modules`, `module_schema`, `default_input`, `compute_module`, `module_report`, `cpt_report`, `cpt_layers`, one tool per operation (`read_file`, `cpt_export`, …, `project_report`) + the v1 tools |
+| CLI | `ogs …`, `open-geo-studio --headless …` | `modules`, `schema`, `default`, `compute`, `report`, `cpt-report`, `parse`, `read`, `export`, `geojson`, `bro-xml`, `edit`, `coordinates`, `dissipation`, `layers`, `magnetometer`, `soil-model`, `bro search/get`, `capacity-table`, `pile-plan`, `project info/new/add/compute/report/ifcx/placements`, `ops`, `call` |
+
+Where it runs, without Node or a checkout:
+
+| Where | How |
+| --- | --- |
+| Installed app (Windows, macOS, Linux) | `open-geo-studio --headless <ogs command>` and `open-geo-studio --mcp`; the program `ogs` is installed next to the app (Windows install folder, `/usr/bin/ogs`, `….app/Contents/MacOS/ogs`). No window, also without a display |
+| Stand-alone program | `ogs-<version>-<platform>` from the release page (Node single executable application) |
+| Docker | `ghcr.io/openaec-foundation/geotechniek-core:<version>` (`deploy/Dockerfile`): `ogs serve` by default, `ogs …` as command |
+| npm package | `npm i @openaec/geotechniek-core` (`npx ogs …`), Node 22 or later |
+
+Which function of the app is available where (and what is not headless, with the reason): [API-dekking.md](API-dekking.md).
 
 | Module | compute | schema/defaults | report |
 | --- | --- | --- | --- |
@@ -22,7 +33,7 @@ The Node core (`@openaec/geotechniek-core`, `packages/core`) runs every calculat
 
 Details, differences of headless reports and examples: [packages/core/README.md](../packages/core/README.md). Integration in Open CalcSheet Studio: [integratie-open-calcsheet-studio.md](integratie-open-calcsheet-studio.md).
 
-Nederlands, kort: alle rekenmodules, hun rapporten en het sonderingsrapport draaien zonder venster via de Node-kern (bibliotheek, HTTP API v2, MCP of de opdrachtregel `ogs`), met dezelfde code en getallen als de app. De desktop-modus `--mcp` is een oudere, afzonderlijke Rust-server zonder deze modules; `--mcp-studio` bedient het open venster en kan nu berekeningen van alle modules van de app toevoegen.
+Nederlands, kort: alle rekenmodules, hun rapporten, het sonderingsrapport, alle bestandsformaten, meetbewerkingen, BRO en hele projecten draaien zonder venster via de kern (bibliotheek, HTTP API v2, MCP of de opdrachtregel `ogs`), met dezelfde code en getallen als de app. De geïnstalleerde app doet dat met `open-geo-studio --headless …` en `open-geo-studio --mcp` (zonder Node; het programma `ogs` staat naast de app). De oudere Rust-MCP-server heet nu `--mcp-legacy` (en is de terugval van `--mcp` als `ogs` ontbreekt); `--mcp-studio` bedient het open venster. Overzicht per functie: [API-dekking.md](API-dekking.md).
 
 The legacy desktop-binary API below remains loopback-only and stateful. Raw GEF/BRO import and the old GEF writer are disabled because those paths could shift invalid columns or omit source channels. Its native reports and layer engine remain older implementations; use the shared Node core for the current interpretation/report contract. Do not expose this legacy service through a network proxy. For validated parsing use the Node core and pass CPT JSON snapshots into the desktop. IFC4x3 generation has been disabled because the legacy writer is not schema-valid; explicitly request experimental `ifcx` where needed. The default legacy IFC request will now return an error.
 
@@ -37,7 +48,7 @@ open-geo-studio --serve --port 8791
 
 De server bindt uitsluitend op `127.0.0.1` (alleen lokaal bereikbaar,
 geen authenticatie nodig of aanwezig). Dezelfde kernfuncties zijn ook
-beschikbaar als MCP-server (`open-geo-studio --mcp`, stdio-transport);
+beschikbaar als MCP-server (`open-geo-studio --mcp-legacy`, stdio-transport);
 beide roepen dezelfde interne `*_core`-functies aan als de desktop-GUI.
 
 `GET /api` geeft de volledige endpoint-catalogus machine-leesbaar terug.
@@ -181,14 +192,14 @@ een situatietekening-state scriptmatig om te zetten.
 
 ## MCP-server
 
-Dezelfde functionaliteit is beschikbaar via `open-geo-studio --mcp`
+Dezelfde functionaliteit is beschikbaar via `open-geo-studio --mcp-legacy`
 (Model Context Protocol over stdio) met tools voor CPT-import, lagen,
 exports, BRO, IFC en rapporten. De `report_preview`-tool accepteert
 dezelfde optionele `sections`-selectie als `POST /api/report`.
 
 ### MCP-bediening van het geopende Studio-venster
 
-Start de desktop-app en verbind een MCP-client met dezelfde executable en argument `--mcp-studio`. Deze modus werkt rechtstreeks op de projecten, sonderingen en berekeningen van het geopende hoofdvenster. De bestaande `--mcp`-modus blijft een afzonderlijke headless server met eigen toestand.
+Start de desktop-app en verbind een MCP-client met dezelfde executable en argument `--mcp-studio`. Deze modus werkt rechtstreeks op de projecten, sonderingen en berekeningen van het geopende hoofdvenster. `--mcp` is de staatloze MCP-server van de headless kern (zie boven); de oudere headless server met eigen toestand is `--mcp-legacy`.
 
 ```json
 {

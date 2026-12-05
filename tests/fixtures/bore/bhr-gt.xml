@@ -1,0 +1,4 @@
+<?xml version="1.0"?><dispatchDataResponse xmlns:bhrgtcom="http://www.broservices.nl/xsd/bhrgtcommon/2.1" xmlns="http://www.broservices.nl/xsd/dsbhr-gt/2.1"><BHR_GT_O><broId>BHR000000000001</broId>
+<bhrgtcom:layer><bhrgtcom:upperBoundary uom="m">0.00</bhrgtcom:upperBoundary><bhrgtcom:lowerBoundary uom="m">1.00</bhrgtcom:lowerBoundary><bhrgtcom:soil><bhrgtcom:geotechnicalSoilName>zwakGrindigZand</bhrgtcom:geotechnicalSoilName><bhrgtcom:colour>standaardBruin</bhrgtcom:colour></bhrgtcom:soil></bhrgtcom:layer>
+<bhrgtcom:layer><bhrgtcom:upperBoundary uom="m">1.00</bhrgtcom:upperBoundary><bhrgtcom:lowerBoundary uom="m">2.50</bhrgtcom:lowerBoundary><bhrgtcom:soil><bhrgtcom:geotechnicalSoilName>sterkZandigeKlei</bhrgtcom:geotechnicalSoilName></bhrgtcom:soil></bhrgtcom:layer>
+</BHR_GT_O></dispatchDataResponse>

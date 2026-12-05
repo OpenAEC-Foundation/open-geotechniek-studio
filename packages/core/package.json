@@ -39,6 +39,8 @@
     "test": "node --test test.mjs",
     "serve": "node dist/server.mjs",
     "mcp": "node dist/mcp.mjs",
-    "ogs": "node dist/cli.mjs"
+    "ogs": "node dist/cli.mjs",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "build:exe": "node ../../scripts/build-ogs-exe.mjs"
   }
 }

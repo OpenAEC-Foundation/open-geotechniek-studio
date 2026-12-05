@@ -20,6 +20,8 @@ import {
   cptLayers,
   openApi,
   MODULE_IDS,
+  OPERATIONS,
+  runOperation,
 } from "./index";
 
 const host = process.env.OGS_HOST ?? "127.0.0.1",
@@ -72,7 +74,7 @@ const server = http.createServer(async (req, res) => {
   if (method === "GET" && path === "/health") { send(200, { status: "ok", version }); return; }
   if (!authorised(req.headers.authorization)) { send(401, { error: "Unauthorised" }); return; }
   try {
-    if (method === "GET" && path === "/version") { send(200, { version, api: 1, apiVersions: [1, 2] }); return; }
+    if (method === "GET" && path === "/version") { send(200, { version, api: 1, apiVersions: [1, 2], operations: OPERATIONS.map((o) => o.path) }); return; }
     if (method === "GET" && path === "/openapi.json") { send(200, openApi()); return; }
     // ---- v1
     if (method === "POST" && ["/parse", "/validate", "/settlement", "/pad-foundation"].includes(path)) {
@@ -116,13 +118,33 @@ const server = http.createServer(async (req, res) => {
     }
     if (method === "POST" && path === "/cpt/report") {
       const body = await readJson(req, V2_LIMIT);
-      if (!Array.isArray(body.cpts) || !body.cpts.length) throw new HttpError(400, "Body needs a non-empty cpts array");
-      sendPdf(await cptReport(body.cpts, { project: body.project, sections: body.sections, bores: body.bores, lang: body.lang, brand: body.brand }), body.project?.title || "sonderingsrapport");
+      const hasCpts = Array.isArray(body.cpts) && body.cpts.length, hasBores = Array.isArray(body.bores) && body.bores.length;
+      if (!hasCpts && !hasBores) throw new HttpError(400, "Body needs a non-empty cpts (or bores) array");
+      sendPdf(await cptReport(body.cpts ?? [], { project: body.project, sections: body.sections, bores: body.bores, lang: body.lang, brand: body.brand, company: body.company }), body.project?.title || "sonderingsrapport");
       return;
     }
     if (method === "POST" && path === "/cpt/layers") {
       const body = await readJson(req, V2_LIMIT);
-      send(200, cptLayers(body.cpt ?? body));
+      send(200, cptLayers(body.cpt ?? body, body.cpt ? body.settings : undefined));
+      return;
+    }
+    // ---- operations (files, exports, edits, BRO, pile table, projects): see ops.ts
+    const op = method === "POST" ? OPERATIONS.find((o) => o.path === path) : undefined;
+    if (op) {
+      const body = await readJson(req, V2_LIMIT);
+      for (const key of op.input.required ?? []) if (body[key] === undefined) throw new HttpError(400, `Body needs "${key}"`);
+      let out;
+      try { out = await runOperation(op.name, body); }
+      catch (e) { throw new HttpError(op.network && /BRO|fetch|HTTP/.test(String(e)) ? 502 : 422, e instanceof Error ? e.message : String(e)); }
+      if ("json" in out) { send(200, out.json); return; }
+      if ("file" in out) {
+        const f = out.file, data = f.bytes ? Buffer.from(f.bytes) : Buffer.from(f.text ?? "", "utf8");
+        const warnings = f.warnings?.length ? { "x-ogs-warnings": encodeURIComponent(f.warnings.join(" | ")).slice(0, 4000) } : {};
+        res.writeHead(200, { "content-type": f.bytes ? f.mimeType : `${f.mimeType}; charset=utf-8`, "content-length": data.length, "content-disposition": `attachment; filename="${f.filename.replace(/[^\w.-]+/g, "_")}"`, "cache-control": "no-store", ...warnings });
+        res.end(data);
+        return;
+      }
+      send(200, { ...(out.meta && typeof out.meta === "object" ? out.meta : {}), files: out.files.map((f) => ({ filename: f.filename, mimeType: f.mimeType, ...(f.bytes ? { base64: Buffer.from(f.bytes).toString("base64") } : { text: f.text }), ...(f.warnings ? { warnings: f.warnings } : {}) })) });
       return;
     }
     send(404, { error: "Unknown endpoint" });
@@ -131,7 +153,7 @@ const server = http.createServer(async (req, res) => {
     else send(400, { error: error instanceof Error ? error.message : "Invalid request" });
   }
 });
-server.requestTimeout = 60000;
+server.requestTimeout = 120000;
 server.listen(port, host, () =>
   process.stderr.write(JSON.stringify({ service: "geotechniek-core", version, host, port, api: [1, 2] }) + "\n"),
 );

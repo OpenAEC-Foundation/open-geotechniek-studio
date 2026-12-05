@@ -170,7 +170,11 @@ Wie liever een proces gebruikt dan een in-process pakket: hetzelfde contract bes
 HTTP API v2 (`npx ogs serve`; `GET /modules`, `GET /modules/{id}/schema`,
 `POST /modules/{id}/compute`, `POST /modules/{id}/report`, `POST /cpt/report`, beschreven in
 `GET /openapi.json`), als MCP-server (`npx ogs mcp`) en als opdrachtregel (`ogs compute`,
-`ogs report`). Zie `packages/core/README.md`.
+`ogs report`). Daarnaast zijn er bewerkingen voor bestanden (alle formaten van de app lezen,
+GEF/CSV/BRO-XML/IFCX schrijven), BRO en hele projecten (openen, opslaan, doorrekenen,
+rapporteren). Zonder Node kan dat met het programma `ogs` dat met de app wordt geïnstalleerd
+(`open-geo-studio --headless …`, `open-geo-studio --mcp`) of als losse download. Zie
+`packages/core/README.md` en het overzicht per functie in [API-dekking.md](API-dekking.md).
 
 ## Beperkingen
 

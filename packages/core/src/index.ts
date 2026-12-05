@@ -1,3 +1,4 @@
+import "ogs:dom";
 export {exportGef} from "../../../apps/desktop/src/types/gefWriter";
 export {analyzeLayers,withLayerInterpretation} from "../../../apps/desktop/src/utils/layerAnalysis";
 export { decodeSource } from "../../../apps/desktop/src/utils/sourceEncoding";
@@ -10,6 +11,10 @@ export { validationOf } from "../../../apps/desktop/src/validation/report";
 export { detectLayers } from "../../../apps/desktop/src/utils/browserCore";
 export { registerImporter, validateCpt, parseDocument, toCpt, type CptSource } from "./cpt";
 export * from "./modules";
+export { readFile, parseCpts, parseBore, toBore, exportCpt, cptGeoJson, broXml, editCpt, applyCoordinates, dissipation, magnetometer, layerInterpretation } from "./formats";
+export { broSearch, broFetch } from "./bro";
+export { readProject, loadProject, saveProject, projectSummary, computeProject, projectReports, projectIfcx, projectPlacements } from "./project";
+export { OPERATIONS, OPERATION_NAMES, runOperation } from "./ops";
 export { openApi } from "./openapi";
 declare const __OGS_VERSION__: string;
 export const version = __OGS_VERSION__;

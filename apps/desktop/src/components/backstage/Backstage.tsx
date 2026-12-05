@@ -1,5 +1,6 @@
 import { dissipationLast } from "../../dissipatie/cptDissipation";
 import { exportGef } from "../../types/gefWriter";
+import { cptCsv, cptsGeoJson } from "../../utils/cptExport";
 import { APP_VERSION } from "../../version";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -731,7 +732,10 @@ function ExportPanel() {
     });
     if (!dst) return;
     try {
-      await invoke("export_csv", { cptId: activeId, path: dst });
+      const cpt = cptsMap.get(activeId);
+      if (!cpt) return;
+      // Zelfde CSV als de headless kern (utils/cptExport.ts), uit de sondering zoals de app haar toont.
+      await (await import("@tauri-apps/plugin-fs")).writeTextFile(dst, cptCsv(cpt));
     } catch (e) {
       console.error("export_csv failed", e);
     }
@@ -745,7 +749,8 @@ function ExportPanel() {
     });
     if (!dst) return;
     try {
-      await invoke("export_geojson", { cptIds, path: dst });
+      const fc = cptsGeoJson(cptIds.flatMap((id) => cptsMap.get(id) ?? []));
+      await (await import("@tauri-apps/plugin-fs")).writeTextFile(dst, JSON.stringify(fc, null, 2));
     } catch (e) {
       console.error("export_geojson failed", e);
     }

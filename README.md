@@ -112,7 +112,20 @@ A project file keeps the CPTs, the import messages, the site plan and the calcul
 
 ## MCP
 
-The desktop app has an MCP server for an AI assistant. `open-geo-studio --mcp-studio` controls the open Studio window: open files, edit project data, add and change pile calculations, read the capacity table, open a view and write a PDF report. A status indicator in the bottom right shows when a client is connected and what it is doing. The server runs only on your own computer, uses absolute file paths and never opens a file dialog. `open-geo-studio --mcp` runs a separate headless mode. See [docs/API.md](docs/API.md).
+The desktop app has an MCP server for an AI assistant. `open-geo-studio --mcp-studio` controls the open Studio window: open files, edit project data, add and change pile calculations, read the capacity table, open a view and write a PDF report. A status indicator in the bottom right shows when a client is connected and what it is doing. The server runs only on your own computer, uses absolute file paths and never opens a file dialog. `open-geo-studio --mcp` is the MCP server of the headless core: every calculation module, reports, files and projects, without a window. See [docs/API.md](docs/API.md).
+
+## Headless use
+
+Everything that makes sense without a window also runs headless: every calculation module with its report, the CPT report, reading and writing every file format, measurement edits, BRO, and whole projects (open, save, compute, report). With the installed app, no Node needed:
+
+```sh
+open-geo-studio --headless compute pile-bearing-capacity input.json --cpt S01.gef
+open-geo-studio --headless project report project.ifcgeo -o reports
+open-geo-studio --headless serve        # HTTP API
+open-geo-studio --mcp                   # MCP server
+```
+
+The installers put the program `ogs` next to the app (Windows: in the install folder, Linux: `/usr/bin/ogs`, macOS: in the app bundle); the release also has it as a separate download and as a Docker image. Commands: `ogs help`. What is available where: [docs/API-dekking.md](docs/API-dekking.md); details: [packages/core/README.md](packages/core/README.md).
 
 ## Testing and reliability
 

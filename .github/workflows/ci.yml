@@ -47,7 +47,11 @@ jobs:
       - name: Headless core and external HTTP/MCP clients
         run: |
           node ../../scripts/build-core.mjs
+          npx tsc -p ../../packages/core/tsconfig.check.json
           node --test ../../packages/core/test.mjs
+
+      - name: Stand-alone ogs program (Node single executable) and its smoke test
+        run: node ../../scripts/build-ogs-exe.mjs --smoke
 
       - uses: actions/setup-python@v5
         with:

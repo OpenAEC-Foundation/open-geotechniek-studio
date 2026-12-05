@@ -14,3 +14,10 @@ spctl --assess --type execute --verbose=4 "$app"
 xcrun stapler validate "$app"
 architectures=$(lipo -archs "$app/Contents/MacOS/open-geo-studio")
 for arch in x86_64 arm64; do [[ " $architectures " == *" $arch "* ]]; done
+# Headless: the program ogs in the application (universal, signed) and open-geo-studio --headless.
+ogs="$app/Contents/MacOS/ogs"
+codesign --verify --strict --verbose=2 "$ogs"
+ogs_architectures=$(lipo -archs "$ogs")
+for arch in x86_64 arm64; do [[ " $ogs_architectures " == *" $arch "* ]]; done
+node ../../scripts/smoke-ogs.mjs "$ogs"
+node ../../scripts/smoke-ogs.mjs "$app/Contents/MacOS/open-geo-studio" --headless

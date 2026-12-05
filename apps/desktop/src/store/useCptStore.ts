@@ -2,18 +2,20 @@ import type { Diagnostic } from "../validation/report";
 import { readSourceFile } from "../utils/sourceEncoding";
 import { withMarkers } from "../components/chart/markers";
 import type { ChartMarker } from "../components/chart/chart-renderer";
-import { looksLikeGefBore, parseGefBore } from "../types/gefBoreParser";
+import { looksLikeGefBore } from "../types/gefBoreParser";
 import { belongsToCpt, withDissipationTest } from "../dissipatie/cptDissipation";
 import { looksLikeGefDissipation, parseGefDissipation } from "../dissipatie/gefDissipation";
 import type { DissipationTest } from "../dissipatie/types";
-import { parseProjectFile, isProjectFile, readJson } from "../types/projectFile";
+import { parseProjectFile } from "../types/projectFile";
 export { serializeActiveProject } from "./projectSerialization";
+import { projectMetaFrom } from "./projectPayload";
+import { classifySource, parseBoreSource } from "../types/sourceKind";
 import { create } from "zustand";
 import i18next from "i18next";
 import { invoke } from "@tauri-apps/api/core";
 import type { Cpt, ProjectMeta } from "../types/cpt";
 import type { Bore } from "../types/bore";
-import { parseBhrgtXml, looksLikeBoringXml } from "../types/bore";
+import { looksLikeBoringXml } from "../types/bore";
 import {
   setPendingTekeningRestore,
   tekeningStateFromIfcgis,
@@ -788,7 +790,7 @@ export async function loadBoreFromContent(
   path?: string,
   diagnostics: Diagnostic[] = [],
 ): Promise<Bore> {
-  const bore = looksLikeGefBore(xml) ? parseGefBore(xml, filename) : parseBhrgtXml(xml, filename);
+  const bore = parseBoreSource(xml, filename);
   if(diagnostics.length)bore.metadata.extra={...bore.metadata.extra,"Brondecodering":JSON.stringify(diagnostics)};
   useCptStore.setState((s) => {
     const doc: BoreDocument = {
@@ -862,12 +864,8 @@ export async function loadGwpFromContent(
 export async function openGwpFromBroId(
   broId: string,
 ): Promise<import("../types/gwp").Gwp> {
-  const url = `https://publiek.broservices.nl/gm/gmw/v1/objects/${encodeURIComponent(broId)}`;
-  const res = await fetch(url, { headers: { Accept: "application/xml" } });
-  if (!res.ok) {
-    throw new Error(`BRO ${broId}: HTTP ${res.status} ${res.statusText}`);
-  }
-  const xml = await res.text();
+  const { fetchBroGmwXml } = await import("../utils/broApiClient");
+  const xml = await fetchBroGmwXml(broId);
   return loadGwpFromContent(xml, `${broId}.xml`);
 }
 
@@ -990,7 +988,7 @@ export async function addBoreToActiveProject(
       i18next.t("app:store.unsupportedBore", { defaultValue: "{{filename}}: geen ondersteunde BHR-XML- of GEF-boring", filename }),
     );
   }
-  const bore = looksLikeGefBore(xml) ? parseGefBore(xml, filename) : parseBhrgtXml(xml, filename);
+  const bore = parseBoreSource(xml, filename);
   if(diagnostics.length)bore.metadata.extra={...bore.metadata.extra,"Brondecodering":JSON.stringify(diagnostics)};
   const state = useCptStore.getState();
   const active = state.documents.find((d) => d.id === state.activeDocId);
@@ -1095,15 +1093,7 @@ export async function openProjectFromContent(content: string, filename: string, 
       await invoke("open_cpt", { content: JSON.stringify(value), filename: `${value.id}.ifcgeo` });
     }
   }
-  const projectMeta: ProjectMeta = {
-    title: result.project.title ?? "",
-    client: result.project.client ?? "",
-    location: result.project.location ?? "",
-    project_number: result.project.project_number ?? "",
-    author: result.project.author ?? "",
-    date: result.project.date ?? "",
-    ...(result.project.report_texts ? { report_texts: result.project.report_texts } : {}),
-  };
+  const projectMeta: ProjectMeta = projectMetaFrom(result.project);
   const cptList: Cpt[] = Array.isArray(result.cpts) ? result.cpts : [];
   const boreList: Bore[] = result.bores ?? [];
   let createdDoc: ProjectDocument | null = null;
@@ -1287,37 +1277,13 @@ export async function openContentByFilename(
   path?: string,
   diagnostics: Diagnostic[] = [],
 ): Promise<boolean> {
-  if (looksLikeGefBore(content)) {
-    await loadBoreFromContent(content, filename, path, diagnostics);
-    return true;
-  }
-  const lower = filename.toLowerCase();
-  // XML: sniff first 4 KB om onderscheid te maken tussen GMW
-  // (grondwaterput), BHR (boring) en CPT/GEF. Volgorde matters —
-  // GMW eerst want de wrapper-element-namen overlappen niet maar de
-  // sniffer is goedkoper dan boring-sniff. Daarna boring, anders CPT.
-  if (lower.endsWith(".xml")) {
-    const head = content.slice(0, 4096);
-    const { looksLikeGwpXml } = await import("../types/gwp");
-    if (looksLikeGwpXml(head)) {
-      await loadGwpFromContent(content, filename, path);
-      return true;
-    }
-    if (looksLikeBoringXml(head)) {
-      await loadBoreFromContent(content, filename, path, diagnostics);
-      return true;
-    }
-  }
-  if (/\.(ifcgeo|ifcgis|ifcx)$/i.test(filename)) {
-    const parsed = readJson(content);
-    if (isProjectFile(parsed) || /\.(ifcgis|ifcx)$/i.test(filename)) {
-      await openProjectFromContent(content, filename, path);
-      return true;
-    }
-  }
-  if (looksLikeGefDissipation(content)) {
-    attachDissipationTest(parseGefDissipation(content, filename));
-    return true;
+  // Zelfde indeling als de headless kern: zie types/sourceKind.ts.
+  switch (classifySource(content, filename)) {
+    case "bore": await loadBoreFromContent(content, filename, path, diagnostics); return true;
+    case "gwp": await loadGwpFromContent(content, filename, path); return true;
+    case "project": await openProjectFromContent(content, filename, path); return true;
+    case "dissipation": attachDissipationTest(parseGefDissipation(content, filename)); return true;
+    case "cpt": break;
   }
   const {cpt:platformCpt}=await import('../utils/platform');
   const values=await platformCpt.parseMany(content,filename,diagnostics);

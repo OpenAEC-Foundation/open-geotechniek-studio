@@ -3,6 +3,7 @@
 // er één IFC5-bestand van. Gedeeld door het IFC-tabblad, de exportknoppen
 // en de MCP-tool, zodat ze allemaal hetzelfde bestand opleveren.
 import type { Cpt, ProjectMeta } from "../types/cpt";
+import type { CalculationInstance } from "../calc/framework/types";
 import { buildSoilModel, type SoilModel } from "../components/soil3d/soilModel";
 import { useCalculationsStore } from "../calc/framework/store";
 import { computePile } from "../calc/modules/pile-bearing-capacity/compute";
@@ -19,9 +20,15 @@ export interface IfcxSource {
   cpts: Cpt[];
 }
 
+const calcsOf = (docId: string): CalculationInstance[] => useCalculationsStore.getState().byDoc.get(docId) ?? [];
+
 /** Criterium voor de draagkrachtige laag: uit een funderingsadvies, anders de standaard. */
 export function bearingCriterion(docId: string): { qcMpa: number; minThicknessM: number } {
-  const calcs = useCalculationsStore.getState().byDoc.get(docId) ?? [];
+  return bearingCriterionOf(calcsOf(docId));
+}
+
+/** Zelfde criterium uit een lijst berekeningen (zonder app-toestand; ook voor de headless kern). */
+export function bearingCriterionOf(calcs: CalculationInstance[]): { qcMpa: number; minThicknessM: number } {
   const advice = calcs.find((c) => c.moduleId === "foundation-advice");
   const input = advice?.input as { bearingQcMpa?: number; bearingMinThicknessM?: number } | undefined;
   return {
@@ -32,7 +39,11 @@ export function bearingCriterion(docId: string): { qcMpa: number; minThicknessM:
 
 /** Palen uit de paalberekeningen van het document, met Rc;net;d als die berekend is. */
 export function pilesOf(docId: string, cpts: Cpt[]): PileExport[] {
-  const calcs = useCalculationsStore.getState().byDoc.get(docId) ?? [];
+  return pilesFrom(calcsOf(docId), cpts);
+}
+
+/** Palen uit een lijst berekeningen (zonder app-toestand). */
+export function pilesFrom(calcs: CalculationInstance[], cpts: Cpt[]): PileExport[] {
   const byId = new Map(cpts.map((c) => [c.id, c]));
   return calcs
     // Een geplaatste paal gaat mee als geplaatst element (placedIfcx), niet nog eens naast de sondering.
@@ -57,7 +68,12 @@ export function pilesOf(docId: string, cpts: Cpt[]): PileExport[] {
 
 /** Bouwt het IFCX-document; geeft ook het grondmodel terug (null zonder sonderingen). */
 export function documentIfcx(source: IfcxSource, timestamp = new Date().toISOString()): { doc: IfcxDocument; model: SoilModel | null } {
-  const criterion = bearingCriterion(source.id);
+  return buildDocumentIfcx(source, calcsOf(source.id), timestamp);
+}
+
+/** Het IFCX-document uit de onderdelen van een project, zonder app-toestand (ook voor de headless kern). */
+export function buildDocumentIfcx(source: Omit<IfcxSource, "id">, calcs: CalculationInstance[], timestamp = new Date().toISOString()): { doc: IfcxDocument; model: SoilModel | null } {
+  const criterion = bearingCriterionOf(calcs);
   let model: SoilModel | null = null;
   if (source.cpts.length) {
     try {
@@ -70,8 +86,8 @@ export function documentIfcx(source: IfcxSource, timestamp = new Date().toISOStr
     meta: source.meta,
     cpts: source.cpts,
     model,
-    piles: pilesOf(source.id, source.cpts),
-    placed: placedIfcx(useCalculationsStore.getState().byDoc.get(source.id) ?? [], model?.origin ?? null),
+    piles: pilesFrom(calcs, source.cpts),
+    placed: placedIfcx(calcs, model?.origin ?? null),
     zoneName: (z) => zoneName(z),
     timestamp,
     version: APP_VERSION,

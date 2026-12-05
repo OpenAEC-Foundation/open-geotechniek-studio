@@ -78,6 +78,14 @@ export async function fetchBroBoreXml(broId: string): Promise<string> {
   return r.text();
 }
 
+/** Get full GMW (grondwaterput) dispatch XML. */
+export async function fetchBroGmwXml(broId: string): Promise<string> {
+  const url = `${BRO_BASE}/gm/gmw/v1/objects/${encodeURIComponent(broId)}`;
+  const r = await fetch(url, { headers: { Accept: "application/xml" } });
+  if (!r.ok) throw new Error(`BRO ${broId}: HTTP ${r.status} ${r.statusText}`);
+  return r.text();
+}
+
 // ── Internals ─────────────────────────────────────────────────────
 
 async function postCharacteristics(url: string, bbox: BroBBox): Promise<string> {

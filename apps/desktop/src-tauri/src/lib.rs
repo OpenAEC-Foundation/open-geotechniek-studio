@@ -1,4 +1,5 @@
 mod commands;
+mod headless;
 mod mcp;
 mod pdf;
 mod rest;
@@ -155,13 +156,24 @@ fn parse_port_arg() -> u16 {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    if std::env::args().any(|a| a == "--mcp-studio") {
+    let args: Vec<String> = std::env::args().collect();
+    // --headless <ogs command...>: the headless core (`ogs`, installed next to the app); no window.
+    if let Some(rest) = headless::headless_args(&args) {
+        headless::run_headless(rest);
+    }
+    if args.iter().any(|a| a == "--mcp-studio") {
         studio_mcp::run_stdio();
         return;
     }
-    // Check for --mcp flag to start as MCP server instead of GUI
-    if std::env::args().any(|a| a == "--mcp") {
+    // --mcp-legacy: the older Rust MCP server (stateful CPT cache, legacy exports, tenants).
+    if args.iter().any(|a| a == "--mcp-legacy") {
         run_mcp();
+        return;
+    }
+    // --mcp: the MCP server of the headless core (all modules, reports, files, projects);
+    // falls back to the older server when `ogs` is not installed.
+    if args.iter().any(|a| a == "--mcp") {
+        headless::run_mcp_core_or_legacy(run_mcp);
         return;
     }
 

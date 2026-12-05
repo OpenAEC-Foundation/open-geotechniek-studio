@@ -17,6 +17,9 @@ function init(): void {
   ready = true;
 }
 
+// Ready at load: functions outside withLanguage (file readers, exports) get Dutch texts, as in the app.
+init();
+
 export function checkLanguage(lang: string | undefined): Language {
   const l = (lang ?? "nl").toLowerCase().split(/[-_]/)[0];
   if (!(LANGUAGES as readonly string[]).includes(l)) throw new Error(`Unsupported language "${lang}". Use one of: ${LANGUAGES.join(", ")}.`);
@@ -38,14 +41,18 @@ export function withLanguage<T>(lang: string | undefined, fn: () => T): T {
 }
 
 let queue: Promise<unknown> = Promise.resolve();
-/** Runs an asynchronous step in the given language, one at a time. */
+let inside = 0;
+/** Runs an asynchronous step in the given language, one at a time. A step inside a step runs at once (no deadlock). */
 export function withLanguageAsync<T>(lang: string | undefined, fn: () => Promise<T>): Promise<T> {
   init();
   const l = checkLanguage(lang);
-  const run = queue.then(async () => {
+  const step = async () => {
     const before = switchTo(l);
-    try { return await fn(); } finally { if (before && before !== i18next.language) void i18next.changeLanguage(before); }
-  });
+    inside++;
+    try { return await fn(); } finally { inside--; if (before && before !== i18next.language) void i18next.changeLanguage(before); }
+  };
+  if (inside > 0) return step();
+  const run = queue.then(step);
   queue = run.catch(() => undefined);
   return run;
 }
