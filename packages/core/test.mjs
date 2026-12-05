@@ -483,6 +483,10 @@ test("projects: save in the app's format, read back, compute all, reports, IFCX,
   assert.equal(pl.placed.length, 1);
   assert.ok(pl.entities.some((e) => e.layer === "PALEN" && e.type === "text"));
   assert.throws(() => core.saveProject({ calculations: [{ moduleId: "pile-bearing-capacity", input: {}, placement: { kind: "bogus" } }] }), /placement/);
+  // Adding a calculation without id twice gives two calculations (new ids), as "Nieuw" in the app.
+  const once = (await core.runOperation("project_save", { project: placed, calculations: [{ moduleId: "settlement", input: parity.find((c) => c.moduleId === "settlement").input }] })).file.text;
+  const twice = (await core.runOperation("project_save", { project: once, calculations: [{ moduleId: "settlement", input: parity.find((c) => c.moduleId === "settlement").input }] })).file.text;
+  assert.equal(core.readProject(twice).calculations.length, 3);
 });
 
 test("operations: one table for HTTP, MCP, CLI and OpenAPI", () => {

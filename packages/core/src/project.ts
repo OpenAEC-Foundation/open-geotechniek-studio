@@ -78,7 +78,8 @@ function calculationsOf(list: unknown): CalculationInstance[] {
     const placement = c.placement === undefined ? undefined : parsePlacement(c.placement);
     if (c.placement !== undefined && !placement) throw new Error(`calculations[${i}].placement is not a valid placement`);
     return {
-      id: typeof c.id === "string" && c.id ? c.id : `calc-${i + 1}`,
+      // A new calculation gets its own id, as in the app (adding never replaces an existing one by accident).
+      id: typeof c.id === "string" && c.id ? c.id : globalThis.crypto?.randomUUID?.() ?? `calc-${Date.now().toString(36)}-${i + 1}`,
       moduleId,
       name: typeof c.name === "string" && c.name ? c.name : getModule(moduleId).name.nl,
       input: c.input ?? newCalculation(moduleId).input,

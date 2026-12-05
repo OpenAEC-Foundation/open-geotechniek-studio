@@ -154,7 +154,7 @@ export const OPERATIONS: Operation[] = [
     },
   },
   {
-    name: "project_compute", path: "/project/compute", cli: "ogs project compute <project.ifcgeo> [--calc id ...] [--full] [--lang en]", output: "json",
+    name: "project_compute", path: "/project/compute", cli: "ogs project compute <project.ifcgeo> [<calculation id> ...] [--full] [--lang en]", output: "json",
     summary: "Compute every calculation of a project with its CPTs and the other calculations as context (as the app does): per calculation status, checks, governing unity check; full: also the results.",
     input: obj({ project: projectSchema, only: { type: "array", items: { type: "string" } }, full: { type: "boolean" }, lang }, ["project"]),
     run: (a) => json(computeProject(a.project, { only: a.only, full: a.full, lang: a.lang })),
