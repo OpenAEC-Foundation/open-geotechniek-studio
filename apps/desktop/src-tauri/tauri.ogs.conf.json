@@ -1,0 +1,8 @@
+{
+  "bundle": {
+    "externalBin": ["binaries/ogs"],
+    "macOS": {
+      "entitlements": "ogs.entitlements"
+    }
+  }
+}
