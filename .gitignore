@@ -39,6 +39,7 @@ docs/*
 # REST/MCP-API-documentatie hoort in de repo.
 !docs/API.md
 !docs/integratie-open-calcsheet-studio.md
+!docs/API-dekking.md
 !docs/READINESS.md
 # README-beelden (OpenAEC README-standaard) en de releaseprocedure.
 !docs/images/
@@ -51,3 +52,7 @@ dist-platform/
 
 __pycache__/
 *.pyc
+
+# Stand-alone ogs program and its Tauri sidecar copy (scripts/build-ogs-exe.mjs; never committed)
+packages/core/dist-bin/
+apps/desktop/src-tauri/binaries/
