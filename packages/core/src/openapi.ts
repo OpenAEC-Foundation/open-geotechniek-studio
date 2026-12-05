@@ -1,6 +1,7 @@
 // OpenAPI 3.1 description of the HTTP API (v1 and v2). Built into dist/openapi.json
 // and served at GET /openapi.json.
 import { listModules, moduleSchema, LANGUAGES } from "./modules";
+import { OPERATIONS } from "./ops";
 
 declare const __OGS_VERSION__: string;
 
@@ -45,8 +46,18 @@ export function openApi(): Record<string, unknown> {
       "/modules/{id}/default": { post: { summary: "Default input, optionally from a CPT", parameters: [idParam], requestBody: { content: json({ type: "object", properties: { cpt: cpt, ...context } }) }, responses: { 200: { description: "Input", content: json({ type: "object" }) }, 400: error, 404: error } } },
       "/modules/{id}/compute": { post: { summary: "Compute a module", parameters: [idParam, { name: "strict", in: "query", schema: { type: "boolean" } }], requestBody: { required: true, content: json({ type: "object", required: ["input"], properties: { input: { type: "object" }, ...context } }) }, responses: { 200: { description: "Result", content: json({ $ref: "#/components/schemas/ComputeResult" }) }, 400: error, 404: error, 422: error } } },
       "/modules/{id}/report": { post: { summary: "PDF report of a module", parameters: [idParam], requestBody: { required: true, content: json({ type: "object", required: ["input"], properties: { input: { type: "object" }, brand: { type: "object" }, ...context } }) }, responses: { 200: { description: "PDF", content: { "application/pdf": { schema: { type: "string", format: "binary" } } } }, 400: error, 404: error, 422: error } } },
-      "/cpt/report": { post: { summary: "CPT report (sonderingsrapport)", requestBody: { required: true, content: json({ type: "object", required: ["cpts"], properties: { cpts: context.cpts, project: context.project, sections: { type: "object", description: "cover, coordTable, map, perCpt, sbtLegend, metadata, texts, testReport, dissipation, magnetometer, boreLogs, basemap, chartScale, coverTitle" }, lang: context.lang, brand: { type: "object" } } }) }, responses: { 200: { description: "PDF", content: { "application/pdf": { schema: { type: "string", format: "binary" } } } }, 400: error } } },
-      "/cpt/layers": { post: { summary: "Indicative qc/Rf layer interpretation", requestBody: { required: true, content: json({ type: "object", required: ["cpt"], properties: { cpt } }) }, responses: { 200: { description: "Layers", content: json({ type: "object" }) }, 400: error } } },
+      "/cpt/report": { post: { summary: "CPT report (sonderingsrapport), with bore logs for the bores", requestBody: { required: true, content: json({ type: "object", properties: { cpts: context.cpts, bores: { type: "array", description: "Bores: objects, or {content, filename} with GEF-BORE or BHR-GT XML", items: { type: "object" } }, project: context.project, sections: { anyOf: [{ type: "object", description: "cover, coordTable, map, perCpt, sbtLegend, metadata, texts, testReport, dissipation, magnetometer, boreLogs, basemap, chartScale, coverTitle" }, { const: "sondeerrapport", description: "The fixed layout of the Sondeerbedrijf tab" }] }, lang: context.lang, brand: { type: "object" }, company: { type: "object", description: "CPT contractor profile (name, address, postalCity, phone, email, website, kvk, accent, logoDataUrl): house style as in the Sondeerbedrijf tab" } } }) }, responses: { 200: { description: "PDF", content: { "application/pdf": { schema: { type: "string", format: "binary" } } } }, 400: error } } },
+      "/cpt/layers": { post: { summary: "Indicative qc/Rf layer interpretation", requestBody: { required: true, content: json({ type: "object", required: ["cpt"], properties: { cpt, settings: { type: "object", description: "Layer settings as in the layer panel" } } }) }, responses: { 200: { description: "Layers", content: json({ type: "object" }) }, 400: error } } },
+      ...Object.fromEntries(OPERATIONS.map((op) => [op.path, { post: {
+        operationId: op.name, summary: op.summary, ...(op.network ? { "x-network": true } : {}),
+        requestBody: { required: true, content: json(op.input) },
+        responses: {
+          200: op.output === "json" ? { description: "Result", content: json({}) }
+            : op.output === "file" ? { description: "The file (content-type of the format; x-ogs-warnings header with warnings)", content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } } }
+            : { description: "Files: {files: [{filename, mimeType, text | base64, warnings?}], ...}", content: json({ type: "object", properties: { files: { type: "array", items: { type: "object" } } } }) },
+          400: error, 422: error, ...(op.network ? { 502: error } : {}),
+        },
+      } }])),
       "/parse": { post: { summary: "v1: parse GEF or a CPT JSON snapshot", requestBody: { content: json({ type: "object", required: ["content", "filename"], properties: { content: { type: "string" }, filename: { type: "string" } } }) }, responses: { 200: { description: "CPT and validation" }, 400: error } } },
       "/validate": { post: { summary: "v1: validate a CPT snapshot", responses: { 200: { description: "{valid, errors}" } } } },
       "/settlement": { post: { summary: "v1: one-layer settlement", requestBody: { content: json({ $ref: "#/components/schemas/Input_settlement" }) }, responses: { 200: { description: "Result" }, 422: error } } },

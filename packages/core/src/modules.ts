@@ -15,6 +15,11 @@ import type { Bore } from "../../../apps/desktop/src/types/bore";
 import { analyzeLayers } from "../../../apps/desktop/src/utils/layerAnalysis";
 import { buildSoilModel } from "../../../apps/desktop/src/components/soil3d/soilModel";
 import { toCpt, type CptSource } from "./cpt";
+import { toBore, type BoreSource } from "./formats";
+import { computeCapacityMatrix, capacitySummary, defaultCapacityConfig, validateCapacityTable, type CapacityTableConfig } from "../../../apps/desktop/src/calc/modules/pile-bearing-capacity/capacity-table";
+import { buildPilePlanExport } from "../../../apps/desktop/src/calc/modules/pile-bearing-capacity/pile-plan-export";
+import type { PileInput } from "../../../apps/desktop/src/calc/modules/pile-bearing-capacity/types";
+import { brandFromProfile, CPT_REPORT_SECTIONS, EMPTY_PROFILE, type CompanyProfile } from "../../../apps/desktop/src/sondeerbedrijf/profileBrand";
 import { LANGUAGES, text, withLanguage, withLanguageAsync, type Language } from "./i18n";
 import { toJsonSafe, validateSchema, type JsonSchema, type SchemaValidation } from "./schema";
 import schemas from "./generated/schemas.json";
@@ -304,30 +309,39 @@ export async function report(id: string, input: unknown, options: ReportOptions 
 
 export interface CptReportOptions {
   project?: Partial<ProjectMeta>;
-  /** Parts of the report; missing parts as in the app's default selection. */
-  sections?: Partial<ReportSections>;
-  bores?: Bore[];
+  /** Parts of the report; missing parts as in the app's default selection. "sondeerrapport": the fixed layout of the Sondeerbedrijf tab. */
+  sections?: Partial<ReportSections> | "sondeerrapport";
+  /** Bores for the bore logs (boorstaten): objects, or GEF-BORE / BHR-GT XML as {content, filename}. */
+  bores?: BoreSource[];
   lang?: string;
   brand?: Partial<ReportBrand>;
+  /** Company profile of a CPT contractor (Sondeerbedrijf tab): sets the house style as the app does; `brand` fields win. */
+  company?: Partial<CompanyProfile>;
 }
 
 /** The CPT report (sonderingsrapport) of the app. Offline by default: the overview map is an RD grid;
  *  sections.basemap = true fetches the aerial photo and cadastral map (PDOK) as the app does. */
 export function cptReport(cpts: CptSource[], options: CptReportOptions = {}): Promise<Uint8Array> {
-  const list = cpts.map(toCpt);
+  const list = (cpts ?? []).map(toCpt);
+  const bores = (options.bores ?? []).map(toBore);
+  const company = options.company ? brandFromProfile({ ...EMPTY_PROFILE, ...options.company }) : undefined;
+  const brand = company || options.brand ? { ...company, ...options.brand } : undefined;
+  // Without an author the CPT contractor is named as the executing party, as in the Sondeerbedrijf tab.
   const project = { ...DEFAULT_PROJECT, date: new Date().toISOString().slice(0, 10), ...options.project };
-  const sections: ReportSections = { ...DEFAULT_SECTIONS, basemap: false, ...options.sections, ...(options.bores ? { bores: options.bores } : {}) };
+  if (!project.author && options.company?.name) project.author = options.company.name;
+  const chosen = options.sections === "sondeerrapport" ? CPT_REPORT_SECTIONS : options.sections;
+  const sections: ReportSections = { ...DEFAULT_SECTIONS, basemap: false, ...chosen, ...(bores.length ? { bores } : {}) };
   return withLanguageAsync(options.lang, async () => {
-    if (!options.brand) return generateCptReport(list, project, sections);
+    if (!brand) return generateCptReport(list, project, sections);
     const before = useReportBrand.getState(), saved = { brand: before.brand, source: before.source, error: before.error };
-    useReportBrand.setState({ brand: mergeBrand(options.brand), source: "api", error: null });
+    useReportBrand.setState({ brand: mergeBrand(brand), source: "api", error: null });
     try { return await generateCptReport(list, project, sections); } finally { useReportBrand.setState(saved); }
   });
 }
 
-/** Indicative qc/Rf layer interpretation of a CPT, as the modules and the app use it. */
-export function cptLayers(cpt: CptSource) {
-  return toJsonSafe(analyzeLayers(toCpt(cpt)));
+/** Indicative qc/Rf layer interpretation of a CPT, as the modules and the app use it; `settings` as in the layer panel (minimum thickness, hysteresis). */
+export function cptLayers(cpt: CptSource, settings?: Parameters<typeof analyzeLayers>[1]) {
+  return toJsonSafe(analyzeLayers(toCpt(cpt), settings));
 }
 
 /** The 3D soil model (interpolated soil class per cell) the foundation advice uses. */
@@ -351,3 +365,32 @@ export function newCalculation(id: string, options: ContextOptions = {}): Stored
 }
 
 export const MODULE_IDS = HEADLESS_REGISTRY.map((m) => m.id);
+
+function pileMatrix(input: unknown, options: ContextOptions & { config?: Partial<CapacityTableConfig> }) {
+  const p = prepare("pile-bearing-capacity", input, options);
+  const pile = p.input as unknown as PileInput;
+  const config = { ...defaultCapacityConfig(pile, [...p.ctx.cpts.keys()]), ...(options.config ?? {}) };
+  validateCapacityTable(config);
+  return { m: computeCapacityMatrix(pile, p.ctx.cpts, config), cpts: p.ctx.cpts, config };
+}
+
+/**
+ * Bearing capacity table of a pile calculation (Rc;net;d per CPT, size and toe level, and per size the
+ * level that reaches the target band), as the table view of the app. `config` overrides input.capacityTable.
+ */
+export function capacityTable(input: unknown, options: ContextOptions & { config?: Partial<CapacityTableConfig> } = {}) {
+  return withLanguage(options.lang, () => {
+    const { m, config } = pileMatrix(input, options);
+    return toJsonSafe({ config, ...capacitySummary(m) });
+  });
+}
+
+/** The two CSV files for the pile plan (sonderingen.csv, funderingsadvies.csv) from the capacity table, as the export button of the table. */
+export function pilePlan(input: unknown, options: ContextOptions & { config?: Partial<CapacityTableConfig> } = {}) {
+  const { m, cpts } = pileMatrix(input, options);
+  const out = buildPilePlanExport(m, cpts);
+  return {
+    files: [{ filename: "sonderingen.csv", mimeType: "text/csv", text: out.cptsCsv }, { filename: "funderingsadvies.csv", mimeType: "text/csv", text: out.adviceCsv }],
+    ids: out.ids, noPosition: out.noPosition, missing: out.missing, rows: out.rows,
+  };
+}

@@ -1,0 +1,14 @@
+#GEFID = 1, 1, 0
+#REPORTCODE = GEF-BORE-Report, 1, 0, 0
+#TESTID = B-test
+#COLUMN = 2
+#COLUMNINFO = 1, m, diepte bovenkant laag, 1
+#COLUMNINFO = 2, m, diepte onderkant laag, 2
+#COLUMNTEXT = 1, aan
+#COLUMNSEPARATOR = ;
+#RECORDSEPARATOR = !
+#XYID = 31000, 120000, 450000
+#ZID = 31000, -1.5
+#EOH=
+0;1.2;'Ks2h1;grijs';!
+1.2;3.4;'Zs1';!

@@ -4,6 +4,7 @@ import {
   looksLikeGef,
 } from "../../../apps/desktop/src/types/gefParser";
 import type { Cpt } from "../../../apps/desktop/src/types/cpt";
+import { looksLikeBroCptXml, parseBroCptXml } from "../../../apps/desktop/src/types/broCptParser";
 interface Importer {
   id: string;
   matches: (content: string, filename: string) => boolean;
@@ -56,19 +57,21 @@ export function parseDocument(content: string, filename: string): Cpt {
     ? importer.parse(content, filename)
     : looksLikeGef(content)
       ? parseGef(content, filename)
+      : looksLikeBroCptXml(content)
+        ? parseBroCptXml(content, filename)
       : filename.match(/\.(json|ifcgeo)$/i)
         ? JSON.parse(content)
         : null;
   if (!cpt)
     throw new Error(
-      "Unsupported format. Register a trusted importer or convert the source to GEF/a CPT JSON snapshot.",
+      "Unsupported format. Register a trusted importer or convert the source to GEF, BRO CPT XML or a CPT JSON snapshot.",
     );
   const validation = validateCpt(cpt);
   if (!validation.valid) throw new Error(validation.errors.join("; "));
   return cpt;
 }
 
-/** A CPT as the calculation contract accepts it: a snapshot, or a source text with its file name. */
+/** A CPT as the calculation contract accepts it: a snapshot, or a source text (GEF, BRO CPT XML, JSON) with its file name. */
 export type CptSource = Cpt | { content: string; filename: string };
 
 /** Turns a snapshot or a GEF/JSON source into a validated CPT snapshot. */

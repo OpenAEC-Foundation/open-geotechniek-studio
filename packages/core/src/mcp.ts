@@ -18,6 +18,8 @@ import {
   cptLayers,
   MODULE_IDS,
   LANGUAGES,
+  OPERATIONS,
+  runOperation,
 } from "./index";
 
 const cpts = { type: "array", description: "CPTs: snapshots from parse_gef, or {content, filename} with GEF/JSON source text.", items: { type: "object" } };
@@ -26,7 +28,8 @@ const project = { type: "object", description: "Project data for the report head
 const calculations = { type: "array", description: "Other calculations of the project ({id, moduleId, name, input}); used by foundation-advice.", items: { type: "object" } };
 const moduleId = { type: "string", enum: MODULE_IDS };
 
-const tools = [
+interface Tool { name: string; description: string; inputSchema: Record<string, unknown>; annotations?: Record<string, boolean> }
+const tools: Tool[] = [
   { name: "pad_foundation", description: "Concept EC7 Annex D drained bearing resistance. Centric vertical load; caller supplies design values and project resistance factor. Not a complete foundation design.", inputSchema: { type: "object", properties: Object.fromEntries(["widthM", "lengthM", "verticalDesignLoadKn", "frictionDesignDeg", "cohesionDesignKpa", "surchargeDesignKpa", "effectiveUnitWeightKnM3", "resistanceFactor"].map((key) => [key, { type: "number" }])), required: ["widthM", "lengthM", "verticalDesignLoadKn", "frictionDesignDeg", "cohesionDesignKpa", "surchargeDesignKpa", "effectiveUnitWeightKnM3", "resistanceFactor"], additionalProperties: false } },
   { name: "parse_gef", description: "Parse GEF or a CPT JSON snapshot; return diagnostics. Does not write files or cache data.", inputSchema: { type: "object", properties: { content: { type: "string" }, filename: { type: "string" } }, required: ["content", "filename"], additionalProperties: false } },
   { name: "validate_cpt", description: "Validate a CPT snapshot without storing it.", inputSchema: { type: "object", properties: { cpt: { type: "object" } }, required: ["cpt"], additionalProperties: false } },
@@ -36,9 +39,12 @@ const tools = [
   { name: "default_input", description: "Default input of a module as the app makes it; give a CPT to start from its ground level and layers.", inputSchema: { type: "object", properties: { moduleId, cpts, lang }, required: ["moduleId"], additionalProperties: false } },
   { name: "compute_module", description: "Compute a module: the app's numbers, checks with unity checks (uc <= 1 passes), status line and the full result. Modules with cpts='required' need the CPT in cpts and input.cptId.", inputSchema: { type: "object", properties: { moduleId, input: { type: "object" }, cpts, project, calculations, lang, full: { type: "boolean", description: "Include the full result object (can be large). Default false: checks and status only." } }, required: ["moduleId", "input"], additionalProperties: false } },
   { name: "module_report", description: "PDF report of a module, as the app exports it; returned as an embedded application/pdf resource (base64).", inputSchema: { type: "object", properties: { moduleId, input: { type: "object" }, cpts, project, calculations, lang }, required: ["moduleId", "input"], additionalProperties: false } },
-  { name: "cpt_report", description: "CPT report (sonderingsrapport) for one or more CPTs; offline map unless sections.basemap is true. Returned as an embedded application/pdf resource.", inputSchema: { type: "object", properties: { cpts, project, sections: { type: "object" }, lang }, required: ["cpts"], additionalProperties: false } },
-  { name: "cpt_layers", description: "Indicative qc/Rf layer interpretation of a CPT.", inputSchema: { type: "object", properties: { cpt: { type: "object" } }, required: ["cpt"], additionalProperties: false } },
+  { name: "cpt_report", description: "CPT report (sonderingsrapport) for one or more CPTs and/or bores (bore logs); offline map unless sections.basemap is true. sections may be 'sondeerrapport' (the fixed layout of the Sondeerbedrijf tab); company: a CPT contractor profile for the house style. Returned as an embedded application/pdf resource.", inputSchema: { type: "object", properties: { cpts, bores: { type: "array", items: { type: "object" }, description: "Bores: objects, or {content, filename} with GEF-BORE or BHR-GT XML" }, project, sections: { anyOf: [{ type: "object" }, { const: "sondeerrapport" }] }, company: { type: "object" }, brand: { type: "object" }, lang }, additionalProperties: false } },
+  { name: "cpt_layers", description: "Indicative qc/Rf layer interpretation of a CPT; settings as in the layer panel.", inputSchema: { type: "object", properties: { cpt: { type: "object" }, settings: { type: "object" } }, required: ["cpt"], additionalProperties: false } },
 ].map((t) => ({ ...t, annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } }));
+// Files, exports, edits, BRO, pile table and projects: one tool per operation (ops.ts). Stateless: they return data and files, they write nothing.
+for (const op of OPERATIONS)
+  tools.push({ name: op.name, description: op.summary, inputSchema: op.input, annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: !op.network, openWorldHint: !!op.network } });
 
 const json = (value: unknown) => ({ content: [{ type: "text", text: JSON.stringify(value) }] });
 const pdf = (bytes: Uint8Array, name: string) => ({
@@ -63,9 +69,20 @@ async function callTool(name: string, args: any): Promise<unknown> {
       return json(args.full ? r : { ...r, result: undefined });
     }
     case "module_report": return pdf(await report(args.moduleId, args.input, { cpts: args.cpts, project: args.project, calculations: args.calculations, lang: args.lang }), reportFileName(args.moduleId, args.input));
-    case "cpt_report": return pdf(await cptReport(args.cpts, { project: args.project, sections: args.sections, lang: args.lang }), args.project?.title || "sonderingsrapport");
-    case "cpt_layers": return json(cptLayers(args.cpt));
-    default: throw new Error("Unknown tool");
+    case "cpt_report": return pdf(await cptReport(args.cpts ?? [], { project: args.project, sections: args.sections, bores: args.bores, company: args.company, brand: args.brand, lang: args.lang }), args.project?.title || "sonderingsrapport");
+    case "cpt_layers": return json(cptLayers(args.cpt, args.settings));
+    default: {
+      if (!OPERATIONS.some((o) => o.name === name)) throw new Error("Unknown tool");
+      const out = await runOperation(name, args);
+      if ("json" in out) return json(out.json);
+      const files = "file" in out ? [out.file] : out.files;
+      return {
+        content: [
+          { type: "text", text: JSON.stringify({ ...(out.meta && typeof out.meta === "object" ? out.meta : {}), files: files.map((f) => ({ filename: f.filename, mimeType: f.mimeType, ...(f.warnings ? { warnings: f.warnings } : {}) })) }) },
+          ...files.map((f) => ({ type: "resource", resource: { uri: `ogs://file/${encodeURIComponent(f.filename)}`, mimeType: f.mimeType, ...(f.bytes ? { blob: Buffer.from(f.bytes).toString("base64") } : { text: f.text ?? "" }) } })),
+        ],
+      };
+    }
   }
 }
 
@@ -80,7 +97,7 @@ lines.on("line", (line) => {
       if (request.id === undefined) return;
       let result: unknown;
       if (request.method === "initialize")
-        result = { protocolVersion: "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "openaec-geotechniek-core", version } };
+        result = { protocolVersion: "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "openaec-geotechniek-core", version }, instructions: "Stateless headless Open Geotechniek Studio: every tool takes its data as arguments (files as {content, filename}) and returns results and files; nothing is stored between calls. Read files with read_file, compute modules with compute_module, whole projects with project_compute / project_report. Beta release: results are indicative." };
       else if (request.method === "ping") result = {};
       else if (request.method === "tools/list") result = { tools };
       else if (request.method === "tools/call") {
