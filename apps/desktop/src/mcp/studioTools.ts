@@ -7,7 +7,7 @@ import { CALC_REGISTRY, getCalcModule } from "../calc/framework/registry";
 import { getPileType } from "../calc/modules/pile-bearing-capacity/catalog";
 import { changeStandard, getStandard } from "../calc/modules/pile-bearing-capacity/standards";
 import type { PileInput } from "../calc/modules/pile-bearing-capacity/types";
-import {validateCapacityTable,computeCapacityMatrix,chooseLevels,defaultCapacityConfig,invalidReason,type CapacityTableConfig} from '../calc/modules/pile-bearing-capacity/capacity-table';
+import {validateCapacityTable,computeCapacityMatrix,capacitySummary,defaultCapacityConfig,type CapacityTableConfig} from '../calc/modules/pile-bearing-capacity/capacity-table';
 import type { SheetView } from '../calc/framework/store';
 import type { ProjectMeta } from "../types/cpt";
 import { computeLateral, lateralExample, type LateralInput } from '../calc/modules/laterally-loaded-pile/compute';
@@ -347,13 +347,7 @@ export async function executeStudioTool(tool: string, rawArgs: unknown, changeVi
       if (instance.moduleId !== "pile-bearing-capacity") throw new Error("Alleen het paaldraagvermogen heeft een draagvermogentabel");
       const input = instance.input as PileInput, cpts = useCptStore.getState().cpts;
       const m = computeCapacityMatrix(input, cpts, defaultCapacityConfig(input, [...cpts.keys()]));
-      return {
-        sizesMm: m.sizesMm, toeNaps: m.toeNaps, target: m.target,
-        choices: chooseLevels(m),
-        soundings: m.cpts.map(c => ({ cptId: c.cptId, missing: c.missing, note: c.profileNote,
-          rcNetD: c.cells.map(row => row.map(cell => cell.result.ok ? cell.result.summary.rcNetD : null)),
-          reasons: c.cells.map(row => row.map(cell => cell.result.ok ? null : invalidReason(cell.result.error, cell.result.errorCode))) })),
-      };
+      return capacitySummary(m);
     }
     case "studio_export_report": {
       keys(args, ["id", "path"]); const { instance, module } = calculation(args.id);

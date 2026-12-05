@@ -22,7 +22,8 @@ import OffertesDialog from "./OffertesDialog";
 import IfcxPreviewDialog from "./IfcxPreviewDialog";
 import "./SonderingstekeningView.css";
 import { attachPlacementLayer } from "../../placement/mapLayer";
-import { placementDwgEntities, PLACEMENT_DWG_COLORS } from "../../placement/dwg";
+import { PLACEMENT_DWG_COLORS } from "../../placement/dwg";
+import { placementDwgEntities } from "../../placement/store";
 import { useReportBrand } from "../../report/reportBrand";
 import {
   getPlaceSoort,

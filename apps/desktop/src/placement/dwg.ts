@@ -2,7 +2,6 @@
 import type { CalculationInstance } from "../calc/framework/types";
 import { calcSpec } from "./calcGeometry";
 import { circlePoints, rectangleCorners, wallHatch } from "./geometry";
-import { activeCalcs } from "./store";
 import { hasGeometry } from "./types";
 
 export interface PlacementDwgEntity {
@@ -47,9 +46,4 @@ export function placementEntities(calcs: CalculationInstance[]): PlacementDwgEnt
     }
   }
   return out;
-}
-
-/** Plaatsingen van het actieve project voor de DWG-export. */
-export function placementDwgEntities(): PlacementDwgEntity[] {
-  return placementEntities(activeCalcs().calcs);
 }

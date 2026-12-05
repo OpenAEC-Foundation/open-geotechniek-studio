@@ -6,6 +6,7 @@ import { getCalcModule } from "../calc/framework/registry";
 import type { CalculationInstance, ProjectContext } from "../calc/framework/types";
 import { useCptStore } from "../store/useCptStore";
 import type { Placement, PlacementKind, RdXY } from "./types";
+import { placementEntities, type PlacementDwgEntity } from "./dwg";
 
 export interface PlacementLayers { piles: boolean; walls: boolean; pit: boolean; anchors: boolean; footings: boolean }
 export type PlacementLayer = keyof PlacementLayers;
@@ -89,11 +90,10 @@ export function projectContext(calcs: CalculationInstance[]): ProjectContext {
   return { cpts: s.cpts, activeCptId: s.activeCptId, projectMeta: s.projectMeta, calculations: calcs };
 }
 
-/** Vaste kleur per berekening, uit een rustig palet (zelfde berekening, zelfde kleur, in 3D en op de kaart). */
-const PALETTE = ["#2563eb", "#9333ea", "#0891b2", "#c2410c", "#4d7c0f", "#be185d", "#0f766e", "#7c3aed", "#b45309", "#1d4ed8"];
-export function calcColor(calcId: string): string {
-  let h = 0;
-  for (let k = 0; k < calcId.length; k++) h = (h * 31 + calcId.charCodeAt(k)) >>> 0;
-  return PALETTE[h % PALETTE.length];
-}
+export { calcColor } from "./colors";
 export const STATUS_COLOR: Record<CalcStatus, string> = { ok: "#16a34a", fail: "#dc2626", pending: "#9ca3af" };
+
+/** Plaatsingen van het actieve project voor de DWG-export. */
+export function placementDwgEntities(): PlacementDwgEntity[] {
+  return placementEntities(activeCalcs().calcs);
+}

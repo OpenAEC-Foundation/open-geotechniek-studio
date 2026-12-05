@@ -4,7 +4,7 @@ import type { CalculationInstance } from "../calc/framework/types";
 import type { PlacedExport } from "../ifcx/projectIfcx";
 import { calcSpec } from "./calcGeometry";
 import { circlePoints, rectangleCorners, signedArea, wallSides, type Vec } from "./geometry";
-import { calcColor } from "./store";
+import { calcColor } from "./colors";
 import { hasGeometry } from "./types";
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
