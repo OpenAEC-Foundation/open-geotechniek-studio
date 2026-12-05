@@ -110,8 +110,10 @@ async function runOp(flags: Args["flags"], name: string, args: Record<string, un
   const out = await runOperation(name, args);
   if ("json" in out) { outputJson(flags, out.json); return 0; }
   if ("file" in out) { writeFiles(flags, [out.file], out.meta); return 0; }
+  // No files (e.g. BRO-XML check, or every CPT stopped by missing data): the report is the answer.
+  if (!out.files.length) { outputJson(flags, out.meta ?? {}); return args.checkOnly ? 0 : 2; }
   writeFiles(flags, out.files, out.meta);
-  return out.files.length ? 0 : 2;
+  return 0;
 }
 
 function projectMetaFlags(flags: Args["flags"]) {
