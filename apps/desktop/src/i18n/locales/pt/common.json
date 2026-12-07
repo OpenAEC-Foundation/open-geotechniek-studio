@@ -111,11 +111,16 @@
       "studio_export_report": "A exportar relatório",
       "studio_export_ifcx": "A exportar IFCX"
     }
-  }
-,
+  },
   "docs": {
     "nameInDocs": "Name in Docs",
     "noFiles": "There are no matching files in this Docs folder yet.",
-    "choose": "Which file do you want to open? Type its number."
+    "choose": "Which file do you want to open? Type its number.",
+    "unavailable": "A ligação ao Docs ainda não está disponível.",
+    "readOnly": "Só de leitura; use Guardar como para criar uma cópia.",
+    "projectExtension": "Use um nome de projeto terminado em .ifcgeo, .ifcgis ou .ifcx.",
+    "unsupported": "Este ficheiro não é suportado.",
+    "openFailed": "Falha ao abrir do Docs: {{error}}",
+    "externalData": "BRO e PDOK não estão disponíveis no espaço de trabalho. Abra ficheiros do Docs ou use a aplicação de computador para mapas externos."
   }
 }

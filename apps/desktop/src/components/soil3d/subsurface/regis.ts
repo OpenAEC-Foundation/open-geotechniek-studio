@@ -1,3 +1,4 @@
+import { publicDataFetch as fetch } from "../../../utils/publicDataFetch";
 // REGIS II (TNO): hydrogeologisch model van Nederland, 100 × 100 m, via OPeNDAP (open, CC-BY).
 //
 // Per cel geeft REGIS de boven- en onderkant (m NAP) en de doorlatendheid van elke eenheid. De naam van een eenheid

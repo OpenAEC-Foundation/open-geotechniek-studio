@@ -66,6 +66,11 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Build and verify SuperCloud platform bundle
+        run: |
+          npm run build:platform
+          node ../../scripts/check-platform.mjs
+
       # Alleen paaldraagvermogen is publiek beschikbaar.
       - name: Build public web bundle
         run: VITE_PUBLIC_WEB=1 npm run build

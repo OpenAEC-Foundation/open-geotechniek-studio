@@ -14,6 +14,7 @@
 import { useEffect, useState } from "react";
 import { getSetting, setSetting } from "../store";
 import { CALC_REGISTRY } from "../calc/framework/registry";
+import { IS_PLATFORM } from "../utils/buildMode";
 
 /** Calc-extensie-ids waarvan de module daadwerkelijk in het register zit.
  *  Het register bevat uitsluitend publiek beschikbare modules, waardoor hun extensie hier
@@ -109,6 +110,7 @@ export const NOT_PRODUCTION_READY: ReadonlySet<ExtensionId> = new Set<ExtensionI
 ]);
 
 function devUnlockActive(): boolean {
+  if (IS_PLATFORM) return false;
   try {
     return localStorage.getItem("ogs.dev.unlockExperimentalExtensions") === "true";
   } catch {
@@ -119,6 +121,7 @@ function devUnlockActive(): boolean {
 /** True als de extension nu daadwerkelijk aanzetbaar is (= production-
  *  ready, of dev-unlock actief). */
 export function isExtensionSelectable(id: ExtensionId): boolean {
+  if (IS_PLATFORM && ["offertes", "sondeerbedrijf"].includes(id)) return false;
   // Calc-extensie zonder geregistreerde module → nooit selecteerbaar.
   // Dit is de poort die de publieke webbuild dichthoudt: registry.ts
   // laat daar alleen status="available"-modules toe, dus experimentele

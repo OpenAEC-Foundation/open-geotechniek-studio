@@ -17,6 +17,8 @@ import {
 import { IS_TAURI, files as filesPlatform } from "../../utils/platform";
 import { downloadBlobAsFile, saveJsonAsFile } from "../../utils/browserSave";
 import { activeProjectPayload, projectNameFromFilename } from "../../store/projectSerialization";
+import { bindDocsDocument, docsDocument, saveDocsDocument, siteHost } from "../../utils/siteHost";
+import { IS_PLATFORM } from "../../utils/buildMode";
 import ExtensionManagerPanel from "./ExtensionManagerPanel";
 import "./Backstage.css";
 import { OaIcon, oaIcon } from "../icons/oaIcon";
@@ -107,8 +109,15 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
   // Rust-command `save_project_ifcgis_full`. Daar wordt het tegen het
   // schema gevalideerd vóór schrijven, zodat een corrupt project niet
   // op schijf belandt.
-  const saveProject = useCallback(async () => {
+  const saveProject = useCallback(async (saveAs = false) => {
     if (saving.current) return;
+    if (activeDoc?.kind === "cpt" && (siteHost() || IS_PLATFORM)) {
+      try {
+        const name = await saveDocsDocument(activeDoc.id, new Blob([JSON.stringify(activeDoc.cpt)], { type: "application/json" }), `${activeDoc.cpt.id || "sondering"}.ifcgeo`, saveAs);
+        if (name) onClose();
+      } catch (error) { alert(ta("saveFailed", "Opslaan mislukt: {{error}}", { error: String(error) })); }
+      return;
+    }
     if (!activeDoc || activeDoc.kind !== "project") {
       alert(ta("noProject", "Geen project actief — open of maak een .ifcgeo project."));
       return;
@@ -146,7 +155,9 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
         // Browser-fallback: download het project als JSON via showSaveFilePicker
         // (Chrome/Edge) of <a download> (overige browsers). Geen Rust-zijde
         // validatie — de gebruiker krijgt de raw payload.
-        savedName = await saveJsonAsFile(contentForName, defaultName);
+        savedName = siteHost() || IS_PLATFORM
+          ? await saveDocsDocument(activeDoc.id, name => new Blob([JSON.stringify(contentForName(name))], { type: "application/json" }), defaultName, saveAs)
+          : await saveJsonAsFile(contentForName, defaultName);
       }
       if (!savedName) return;
       markProjectSaved(activeDoc.id, projectNameFromFilename(savedName), tauriDst ?? undefined, activeDoc.meta.title);
@@ -162,9 +173,9 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
   useEffect(() => {
     const onSave = () => { void saveProject(); };
     const onKey = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s" && activeDoc?.kind === "project") {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s" && (activeDoc?.kind === "project" || (activeDoc?.kind === "cpt" && (siteHost() || IS_PLATFORM)))) {
         event.preventDefault();
-        onSave();
+        void saveProject(event.shiftKey);
       }
     };
     window.addEventListener("ogs:save-project", onSave);
@@ -195,7 +206,9 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
             const path=await save({defaultPath:`${baseName}.ifcgeo`,filters:[{name:ta("cptSnapshotFilter", "Sondering met brongegevens"),extensions:['ifcgeo']}]});
             if(!path)return;
             const {writeTextFile}=await import('@tauri-apps/plugin-fs');await writeTextFile(path,JSON.stringify(activeDoc.cpt,null,2));
-          }else downloadBlobAsFile(new Blob([JSON.stringify(activeDoc.cpt,null,2)],{type:'application/json'}),`${baseName}.ifcgeo`);
+          } else if (siteHost() || IS_PLATFORM) {
+            if (!await saveDocsDocument(activeDoc.id, new Blob([JSON.stringify(activeDoc.cpt,null,2)],{type:'application/json'}),`${baseName}.ifcgeo`,true)) return;
+          } else downloadBlobAsFile(new Blob([JSON.stringify(activeDoc.cpt,null,2)],{type:'application/json'}),`${baseName}.ifcgeo`);
           setShowCptSaveAsMenu(false);onClose();
         }catch(error){alert(ta("snapshotSaveFailed", "Snapshot opslaan mislukt: {{error}}", { error: String(error) }));}
         return;
@@ -246,7 +259,7 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
       setShowCptSaveAsMenu((v) => !v);
       return;
     }
-    void saveProject();
+    void saveProject(true);
   }, [activeDoc, saveProject]);
 
   // Single "open anything" entry. Combined filter — the file's extension
@@ -260,7 +273,9 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
     // One platform-call handles both desktop (native OS-dialog +
     // plugin-fs) and web (HTML file picker). Returned shape is
     // identical — path is only set in Tauri-modus.
-    const picked = await filesPlatform.pickAndRead(true);
+    let picked: import("../../utils/platform").PickedFile[];
+    try { picked = await filesPlatform.pickAndRead(true); }
+    catch (error) { alert(i18next.t("common:docs.openFailed", { error: String(error) })); return; }
     if (picked.length === 0) return;
     let openedAny = false;
     for (const f of dissipationLast(picked, (file) => file.name)) {
@@ -272,7 +287,12 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
           if (handled) openedAny = true;
         } else {
           // Web: alleen content beschikbaar, geen pad.
+          const existing = f.docs && useCptStore.getState().documents.find(doc => docsDocument(doc.id)?.id === f.docs!.id);
+          if (existing) { useCptStore.getState().setActiveDoc(existing.id); openedAny = true; continue; }
+          const before = new Set(useCptStore.getState().documents.map(doc => doc.id));
           const handled = await openContentByFilename(f.text, f.name, undefined, f.diagnostics);
+          const docId = useCptStore.getState().activeDocId;
+          if (handled && docId && !before.has(docId) && f.docs) bindDocsDocument(docId, f.docs);
           if (handled) openedAny = true;
         }
       } catch (err) {
@@ -436,12 +456,12 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
             active={activePanel === "export"}
             onClick={() => setActivePanel("export")}
           />
-          <MenuItem
+          {!IS_PLATFORM && <MenuItem
             icon={ICONS.extensions}
             label={t("extensions")}
             active={activePanel === "extensions"}
             onClick={() => setActivePanel("extensions")}
-          />
+          />}
           <Divider />
           <MenuItem
             icon={ICONS.preferences}
@@ -498,6 +518,7 @@ function AboutPanel() {
 
   const openExternal = (url: string) => async (e: React.MouseEvent) => {
     e.preventDefault();
+    if (IS_PLATFORM) return;
     try {
       const { openUrl } = await import("@tauri-apps/plugin-opener");
       await openUrl(url);
@@ -527,7 +548,7 @@ function AboutPanel() {
           {t("aboutPanel.stichting")}
         </p>
       </div>
-      <div className="bs-about-links">
+      {!IS_PLATFORM && <div className="bs-about-links">
         <a
           href="https://www.open-aec.com/"
           className="bs-about-link"
@@ -544,7 +565,7 @@ function AboutPanel() {
           <OaIcon id="link.open-external" />
           {t("aboutPanel.github")}
         </a>
-      </div>
+      </div>}
       <div className="bs-about-footer">
         <p className="bs-about-copyright">
           {t("aboutPanel.copyright")}

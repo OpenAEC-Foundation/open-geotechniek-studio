@@ -111,11 +111,16 @@
       "studio_export_report": "Eksporterer rapport",
       "studio_export_ifcx": "Eksporterer IFCX"
     }
-  }
-,
+  },
   "docs": {
     "nameInDocs": "Name in Docs",
     "noFiles": "There are no matching files in this Docs folder yet.",
-    "choose": "Which file do you want to open? Type its number."
+    "choose": "Which file do you want to open? Type its number.",
+    "unavailable": "Forbindelsen til Docs er endnu ikke tilgængelig.",
+    "readOnly": "Skrivebeskyttet; brug Gem som for at oprette en kopi.",
+    "projectExtension": "Brug et projektnavn med .ifcgeo, .ifcgis eller .ifcx.",
+    "unsupported": "Denne fil understøttes ikke.",
+    "openFailed": "Åbning fra Docs mislykkedes: {{error}}",
+    "externalData": "BRO og PDOK er ikke tilgængelige i arbejdsområdet. Åbn filer fra Docs, eller brug skrivebordsappen til eksterne kort."
   }
 }

@@ -111,11 +111,16 @@
       "studio_export_report": "Export du rapport",
       "studio_export_ifcx": "Export IFCX"
     }
-  }
-,
+  },
   "docs": {
     "nameInDocs": "Nom dans Docs",
     "noFiles": "Ce dossier Docs ne contient pas encore de fichiers correspondants.",
-    "choose": "Quel fichier ouvrir ? Saisissez son numéro."
+    "choose": "Quel fichier ouvrir ? Saisissez son numéro.",
+    "unavailable": "La connexion Docs est encore indisponible.",
+    "readOnly": "Lecture seule ; utilisez Enregistrer sous pour créer une copie.",
+    "projectExtension": "Utilisez un nom de projet se terminant par .ifcgeo, .ifcgis ou .ifcx.",
+    "unsupported": "Ce fichier n’est pas pris en charge.",
+    "openFailed": "Échec de l’ouverture depuis Docs : {{error}}",
+    "externalData": "BRO et PDOK sont indisponibles dans cet espace. Ouvrez des fichiers depuis Docs ou utilisez l’application de bureau pour les cartes externes."
   }
 }
