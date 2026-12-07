@@ -1,5 +1,8 @@
 import { classify } from "../../utils/browserCore";
 import { chartAxisZoom } from "./chart-zoom";
+import { pt } from "../../utils/panelsI18n";
+import { drawEditMarks } from "../../meetwaarden/chartMarks";
+import { drawDigitizedBadge } from "../../digitaliseren/chartBadge";
 /**
  * CPT Chart Renderer — pure Canvas drawing.
  *
@@ -144,6 +147,8 @@ interface CptLayout {
   cptLeft: number;   // left x of this CPT's column group
   cptWidth: number;
   hasU2: boolean;
+  /** Compacte indeling: alleen qc (breed) en Rf (smal). */
+  compact: boolean;
   depthW: number;
   soil: PanelRect;
   qc: PanelRect;
@@ -326,22 +331,39 @@ function layoutShared(opts: ChartRenderOptions, cptCount: number = 1): SharedLay
   };
 }
 
+/** Onder deze kolombreedte (px) schakelt een sondering naar de compacte indeling. */
+export const COMPACT_COLUMN_WIDTH = 240;
+/** Een paneel smaller dan dit wordt niet getekend. */
+const MIN_PANEL_WIDTH = 8;
+const shown = (panel: PanelRect) => panel.w >= MIN_PANEL_WIDTH;
+
 /** Per-CPT column layout inside its allocated horizontal slot. */
 function layoutCpt(
   cptLeft: number,
   cptWidth: number,
   hasU2: boolean,
   narrow: boolean,
+  showDepthAxis: boolean = true,
 ): CptLayout {
+  // Smalle kolom (veel sonderingen naast elkaar): de conusweerstand krijgt de
+  // ruimte. fs en u2 vervallen, Rf blijft smal ernaast, en de diepteas staat
+  // alleen in de eerste kolom als alle kolommen dezelfde NAP-schaal delen.
+  const compact = cptWidth < COMPACT_COLUMN_WIDTH;
+  if (compact) hasU2 = false;
   // Depth axis is wider when narrow=false to fit stacked depth/NAP labels.
-  const depthW = narrow ? 36 : 50;
-  const soilW = narrow ? 14 : 22;
+  const depthW = compact ? (showDepthAxis ? 40 : 6) : narrow ? 36 : 50;
+  const soilW = compact ? 12 : narrow ? 14 : 22;
   const gap = 1;
 
-  const avail = cptWidth - depthW - soilW - gap * (hasU2 ? 5 : 4);
+  const avail = Math.max(0, cptWidth - depthW - soilW - gap * (hasU2 ? 5 : 4));
 
   let qcW: number, fsW: number, rfW: number, u2W: number;
-  if (hasU2) {
+  if (compact) {
+    rfW = avail >= 70 ? Math.floor(avail * 0.28) : 0;
+    qcW = avail - rfW;
+    fsW = 0;
+    u2W = 0;
+  } else if (hasU2) {
     qcW = Math.floor(avail * 0.35);
     fsW = Math.floor(avail * 0.20);
     rfW = Math.floor(avail * 0.22);
@@ -368,6 +390,7 @@ function layoutCpt(
     cptLeft,
     cptWidth,
     hasU2,
+    compact,
     depthW,
     soil: { l: soilL, w: soilW },
     qc:   { l: qcL,   w: qcW },
@@ -456,7 +479,10 @@ function computeAll(cpts: Cpt[], opts: ChartRenderOptions, shared: SharedLayout)
   return cpts.map((cpt, i) => {
     const scales = scalesArr[i];
     const slotW = slotWidths[i];
-    const layout = layoutCpt(cursor, slotW, scales.hasU2, shared.narrow);
+    // Met een gedeelde NAP-schaal is de as in elke kolom gelijk: in de compacte
+    // indeling volstaat de as van de eerste kolom.
+    const sharesNapAxis = haveSharedNap && typeof cpt.metadata.ground_level_nap === "number";
+    const layout = layoutCpt(cursor, slotW, scales.hasU2, shared.narrow, i === 0 || !sharesNapAxis);
     cursor += slotW;
 
     // Depth view: prefer the shared-NAP window (mapped back into this
@@ -642,6 +668,9 @@ const FS_LADDER = [1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01, 0.005, 0.002, 0.001];
 const RF_LADDER = [10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05];
 const U2_LADDER = FS_LADDER;
 
+// Shared with the overlay view (overlay-renderer.ts).
+export { readColors, niceStep, formatNap, QC_LADDER, FS_LADDER };
+
 function drawGridV(
   ctx: CanvasRenderingContext2D,
   colors: ChartColors,
@@ -651,6 +680,7 @@ function drawGridV(
   maxVal: number,
   ladder: number[] = QC_LADDER,
 ) {
+  if (!shown(panel)) return;
   const { lo, hi, span, inverted } = rangeInfo(minVal, maxVal);
   if (span <= 0) return;
   const step = pickLadderStep(span, ladder);
@@ -696,6 +726,7 @@ function drawPanelHeader(
   // het data-model aan te passen. Default 1 = geen conversie.
   displayMultiplier: number = 1,
 ) {
+  if (!shown(panel)) return;
   const cx = panel.l + panel.w / 2;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
@@ -776,6 +807,7 @@ function drawDepthAxis(
   const step = niceStep(range, 8);
   const groundNap = c.cpt.metadata.ground_level_nap;
   const hasNap = typeof groundNap === "number";
+  if (c.layout.depthW < 20) return;
   const labelRight = c.layout.cptLeft + c.layout.depthW - 4;
   const depthFont = `${shared.narrow ? 8 : 9}px "JetBrains Mono", monospace`;
 
@@ -827,7 +859,7 @@ function drawDepthAxis(
     ctx.textAlign = "center";
     ctx.font = '600 9px Inter, system-ui, sans-serif';
     ctx.fillStyle = colors.text;
-    ctx.fillText(hasNap ? "NAP (m)" : "Diepte (m)", 0, 0);
+    ctx.fillText(hasNap ? "NAP (m)" : pt("chart.depthAxis", "Diepte (m)"), 0, 0);
     ctx.restore();
   }
 }
@@ -861,6 +893,79 @@ function valueToX(v: number, panel: PanelRect, lo: number, hi: number, inverted:
   return panel.l + (inverted ? (1 - t) : t) * panel.w;
 }
 
+/** Conusweerstand vanaf waar een laag als draagkrachtig geldt: dat deel van de grafiek krijgt een arcering. */
+export const QC_BEARING_MPA = 10;
+
+/**
+ * Vlak tussen de nullijn en de curve, zodat een stevige laag in één oogopslag opvalt. Met `hatchFrom` krijgen de
+ * trajecten waar de waarde daarboven ligt een schuine arcering: daar zit de weerstand.
+ */
+function fillUnderCurve(
+  ctx: CanvasRenderingContext2D,
+  shared: SharedLayout,
+  c: CptComputed,
+  panel: PanelRect,
+  key: "qc" | "fs" | "rf" | "u2",
+  lo: number,
+  hi: number,
+  inverted: boolean,
+  color: string,
+  alpha = 0.22,
+  hatchFrom?: number,
+) {
+  const x0 = valueToX(lo, panel, lo, hi, inverted);
+  const point = (i: number): [number, number] | null => {
+    const d = c.depths[i], v = c.cpt.points[i][key];
+    if (d == null || v == null) return null;
+    return [valueToX(Math.max(lo, Math.min(hi, v)), panel, lo, hi, inverted), depthToY(d, shared, c.depthViewMin, c.depthViewMax)];
+  };
+  const trace = (run: [number, number][]) => {
+    ctx.beginPath();
+    ctx.moveTo(x0, run[0][1]);
+    for (const [x, y] of run) ctx.lineTo(x, y);
+    ctx.lineTo(x0, run[run.length - 1][1]);
+    ctx.closePath();
+  };
+  /** Aaneengesloten stukken van de curve die aan `keep` voldoen. */
+  const runs = (keep: (i: number) => boolean) => {
+    const out: [number, number][][] = [];
+    let run: [number, number][] = [];
+    for (let i = 0; i < c.cpt.points.length; i++) {
+      const pt = keep(i) ? point(i) : null;
+      if (pt) run.push(pt);
+      else { if (run.length > 1) out.push(run); run = []; }
+    }
+    if (run.length > 1) out.push(run);
+    return out;
+  };
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(panel.l, shared.plotT, panel.w, shared.plotH);
+  ctx.clip();
+  ctx.fillStyle = color;
+  ctx.globalAlpha = alpha;
+  for (const run of runs(() => true)) { trace(run); ctx.fill(); }
+  if (hatchFrom !== undefined) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    for (const run of runs((i) => (c.cpt.points[i][key] ?? -Infinity) >= hatchFrom)) {
+      const top = run[0][1], bottom = run[run.length - 1][1];
+      ctx.save();
+      trace(run);
+      ctx.clip();
+      ctx.globalAlpha = 0.16;
+      ctx.fill();
+      ctx.globalAlpha = 0.6;
+      ctx.beginPath();
+      // Schuine lijnen om de 5 px, over de hele breedte van het paneel; de clip houdt ze binnen het vlak.
+      for (let y = Math.min(top, bottom) - panel.w; y < Math.max(top, bottom) + 5; y += 5) { ctx.moveTo(panel.l, y + panel.w); ctx.lineTo(panel.l + panel.w, y); }
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
 function drawCurve(
   ctx: CanvasRenderingContext2D,
   shared: SharedLayout,
@@ -871,9 +976,14 @@ function drawCurve(
   maxVal: number,
   color: string,
   lineWidth: number,
+  fill: boolean = false,
+  fillAlpha?: number,
+  hatchFrom?: number,
 ) {
+  if (!shown(panel)) return;
   const { lo, hi, span, inverted } = rangeInfo(minVal, maxVal);
   if (span <= 0) return;
+  if (fill) fillUnderCurve(ctx, shared, c, panel, key, lo, hi, inverted, color, fillAlpha, hatchFrom);
   ctx.save();
   ctx.beginPath();
   ctx.rect(panel.l, shared.plotT, panel.w, shared.plotH);
@@ -911,6 +1021,7 @@ function drawPanelBorder(
   shared: SharedLayout,
   panel: PanelRect,
 ) {
+  if (!shown(panel)) return;
   ctx.strokeStyle = colors.border;
   ctx.lineWidth = 1;
   ctx.strokeRect(panel.l + 0.5, shared.plotT + 0.5, panel.w - 1, shared.plotH - 1);
@@ -970,7 +1081,11 @@ function drawMarker(
   shared: SharedLayout,
   c: CptComputed,
   marker: ChartMarker,
+  /** Eerste kolom van het blad: daar staat het NAP-label van een peillijn. */
+  firstColumn: boolean = true,
 ) {
+  // Peillijn: een lijn zonder sondering loopt door alle kolommen, om ze op één niveau te vergelijken.
+  const levelLine = marker.cptId == null;
   const depth = markerDepthForCpt(c, marker);
   if (depth == null) return;
   if (depth < c.depthViewMin || depth > c.depthViewMax) return;
@@ -980,8 +1095,8 @@ function drawMarker(
   // so the right-edge reference is the soil panel, not the last data panel.
   const lastPanel = c.layout.soil;
   // Leftmost data panel is now qc (depth axis sits to its left, SBT to the right).
-  const xStart = c.layout.qc.l;
-  const xEnd = lastPanel.l + lastPanel.w;
+  const xStart = levelLine ? c.layout.cptLeft : c.layout.qc.l;
+  const xEnd = levelLine ? c.layout.cptLeft + c.layout.cptWidth : lastPanel.l + lastPanel.w;
 
   // Use OpenAEC info-blue for the reference marker (visually distinct
   // from the amber qc curve and the orange fs curve).
@@ -998,7 +1113,7 @@ function drawMarker(
 
   // Grip dots near the right edge — visual hint that you can drag.
   ctx.fillStyle = markerColor;
-  for (let i = -1; i <= 1; i++) {
+  for (let i = -1; !levelLine && i <= 1; i++) {
     ctx.fillRect(xEnd - 8 + i * 4, Math.round(y) - 1, 2, 2);
   }
 
@@ -1029,10 +1144,12 @@ function drawMarker(
       // ook zodat het overal in de UI consistent is.
       series.push({ panel: c.layout.u2, min: c.u2ViewMin, max: c.u2ViewMax, color: colors.u2, value: pt.u2, fmt: (v) => (v * 1000).toFixed(0) });
     }
+    // Smalle kolom: alleen de conusweerstand, met één decimaal en iets groter.
+    if (c.layout.compact) { series.length = 1; series[0].fmt = (v) => v.toFixed(1); }
 
-    ctx.font = '600 9px "JetBrains Mono", monospace';
+    ctx.font = c.layout.compact ? '700 10px "JetBrains Mono", monospace' : '600 9px "JetBrains Mono", monospace';
     for (const s of series) {
-      if (s.value == null) continue;
+      if (s.value == null || !shown(s.panel)) continue;
       const { lo, hi, span, inverted } = rangeInfo(s.min, s.max);
       if (span <= 0) continue;
       const clamped = Math.max(lo, Math.min(hi, s.value));
@@ -1071,6 +1188,8 @@ function drawMarker(
   } else {
     return;
   }
+  // Een peillijn toont zijn niveau één keer, links op het blad.
+  if (levelLine && !firstColumn) return;
   ctx.font = '600 9px "JetBrains Mono", monospace';
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
@@ -1083,7 +1202,7 @@ function drawMarker(
   ctx.lineWidth = 1;
   ctx.beginPath();
   // Rounded rect (manual)
-  const rx = xEnd + 2, ry = y - h / 2, rw = w, rh = h, rr = 3;
+  const rx = levelLine ? c.layout.cptLeft + 2 : xEnd + 2, ry = y - h / 2, rw = w, rh = h, rr = 3;
   ctx.moveTo(rx + rr, ry);
   ctx.lineTo(rx + rw - rr, ry);
   ctx.arcTo(rx + rw, ry, rx + rw, ry + rr, rr);
@@ -1181,7 +1300,7 @@ function drawHoverIndicator(
 
   ctx.font = '600 9px "JetBrains Mono", monospace';
   for (const s of series) {
-    if (s.value == null) continue;
+    if (s.value == null || !shown(s.panel)) continue;
     const { lo, hi, span, inverted } = rangeInfo(s.min, s.max);
     if (span <= 0) continue;
     const clamped = Math.max(lo, Math.min(hi, s.value));
@@ -1240,7 +1359,8 @@ export function hitTestMarkerIndex(
   let bestIdx: number | null = null;
   let bestDist = Infinity;
   for (const c of computed) {
-    if (x < c.layout.qc.l) continue;
+    if (x < c.layout.cptLeft || x >= c.layout.cptLeft + c.layout.cptWidth + 60) continue;
+    const outsidePanels = x < c.layout.qc.l;
     // SBT sits on the rightmost side of the chart since the layout change —
   // so the right-edge reference is the soil panel, not the last data panel.
   const lastPanel = c.layout.soil;
@@ -1248,6 +1368,7 @@ export function hitTestMarkerIndex(
     if (x > xEnd + 60) continue;   // include label area
     for (let mi = 0; mi < markers.length; mi++) {
       if (!markerBelongsToCpt(markers[mi], c)) continue;
+      if (markers[mi].cptId != null && outsidePanels) continue;
       const depth = markerDepthForCpt(c, markers[mi]);
       if (depth == null) continue;
       if (depth < c.depthViewMin || depth > c.depthViewMax) continue;
@@ -1429,14 +1550,14 @@ export function renderChart(
     }
 
     drawPanelHeader(ctx, colors, shared, c.layout.soil, "qc/Rf*", colors.textBright, null, null);
-    drawPanelHeader(ctx, colors, shared, c.layout.qc,   "Conusweerstand (qc, MPa)",  colors.qc, c.qcViewMin, c.qcViewMax, QC_LADDER);
-    drawPanelHeader(ctx, colors, shared, c.layout.fs,   "Plaatselijke wrijving (fs, MPa)", colors.fs, c.fsViewMin, c.fsViewMax, FS_LADDER);
+    drawPanelHeader(ctx, colors, shared, c.layout.qc,   pt("chart.qcHeader", "Conusweerstand (qc, MPa)"),  colors.qc, c.qcViewMin, c.qcViewMax, QC_LADDER);
+    drawPanelHeader(ctx, colors, shared, c.layout.fs,   pt("chart.fsHeader", "Plaatselijke wrijving (fs, MPa)"), colors.fs, c.fsViewMin, c.fsViewMax, FS_LADDER);
     // Rf header is mirrored — pass max/min swapped so label "0" lands on
     // the right edge and the highest Rf value lands on the left.
-    drawPanelHeader(ctx, colors, shared, c.layout.rf,   "Wrijvingsgetal (Rf, %)",   colors.rf, c.rfViewMax, c.rfViewMin, RF_LADDER);
-    if (c.layout.u2) drawPanelHeader(ctx, colors, shared, c.layout.u2, "Waterspanning (u2, kN/m²)", colors.u2, c.u2ViewMin, c.u2ViewMax, U2_LADDER, 1000);
+    drawPanelHeader(ctx, colors, shared, c.layout.rf,   pt("chart.rfHeader", "Wrijvingsgetal (Rf, %)"),   colors.rf, c.rfViewMax, c.rfViewMin, RF_LADDER);
+    if (c.layout.u2) drawPanelHeader(ctx, colors, shared, c.layout.u2, pt("chart.u2Header", "Waterspanning (u2, kN/m²)"), colors.u2, c.u2ViewMin, c.u2ViewMax, U2_LADDER, 1000);
 
-    if (curves.qc) drawCurve(ctx, shared, c, c.layout.qc, "qc", c.qcViewMin, c.qcViewMax, colors.qc, 1.8);
+    if (curves.qc) drawCurve(ctx, shared, c, c.layout.qc, "qc", c.qcViewMin, c.qcViewMax, colors.qc, c.layout.compact ? 2.2 : 1.8, true, c.layout.compact ? 0.22 : 0.1, QC_BEARING_MPA);
     if (curves.fs) drawCurve(ctx, shared, c, c.layout.fs, "fs", c.fsViewMin, c.fsViewMax, colors.fs, 1.4);
     // Rf curve is mirrored: low Rf on the right, high Rf on the left.
     if (curves.rf) drawCurve(ctx, shared, c, c.layout.rf, "rf", c.rfViewMax, c.rfViewMin, colors.rf, 1.4);
@@ -1456,8 +1577,14 @@ export function renderChart(
     const allMarkers = collectMarkers(opts);
     for (const m of allMarkers) {
       if (!markerBelongsToCpt(m, c)) continue;
-      drawMarker(ctx, colors, shared, c, m);
+      drawMarker(ctx, colors, shared, c, m, c === computed[0]);
     }
+
+    // Bewerkte meetwaarden: markering op de bewerkte trajecten en een label in het qc-vak.
+    drawEditMarks(ctx, c.cpt, { left: c.layout.qc.l, width: c.layout.qc.w, top: shared.plotT, bottom: shared.plotB },
+      (d) => depthToY(d, shared, c.depthViewMin, c.depthViewMax));
+    // Gedigitaliseerde sondering: label in het qc-vak.
+    drawDigitizedBadge(ctx, c.cpt, { left: c.layout.qc.l, width: c.layout.qc.w, top: shared.plotT });
 
     // Hover indicator — only for the CPT under the cursor.
     if (opts.hover && opts.hover.cptId === c.cpt.id) {

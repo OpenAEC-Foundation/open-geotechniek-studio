@@ -1,11 +1,16 @@
 // apps/desktop/src/calc/modules/pile-bearing-capacity/ui/VisualPanel.tsx
+import { snapNap, useDragSnapStore } from "../../../../store/useDragSnapStore";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import { fmtNumber } from "../../../i18n";
 import { MATERIAL_COLORS, materialColor } from "../parts/material-colors";
 import { useCptStore } from "../../../../store/useCptStore";
 import type { PanelProps } from "../../../framework/types";
 import type { Cpt, MeasurementPoint } from "../../../../types/cpt";
-import type { PileInput, PileResult } from "../types";
-import { getPileType } from "../catalog";
+import type { AppliedOverride, PileInput, PileResult, SoilKind } from "../types";
+import { getPileType, soilLabel } from "../catalog";
+import { applyOverrides } from "../parts/interpretation-overrides";
+import { InterpretationPanel, draftOf, type OverrideDraft } from "./InterpretationPanel";
 import { shaftDiameterAtNap } from "../parts/geometry";
 import "./styles.css";
 
@@ -45,6 +50,8 @@ interface ZoomDomain {
 // graphic kolom (rechts) verschuift mee naar rechts zodat hij vast aan
 // de plot-rechterrand blijft kleven. Zie computeGeometry() en useMemo
 // in CptOverlayChart.
+/** Grondprop in een open buis: de kleur van zand. */
+const OPEN_TUBE_PLUG_COLOR = "#e6c93a";
 const VB_W_BASE = 720;     // basis (= unzoomed) viewBox-breedte
 const VB_H = 800;
 const MARGIN = { top: 36, right: 180, bottom: 28, left: 64 };
@@ -59,6 +66,15 @@ interface ChartGeometry {
   plotW: number;
   pileColX: number;
   pileColCenter: number;
+}
+
+/** Factor waarmee SVG-tekst groeit bij een verkleind getekende grafiek:
+ *  op het scherm blijft de tekst minstens 90 % van zijn ontwerpmaat, met
+ *  een plafond van 2,2× zodat labels in een smalle tekening leesbaar
+ *  blijven zonder de grafiek te overwoekeren. */
+export function chartTextScale(renderScale: number): number {
+  if (!Number.isFinite(renderScale) || renderScale <= 0) return 1;
+  return Math.min(2.2, Math.max(1, 0.9 / renderScale));
 }
 
 function computeGeometry(chartZoomX: number): ChartGeometry {
@@ -82,9 +98,9 @@ const PILE_GFX_MAX_W = 36;
 const MIN_ZOOM_SPAN_M = 0.5;
 
 function formatNap(n: number): string {
-  // "NAP +3,88" / "NAP -10,46" — Dutch decimal-comma, signed.
+  // "NAP +3,88" / "NAP -10,46" — decimaalteken van de actieve taal, met teken.
   const sign = n >= 0 ? "+" : "-";
-  return `NAP ${sign}${Math.abs(n).toFixed(2).replace(".", ",")} m`;
+  return `NAP ${sign}${fmtNumber(Math.abs(n), 2)} m`;
 }
 
 function downsample<T>(arr: T[], target: number): T[] {
@@ -232,6 +248,7 @@ function PileGraphic({
   hasRebarCage,
   pileColCenter,
 }: PileGraphicProps) {
+  const { t } = useTranslation("calcPile");
   // Materiaalkleur: beton grijs, staal roestrood, hout met nerf.
   const fill = material === "wood" ? "url(#pile-wood-grain)" : materialColor(material).fill;
   const stroke = "#374151";
@@ -341,7 +358,7 @@ function PileGraphic({
             ? <polygon points={taperPoints} fill={fill} stroke={stroke} strokeWidth={1.5} />
             : <rect x={xPileLeft} y={yJointClamped} width={diaPx} height={Math.max(0, yToeClamped - yJointClamped)} fill={fill} stroke={stroke} strokeWidth={1.5} />}
           <rect x={cx - extPx / 2} y={yTopClamped} width={extPx} height={Math.max(0, yJointClamped - yTopClamped)} fill={MATERIAL_COLORS.concrete.fill} stroke={stroke} strokeWidth={1.5}>
-            <title>{`Betonopzetter ${ext.isCircular ? "Ø" : `${ext.sizeMm}×`}${ext.sizeMm} mm tot de las op NAP ${ext.jointNap.toFixed(2)} m`}</title>
+            <title>{t("visual.extensionTitle", "Betonopzetter {{size}} mm tot de las op NAP {{joint}} m", { size: `${ext.isCircular ? "Ø" : `${ext.sizeMm}×`}${ext.sizeMm}`, joint: ext.jointNap.toFixed(2) })}</title>
           </rect>
         </g>
       )}
@@ -496,6 +513,8 @@ interface PileCrossSectionProps {
   material: "steel" | "concrete" | "wood";
   isCircular: boolean;
   hasRebarCage: boolean;
+  /** Open buis: holle staalring, met prop gevuld met grond. */
+  openTube?: { plug: boolean };
 }
 
 function PileCrossSection({
@@ -504,7 +523,9 @@ function PileCrossSection({
   material,
   isCircular,
   hasRebarCage,
+  openTube,
 }: PileCrossSectionProps) {
+  const { t } = useTranslation("calcPile");
   const SIZE = 120;
   const PAD = 10;
   const CX = SIZE / 2;
@@ -533,7 +554,7 @@ function PileCrossSection({
       className="pile-cross-section-svg"
       viewBox={`0 0 ${SIZE} ${SIZE}`}
       role="img"
-      aria-label="Paal-doorsnede"
+      aria-label={t("visual.crossSectionAria", "Paal-doorsnede")}
     >
       <defs>
         {/* Beton-arcering — diagonale grijze strepen + lichte grond-fill
@@ -582,6 +603,10 @@ function PileCrossSection({
           material === "wood" ? <>
             <circle cx={CX} cy={CY} r={R} fill={MATERIAL_COLORS.wood.fill} stroke="#374151" strokeWidth={1.5} />
             {[0.72, 0.48, 0.26].map((f) => <circle key={f} cx={CX} cy={CY} r={R * f} fill="none" stroke={MATERIAL_COLORS.wood.dark} strokeWidth={0.6} opacity={0.7} />)}
+          </> : material === "steel" && openTube ? <>
+            <circle cx={CX} cy={CY} r={R} fill={MATERIAL_COLORS.steel.fill} stroke="#374151" strokeWidth={1.5} />
+            {/* Open buis: zonder prop leeg, met prop grond in de buis. */}
+            <circle cx={CX} cy={CY} r={innerR} fill={openTube.plug ? OPEN_TUBE_PLUG_COLOR : "var(--theme-bg-lighter, #fff)"} stroke="#374151" strokeWidth={0.8} />
           </> : material === "steel" ? <circle cx={CX} cy={CY} r={R} fill={MATERIAL_COLORS.steel.fill} stroke="#374151" strokeWidth={1.5} />
           : <circle cx={CX} cy={CY} r={R} fill="url(#pile-cs-concrete-hatch)" stroke="#374151" strokeWidth={1.5} />
         )
@@ -607,15 +632,29 @@ function PileCrossSection({
 // ─── Sub-component: the actual chart ─────────────────────────────
 
 interface ChartProps {
+  /** De sondering zoals gemeten. */
   cpt: Cpt;
+  /** De sondering waarmee is gerekend; gelijk aan `cpt` zonder aanpassingen. */
+  effCpt: Cpt;
+  /** Aanpassingen van de grondlaaginterpretatie voor deze sondering. */
+  applied: AppliedOverride[];
+  /** Traject in bewerking; aanwezig = slepen in de grafiek kiest een traject. */
+  selection?: { id: string | null; topNap: number | null; bottomNap: number | null } | null;
+  onSelectRange?: (topNap: number, bottomNap: number) => void;
+  onPickOverride?: (id: string) => void;
   input: PileInput;
   result: PileResult;
   onChange?: (next: PileInput) => void;
 }
 
-function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
+/** Kleur van de grondsoort in de markering van een aangepast traject. */
+const SOIL_MARK: Record<SoilKind, string> = { "sand-dry": "#e6c93a", "sand-wet": "#e6c93a", clay: "#7fae5f", peat: "#a9714b" };
+
+function CptOverlayChart({ cpt, effCpt, applied, selection, onSelectRange, onPickOverride, input, result, onChange }: ChartProps) {
+  const { t } = useTranslation("calcPile");
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
+  const [rangeDrag, setRangeDrag] = useState<{ startNap: number; curNap: number } | null>(null);
   const [pan, setPan] = useState<PanState | null>(null);
   const [zoomDomain, setZoomDomain] = useState<ZoomDomain | null>(null);
 
@@ -645,24 +684,66 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
   }, [fullExtent.fullNapTop, fullExtent.fullNapBot, zoomDomain]);
   const { vbW, plotW, pileColCenter } = geom;
 
+  // Tekst in de SVG schaalt mee met de tekening. In een smalle kolom
+  // (kleiner scherm) wordt een label van 10 viewBox-eenheden dan 3 à 4 px.
+  // Meet de werkelijke schaal en vergroot de tekst zo dat hij op het
+  // scherm minstens ~90 % van zijn ontwerpmaat houdt (begrensd, zodat
+  // labels in een heel smalle tekening elkaar niet volledig overlappen).
+  const [textScale, setTextScale] = useState(1);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || typeof ResizeObserver === "undefined") return;
+    const update = () => {
+      const { width, height } = svg.getBoundingClientRect();
+      if (!width || !height) return;
+      const scale = Math.min(width / vbW, height / VB_H); // preserveAspectRatio "meet"
+      setTextScale(chartTextScale(scale));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(svg);
+    return () => ro.disconnect();
+  }, [vbW]);
+
+  // De as past bij de meting en bij de aangepaste lijn (een vaste waarde kan hoger liggen).
+  const boundsPoints = useMemo(
+    () => (effCpt === cpt ? cpt.points : [...cpt.points, ...effCpt.points]),
+    [cpt, effCpt],
+  );
   const bounds = useMemo(
-    () => buildBounds(cpt.points, fullExtent, zoomDomain, plotW),
-    [cpt.points, fullExtent, zoomDomain, plotW],
+    () => buildBounds(boundsPoints, fullExtent, zoomDomain, plotW),
+    [boundsPoints, fullExtent, zoomDomain, plotW],
+  );
+  const marks = useMemo(
+    () => applied.map((a, i) => ({ a, n: i + 1 })).filter((m) => m.a.status === "applied"),
+    [applied],
   );
   // Volledige qc-puntenlijst (gefilterd + gedownsampled) — basis voor alle
   // qc-curve-segmenten. We splitsen later op NAP-range zodat we per zone
   // (8D / dc / 4D-max / overig) een andere kleur kunnen geven, conform de
   // norm-visualisatie zoals in externe referentie-berekeningen.
+  // De gekleurde segmenten volgen de lijn waarmee is gerekend. Binnen een
+  // aangepast traject blijven alle punten staan, zodat een sprong naar een
+  // vaste waarde scherp blijft.
   const qcPoints = useMemo(() => {
-    const filtered = cpt.points.filter(
+    const filtered = effCpt.points.filter(
       (p) => typeof p.qc === "number" && Number.isFinite(p.qc),
     );
-    const sample = downsample(filtered, 500);
-    return sample.map((p) => ({
-      nap: p.depth_nap ?? -p.depth,
-      qc: p.qc as number,
-    }));
-  }, [cpt.points]);
+    const napOf = (p: MeasurementPoint) => p.depth_nap ?? -p.depth;
+    const ranges = marks.filter((m) => m.a.qc).map((m) => m.a);
+    const sampled = downsample(filtered, 500);
+    const kept = ranges.length ? new Set(sampled) : null;
+    const sample = kept
+      ? filtered.filter((p) => kept.has(p) || ranges.some((r) => napOf(p) <= r.topNap + 1e-3 && napOf(p) >= r.bottomNap - 1e-3))
+      : sampled;
+    return sample.map((p) => ({ nap: napOf(p), qc: p.qc as number }));
+  }, [effCpt.points, marks]);
+  // De meting zelf: de dunne grijze lijn die altijd zichtbaar blijft.
+  const measuredPoints = useMemo(() => {
+    if (effCpt === cpt) return qcPoints;
+    const filtered = cpt.points.filter((p) => typeof p.qc === "number" && Number.isFinite(p.qc));
+    return downsample(filtered, 500).map((p) => ({ nap: p.depth_nap ?? -p.depth, qc: p.qc as number }));
+  }, [cpt, effCpt, qcPoints]);
 
   // Bouw een polyline-points-string voor punten waarvan NAP in [napBot, napTop]
   // valt. We snijden ook op de zone-grenzen via lineaire interpolatie zodat
@@ -711,11 +792,16 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
   // origineel maar nu zonder zone-kleuring (die komt eroverheen als
   // afzonderlijke gekleurde segmenten).
   const qcPathFull = useMemo(() => {
-    if (qcPoints.length < 2) return "";
-    return qcPoints
+    if (measuredPoints.length < 2) return "";
+    return measuredPoints
       .map((p) => `${bounds.qcToX(p.qc).toFixed(1)},${bounds.napToY(p.nap).toFixed(1)}`)
       .join(" ");
-  }, [qcPoints, bounds]);
+  }, [measuredPoints, bounds]);
+  // De aangepaste lijn per traject, als markering bovenop de grijze meting.
+  const adjustedPaths = useMemo(
+    () => marks.filter((m) => m.a.qc).map((m) => ({ id: m.a.override.id, points: qcSegmentPoints(m.a.topNap, m.a.bottomNap) })).filter((m) => m.points),
+    [marks, qcSegmentPoints],
+  );
 
   const depthTicks = useMemo(
     () => buildDepthTicks(bounds.napTop, bounds.napBot),
@@ -794,8 +880,9 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
 
   // ─── Drag-to-edit ──────────────────────────────────────────────
   // Mouse-Y in screen-px → viewBox-px → NAP-m via dezelfde lineaire
-  // mapping als napToY (geïnverteerd). Snappen op 0,05 m raster.
+  // mapping als napToY (geïnverteerd). Snappen op de ingestelde afstand (standaard 0,25 m).
   const draggable = !!onChange;
+  const snapM = useDragSnapStore((s) => s.snapM);
 
   const startDrag = (field: DraggableField, startNap: number) =>
     (e: ReactMouseEvent<SVGElement>) => {
@@ -820,10 +907,10 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
       // NAP increases UPWARDS while SVG-y increases DOWNWARDS — dus -dy.
       const napPerVbPx = (bounds.napTop - bounds.napBot) / PLOT_H;
       let newNap = drag.startNap - dyVb * napPerVbPx;
-      // Snap to nearest 0,05 m. De extra toFixed(2)-ronde haalt de
-      // binaire-float-staart weg (82/20 → 4.1000000000000005) die anders
-      // letterlijk in de number-inputs van het InputPanel verscheen.
-      newNap = Number((Math.round(newNap * 20) / 20).toFixed(2));
+      // Snappen op de ingestelde afstand; snapNap rondt de binaire-float-staart
+      // weg (82/20 → 4.1000000000000005) die anders letterlijk in de
+      // number-inputs van het InputPanel verscheen.
+      newNap = snapNap(newNap, snapM);
       // Voorkom no-op-updates (zelfde waarde → geen onChange-storm).
       // posKleefTopNap kan undefined zijn in oude IFCX-files; fall-back
       // naar negKleefBottomNap (default = pos-kleef begint waar neg-kleef
@@ -842,7 +929,7 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);
     };
-  }, [drag, onChange, input, bounds.napTop, bounds.napBot]);
+  }, [drag, onChange, input, bounds.napTop, bounds.napBot, snapM]);
 
   // ─── Pan-to-shift (alleen bij ingezoomd) ───────────────────────
   useEffect(() => {
@@ -885,6 +972,63 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
       window.removeEventListener("mouseup", onUp);
     };
   }, [pan, fullExtent.fullNapTop, fullExtent.fullNapBot]);
+
+  // ─── Traject kiezen voor een aanpassing van de interpretatie ───
+  // Schermpositie → niveau in m NAP, op 0,05 m afgerond en binnen de grafiek.
+  const napAtClient = useCallback((clientX: number, clientY: number): number | null => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    let vbY: number;
+    const ctm = typeof svg.getScreenCTM === "function" ? svg.getScreenCTM() : null;
+    if (ctm) vbY = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse()).y;
+    else {
+      const rect = svg.getBoundingClientRect();
+      if (rect.height === 0) return null;
+      vbY = (clientY - rect.top) * (VB_H / rect.height);
+    }
+    const ratio = Math.max(0, Math.min(1, (vbY - MARGIN.top) / PLOT_H));
+    const nap = bounds.napTop - ratio * (bounds.napTop - bounds.napBot);
+    return Number((Math.round(nap * 20) / 20).toFixed(2));
+  }, [bounds.napTop, bounds.napBot]);
+
+  const startRangeDrag = (e: ReactMouseEvent<SVGRectElement>) => {
+    const nap = napAtClient(e.clientX, e.clientY);
+    if (nap === null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setRangeDrag({ startNap: nap, curNap: nap });
+  };
+
+  useEffect(() => {
+    if (!rangeDrag) return;
+    const onMove = (e: MouseEvent) => {
+      const nap = napAtClient(e.clientX, e.clientY);
+      if (nap !== null && nap !== rangeDrag.curNap) setRangeDrag({ startNap: rangeDrag.startNap, curNap: nap });
+    };
+    const onUp = () => {
+      const top = Math.max(rangeDrag.startNap, rangeDrag.curNap), bottom = Math.min(rangeDrag.startNap, rangeDrag.curNap);
+      setRangeDrag(null);
+      if (top - bottom >= 0.05) onSelectRange?.(top, bottom);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, [rangeDrag, napAtClient, onSelectRange]);
+
+  // Het traject in bewerking: tijdens het slepen de sleep, anders de getypte niveaus.
+  const draftBand = rangeDrag
+    ? { topNap: Math.max(rangeDrag.startNap, rangeDrag.curNap), bottomNap: Math.min(rangeDrag.startNap, rangeDrag.curNap) }
+    : selection && selection.topNap !== null && selection.bottomNap !== null && selection.topNap > selection.bottomNap
+      ? { topNap: selection.topNap, bottomNap: selection.bottomNap }
+      : null;
+  /** Band binnen het zichtbare deel van de grafiek; null als hij buiten beeld valt. */
+  const bandY = (topNap: number, bottomNap: number) => {
+    const top = Math.min(topNap, bounds.napTop), bottom = Math.max(bottomNap, bounds.napBot);
+    return top > bottom ? { y: bounds.napToY(top), h: bounds.napToY(bottom) - bounds.napToY(top) } : null;
+  };
 
   // Body-cursor lock tijdens drag of pan: voorkomt text-cursor flicker bij
   // snel bewegen over labels of buiten de SVG.
@@ -996,12 +1140,12 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
 
   return (
     <>
-      <div className="pile-chart-controls" role="toolbar" aria-label="Chart zoom">
+      <div className="pile-chart-controls" role="toolbar" aria-label={t("chart.zoomToolbar", "Grafiekzoom")}>
         <button
           type="button"
           className="pile-chart-ctrl-btn"
-          title="Zoom in (of scrollwiel omhoog)"
-          aria-label="Zoom in"
+          title={t("chart.zoomInTitle", "Zoom in (of scrollwiel omhoog)")}
+          aria-label={t("chart.zoomIn", "Zoom in")}
           onClick={() => applyZoom(0.8)}
         >
           +
@@ -1009,8 +1153,8 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
         <button
           type="button"
           className="pile-chart-ctrl-btn"
-          title="Zoom uit (of scrollwiel omlaag)"
-          aria-label="Zoom uit"
+          title={t("chart.zoomOutTitle", "Zoom uit (of scrollwiel omlaag)")}
+          aria-label={t("chart.zoomOut", "Zoom uit")}
           onClick={() => applyZoom(1.25)}
         >
           −
@@ -1018,8 +1162,8 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
         <button
           type="button"
           className="pile-chart-ctrl-btn"
-          title="Zoom op paalpunt (1 m padding rondom de paal)"
-          aria-label="Zoom op paalpunt"
+          title={t("chart.zoomToeTitle", "Zoom op paalpunt (1 m padding rondom de paal)")}
+          aria-label={t("chart.zoomToe", "Zoom op paalpunt")}
           onClick={zoomToPile}
         >
           ⌂
@@ -1028,8 +1172,8 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
           <button
             type="button"
             className="pile-chart-ctrl-btn pile-chart-ctrl-btn--reset"
-            title="Reset zoom (of dubbelklik op de grafiek)"
-            aria-label="Reset zoom"
+            title={t("chart.zoomResetTitle", "Reset zoom (of dubbelklik op de grafiek)")}
+            aria-label={t("chart.zoomReset", "Reset zoom")}
             onClick={resetZoom}
           >
             ↺
@@ -1050,9 +1194,10 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
           width: `${(vbW / VB_W_BASE) * 100}%`,
           minWidth: "100%",
           height: "100%",
+          ["--pile-chart-text-k" as string]: textScale,
         }}
         role="img"
-        aria-label="CPT-grafiek met paaloverlays"
+        aria-label={t("chart.cptAria", "CPT-grafiek met paaloverlays")}
         onDoubleClick={handleDoubleClick}
       >
         <defs>
@@ -1074,7 +1219,7 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
             refY="9"
             markerWidth="7"
             markerHeight="7"
-            orient="auto"
+            orient="0"
           >
             <path d="M0,0 L10,0 L5,10 z" fill="#dc2626" />
           </marker>
@@ -1085,7 +1230,7 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
             refY="1"
             markerWidth="7"
             markerHeight="7"
-            orient="auto"
+            orient="0"
           >
             <path d="M0,10 L10,10 L5,0 z" fill="#16a34a" />
           </marker>
@@ -1358,6 +1503,14 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
           pointerEvents="none"
         />
       )}
+      {/* Aangepaste conusweerstand: brede gloed met de nieuwe lijn erin. De
+          zonesegmenten hierna volgen dezelfde lijn; de gloed blijft zichtbaar. */}
+      {adjustedPaths.map((m) => (
+        <g key={m.id} pointerEvents="none">
+          <polyline points={m.points} className="pile-cpt-qc-curve pile-cpt-qc-curve--adjusted-halo" fill="none" />
+          <polyline points={m.points} className="pile-cpt-qc-curve pile-cpt-qc-curve--adjusted" fill="none" />
+        </g>
+      ))}
       {qcSeg4DOuter && (
         <polyline
           points={qcSeg4DOuter}
@@ -1432,7 +1585,7 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
         className="pile-cpt-overlay-label"
         pointerEvents="none"
       >
-        Paalkop {formatNap(input.pileTopNap)}
+        {t("chart.pileTop", "Paalkop {{nap}}", { nap: formatNap(input.pileTopNap) })}
       </text>
 
       {/* ─── Ontgraving ─── dashed */}
@@ -1460,7 +1613,7 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
         className="pile-cpt-overlay-label"
         pointerEvents="none"
       >
-        Ontgraving {formatNap(input.excavationNap)}
+        {t("chart.excavation", "Ontgraving {{nap}}", { nap: formatNap(input.excavationNap) })}
       </text>
 
       {/* ─── Water ─── triangle marker + dotted line */}
@@ -1493,7 +1646,7 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
         className="pile-cpt-overlay-label"
         pointerEvents="none"
       >
-        Water {formatNap(input.waterNap)}
+        {t("chart.water", "Water {{nap}}", { nap: formatNap(input.waterNap) })}
       </text>
 
       {/* ─── Neg.kleef-grens ─── solid */}
@@ -1521,7 +1674,7 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
         className="pile-cpt-overlay-label"
         pointerEvents="none"
       >
-        Neg.kleef-grens {formatNap(input.negKleefBottomNap)}
+        {t("chart.negSkinBottom", "Neg.kleef-grens {{nap}}", { nap: formatNap(input.negKleefBottomNap) })}
       </text>
 
       {/* ─── Pos.kleef-bovenkant ─── dashed groen, altijd zichtbaar (ook
@@ -1542,7 +1695,7 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
         className="pile-cpt-overlay-label pile-cpt-overlay-label--poskleef"
         pointerEvents="none"
       >
-        Pos.kleef-top {formatNap(posKleefTopNap)}
+        {t("chart.posSkinTop", "Pos.kleef-top {{nap}}", { nap: formatNap(posKleefTopNap) })}
       </text>
       {draggable && (
         <line
@@ -1580,7 +1733,7 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
         className="pile-cpt-overlay-label pile-cpt-overlay-label--strong"
         pointerEvents="none"
       >
-        Paalpunt {formatNap(input.pileToeNap)} (D_eq = {result.base.deqMm.toFixed(0)} mm)
+        {t("chart.pileToe", "Paalpunt {{nap}} (D_eq = {{deq}} mm)", { nap: formatNap(input.pileToeNap), deq: result.base.deqMm.toFixed(0) })}
       </text>
 
       {/* ─── Pile graphic — paal-elevation in eigen kolom rechts van plot,
@@ -1598,7 +1751,7 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
         yRebarBot={bounds.napToY(
           Math.max(input.pileToeNap, input.pileTopNap - 4 * (input.diameterMm / 1000)),
         )}
-        hasRebarCage={pileMaterial === "steel" && !pileType?.requiresEA}
+        hasRebarCage={pileMaterial === "steel" && !pileType?.requiresEA && !pileType?.openEnd}
         pileColCenter={pileColCenter}
       />
 
@@ -1660,7 +1813,7 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
               className="pile-qc-label pile-qc-label--poskleef"
               pointerEvents="none"
             >
-              qc;pos-kleef;gem = {avgQc.toFixed(2)} MPa
+              {t("chart.qcPosSkinAvg", "qc;pos-kleef;gem = {{v}} MPa", { v: avgQc.toFixed(2) })}
             </text>
           </>
         );
@@ -1707,6 +1860,57 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
       {/* qb;max-label rechts naast paalpunt is verwijderd — de waarde
           staat in de footnote onder de chart en in het ResultPanel. */}
 
+        {/* ─── Aangepaste trajecten van de grondlaaginterpretatie ─── */}
+        {marks.map(({ a, n }) => {
+          const band = bandY(a.topNap, a.bottomNap);
+          if (!band) return null;
+          const active = selection?.id === a.override.id;
+          const label = `A${n}${a.soil ? ` · ${soilLabel(a.soil.after)}` : ""}`;
+          return (
+            <g key={a.override.id} className={`pile-cpt-interp${active ? " pile-cpt-interp--active" : ""}`}>
+              <rect x={MARGIN.left} y={band.y} width={plotW} height={band.h} className="pile-cpt-interp-band" pointerEvents="none" />
+              {a.soil && <rect x={MARGIN.left} y={band.y} width={6} height={band.h} fill={SOIL_MARK[a.soil.after]} pointerEvents="none" />}
+              <line x1={MARGIN.left} x2={MARGIN.left + plotW} y1={band.y} y2={band.y} className="pile-cpt-interp-edge" pointerEvents="none" />
+              <line x1={MARGIN.left} x2={MARGIN.left + plotW} y1={band.y + band.h} y2={band.y + band.h} className="pile-cpt-interp-edge" pointerEvents="none" />
+              <text
+                x={MARGIN.left + 10}
+                y={band.y + Math.min(band.h - 2, 11)}
+                className={`pile-cpt-overlay-label pile-cpt-interp-label${onPickOverride ? " pile-cpt-interp-label--pick" : ""}`}
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={onPickOverride ? () => onPickOverride(a.override.id) : undefined}
+              >
+                <title>{t("interp.markTitle", "Aangepast traject A{{n}}; klik om te bewerken", { n })}</title>
+                {label}
+              </text>
+            </g>
+          );
+        })}
+        {draftBand && (() => {
+          const band = bandY(draftBand.topNap, draftBand.bottomNap);
+          return band && (
+            <g pointerEvents="none">
+              <rect x={MARGIN.left} y={band.y} width={plotW} height={band.h} className="pile-cpt-interp-band pile-cpt-interp-band--draft" />
+              <text x={MARGIN.left + plotW - 4} y={band.y - 3} textAnchor="end" className="pile-cpt-overlay-label pile-cpt-interp-label">
+                {formatNap(draftBand.topNap)} / {formatNap(draftBand.bottomNap)}
+              </text>
+            </g>
+          );
+        })()}
+        {/* Tijdens het kiezen van een traject vangt dit vlak het slepen op;
+            niveaulijnen verslepen en verschuiven staan dan even uit. */}
+        {selection && onSelectRange && (
+          <rect
+            x={MARGIN.left}
+            y={MARGIN.top}
+            width={plotW}
+            height={PLOT_H}
+            className="pile-cpt-interp-capture"
+            onMouseDown={startRangeDrag}
+          >
+            <title>{t("interp.captureTitle", "Sleep van boven naar onder om het traject te kiezen")}</title>
+          </rect>
+        )}
+
         {/* ─── Plot border ─── */}
         <rect
           x={MARGIN.left}
@@ -1726,16 +1930,29 @@ function CptOverlayChart({ cpt, input, result, onChange }: ChartProps) {
 
 export function VisualPanel({ input, result, onChange }: PanelProps<PileInput, PileResult>) {
   const cpt = useCptStore((s) => (input.cptId ? s.cpts.get(input.cptId) : null));
+  const { t } = useTranslation("calcPile");
+  // De sondering in het project blijft de meting; de aanpassingen uit de
+  // invoer worden hier op een kopie gelegd, net als in de berekening.
+  const eff = useMemo(
+    () => applyOverrides(cpt, input.soilProfile, input.interpretationOverrides),
+    [cpt, input.soilProfile, input.interpretationOverrides],
+  );
+  const [draft, setDraft] = useState<OverrideDraft | null>(null);
+  useEffect(() => setDraft(null), [input.cptId]);
+  const selectRange = useCallback((topNap: number, bottomNap: number) => setDraft((d) => (d ? { ...d, topNap, bottomNap } : d)), []);
+  const pickOverride = useCallback((id: string) => {
+    const hit = input.interpretationOverrides?.find((o) => o.id === id);
+    if (hit) setDraft(draftOf(hit));
+  }, [input.interpretationOverrides]);
 
   if (!cpt) {
     return (
       <div className="pile-visual">
         <div className="pile-visual-empty pile-visual-empty-guide">
-          <h3>Sonderingsgrafiek</h3>
-          <p>Er is nog geen sondering aan deze berekening gekoppeld.</p>
-          <p>Open een GEF-, BRO-XML- of projectbestand via <strong>Openen</strong> bovenin.
-            Kies daarna de sondering bij <strong>Sondering</strong> in het invoerpaneel.</p>
-          <p>Hier verschijnen dan de conusweerstand, de paal en de kleeftrajecten.</p>
+          <h3>{t("visual.empty.title", "Sonderingsgrafiek")}</h3>
+          <p>{t("visual.empty.noCpt", "Er is nog geen sondering aan deze berekening gekoppeld.")}</p>
+          <p><Trans t={t} i18nKey="visual.empty.howTo" defaults="Open een GEF-, BRO-XML- of projectbestand via <strong>Openen</strong> bovenin. Kies daarna de sondering bij <strong>Sondering</strong> in het invoerpaneel." components={{ strong: <strong /> }} /></p>
+          <p>{t("visual.empty.then", "Hier verschijnen dan de conusweerstand, de paal en de kleeftrajecten.")}</p>
         </div>
       </div>
     );
@@ -1743,8 +1960,8 @@ export function VisualPanel({ input, result, onChange }: PanelProps<PileInput, P
   if (!cpt.points || cpt.points.length === 0) {
     return (
       <div className="pile-visual">
-        <h3>Sondering: {cpt.id}</h3>
-        <div className="pile-visual-empty">Geen meetwaarden in deze CPT</div>
+        <h3>{t("visual.cptHeading", "Sondering: {{id}}", { id: cpt.id })}</h3>
+        <div className="pile-visual-empty">{t("visual.noPoints", "Geen meetwaarden in deze CPT")}</div>
       </div>
     );
   }
@@ -1755,7 +1972,8 @@ export function VisualPanel({ input, result, onChange }: PanelProps<PileInput, P
   const csIsCircular = pileType?.isCircular ?? true;
   // Wapeningskorf alleen voor stalen buispalen (betongevulde composiet);
   // bij prefab voorgespannen beton zien we voorspandraden i.p.v. korf.
-  const csHasRebar = csMaterial === "steel" && !pileType?.requiresEA;
+  const csHasRebar = csMaterial === "steel" && !pileType?.requiresEA && !pileType?.openEnd;
+  const csOpenTube = pileType?.openEnd ? { plug: !!input.openTube?.plug } : undefined;
   // Korf-lengte in mm voor de info-tekst — 4·D vanaf paalkop, geclampt op
   // paallengte zodat we geen onzin-getal tonen voor korte palen.
   const pileLengthMm = Math.max(0, (input.pileTopNap - input.pileToeNap) * 1000);
@@ -1763,11 +1981,22 @@ export function VisualPanel({ input, result, onChange }: PanelProps<PileInput, P
 
   return (
     <div className="pile-visual">
-      <h3>Sondering: {cpt.id}</h3>
+      <h3>{t("visual.cptHeading", "Sondering: {{id}}", { id: cpt.id })}</h3>
       {/* Bij een fout blijft de tekening staan, zodat je de niveaus kunt terugslepen. */}
-      {!result.ok && <div className="pile-visual-error" role="alert">Niet berekend: {result.error}. Versleep de niveaus of pas de invoer aan.</div>}
+      {!result.ok && <div className="pile-visual-error" role="alert">{t("visual.notComputed", "Niet berekend: {{error}}. Versleep de niveaus of pas de invoer aan.", { error: result.error })}</div>}
+      <InterpretationPanel cptId={cpt.id} input={input} applied={eff.applied} draft={draft} setDraft={setDraft} onChange={onChange} />
       <div className="pile-cpt-chart">
-        <CptOverlayChart cpt={cpt} input={input} result={result} onChange={onChange} />
+        <CptOverlayChart
+          cpt={cpt}
+          effCpt={eff.cpt ?? cpt}
+          applied={eff.applied}
+          selection={draft}
+          onSelectRange={onChange ? selectRange : undefined}
+          onPickOverride={onChange ? pickOverride : undefined}
+          input={input}
+          result={result}
+          onChange={onChange}
+        />
       </div>
       <div className="pile-cross-section-row">
         <PileCrossSection
@@ -1776,35 +2005,36 @@ export function VisualPanel({ input, result, onChange }: PanelProps<PileInput, P
           material={csMaterial}
           isCircular={csIsCircular}
           hasRebarCage={csHasRebar}
+          openTube={csOpenTube}
         />
         <div className="pile-cross-section-info">
-          <div className="pile-cross-section-title">Doorsnede</div>
+          <div className="pile-cross-section-title">{t("visual.crossSection", "Doorsnede")}</div>
           <table className="pile-cross-section-table">
             <tbody>
               <tr>
                 <td>{csIsCircular ? "ø" : "□"}</td>
                 <td>{input.diameterMm.toFixed(0)} mm</td>
               </tr>
-              <tr><td>puntmaat</td><td>{(input.timberTaper?.toeDiameterMm ?? input.baseDiameterMm ?? input.diameterMm).toFixed(0)} mm</td></tr>
-              {input.timberTaper && <tr><td>tapse lengte vanaf kop</td><td>{input.timberTaper.lengthM.toFixed(2)} m</td></tr>}
+              <tr><td>{t("visual.toeSize", "puntmaat")}</td><td>{(input.timberTaper?.toeDiameterMm ?? input.baseDiameterMm ?? input.diameterMm).toFixed(0)} mm</td></tr>
+              {input.timberTaper && <tr><td>{t("visual.taperLength", "tapse lengte vanaf kop")}</td><td>{input.timberTaper.lengthM.toFixed(2)} m</td></tr>}
               {csMaterial === "steel" && !pileType?.requiresEA && (
                 <tr>
-                  <td>wand</td>
+                  <td>{t("visual.wall", "wand")}</td>
                   <td>{input.wallThicknessMm.toFixed(1)} mm</td>
                 </tr>
               )}
               {csHasRebar && (
                 <tr>
-                  <td>wapeningskorf</td>
+                  <td>{t("visual.rebarCage", "wapeningskorf")}</td>
                   <td>4·D = {rebarCageLenMm.toFixed(0)} mm</td>
                 </tr>
               )}
               <tr>
-                <td>materiaal</td>
+                <td>{t("visual.material", "materiaal")}</td>
                 <td>
-                  {csMaterial === "wood" ? "Hout, constante doorsnede" : csMaterial === "steel"
-                    ? (pileType?.requiresEA ? "Stalen paal; projectspecifieke EA" : "Stalen buispaal, betongevuld")
-                    : (pileType?.requiresEA ? "In de grond gevormd beton" : "Prefab beton")}
+                  {csMaterial === "wood" ? t("visual.materials.wood", "Hout, constante doorsnede") : csMaterial === "steel"
+                    ? (pileType?.requiresEA ? t("visual.materials.steelEA", "Stalen paal; projectspecifieke EA") : csOpenTube ? (csOpenTube.plug ? t("visual.materials.steelOpenPlug", "Open stalen buis, met grondprop") : t("visual.materials.steelOpen", "Open stalen buis, zonder prop")) : t("visual.materials.steelTube", "Stalen buispaal, betongevuld"))
+                    : (pileType?.requiresEA ? t("visual.materials.castInSitu", "In de grond gevormd beton") : t("visual.materials.prefab", "Prefab beton"))}
                 </td>
               </tr>
             </tbody>

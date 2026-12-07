@@ -1,3 +1,4 @@
+import { ct } from '../../i18n';
 /** Lineaire Euler–Bernoulli-ligger. z naar beneden, rotatie = dy/dz.
  * Eenheden: m, kN, kNm, EI in kNm²; bedding per lengte in kN/m².
  * Consistente bedding en lasten met vierpunts Gauss-integratie.
@@ -7,6 +8,22 @@ export interface BeamInput {
   lengthM: number; eiKnM2: number; maxElementM: number;
   headForceKn: number; headMomentKnM: number;
   headFixedRotation: boolean; toeFixed: boolean; layers: BeamLayer[];
+  /** Zones met een eigen buigstijfheid [kNm²] (b.v. afroesting tot een niveau); daarbuiten geldt eiKnM2. */
+  eiZones?: EiZone[];
+  /**
+   * Extra verdeelde last [kN/m] als functie van z tussen topM en bottomM (b.v. stroming); alleen de niet-lineaire
+   * rekenkern (solveFoundationBeam) rekent ermee, solveBeam legt er alleen knopen op de grenzen.
+   */
+  lineLoad?: { topM: number; bottomM: number; at: (zM: number) => number };
+}
+export const lineLoadAt = (input: Pick<BeamInput,'lineLoad'>, zM: number) => {
+  const l = input.lineLoad;
+  return l && zM >= l.topM && zM <= l.bottomM ? l.at(zM) : 0;
+};
+export interface EiZone { topM: number; bottomM: number; eiKnM2: number }
+/** Buigstijfheid van het element met middelpunt `mid`. */
+export function eiAt(input: Pick<BeamInput,'eiKnM2'|'eiZones'>, mid: number): number {
+  return input.eiZones?.find(z => z.topM <= mid && z.bottomM >= mid)?.eiKnM2 ?? input.eiKnM2;
 }
 export interface BeamNode { zM: number; yM: number; rotationRad: number }
 export interface BeamElement {
@@ -48,12 +65,12 @@ function cholesky(a: Float64Array[], b: Float64Array): number[] {
   const n = b.length, l = Array.from({ length: n }, () => new Float64Array(n));
   // Symmetrisch schalen vermijdt een eenhedenafhankelijke singulariteitsgrens.
   const scale = a.map((r, i) => Math.sqrt(r[i]));
-  if (scale.some(v => !(v > 0) || !Number.isFinite(v))) throw new Error('Instabiel model: onvoldoende steun.');
+  if (scale.some(v => !(v > 0) || !Number.isFinite(v))) throw new Error(ct('calcLateral', 'errors.unstableSupport', 'Instabiel model: onvoldoende steun.'));
   for (let i=0; i<n; i++) for (let j=0; j<=i; j++) {
     let s = a[i][j] / (scale[i]*scale[j]);
     for (let k=0; k<j; k++) s -= l[i][k]*l[j][k];
     if (i === j) {
-      if (s < 1e-12 || !Number.isFinite(s)) throw new Error('Instabiel of te slecht geconditioneerd model.');
+      if (s < 1e-12 || !Number.isFinite(s)) throw new Error(ct('calcLateral', 'errors.illConditioned', 'Instabiel of te slecht geconditioneerd model.'));
       l[i][j] = Math.sqrt(s);
     } else l[i][j] = s/l[j][j];
   }
@@ -66,19 +83,25 @@ export function solveBeam(input: BeamInput): BeamResult {
   const { lengthM:L, eiKnM2:ei, maxElementM:step, headForceKn:H, headMomentKnM:M } = input;
   if (![L,ei,step,H,M].every(Number.isFinite) || L<=0 || ei<=0 || step<=0 ||
       typeof input.headFixedRotation !== 'boolean' || typeof input.toeFixed !== 'boolean' || !Array.isArray(input.layers))
-    throw new Error('Ongeldige liggerinvoer.');
+    throw new Error(ct('calcLateral', 'errors.invalidBeam', 'Ongeldige liggerinvoer.'));
   const layers = [...input.layers].sort((a,b) => a.topM-b.topM);
+  for (const z of input.eiZones ?? []) if (![z.topM,z.bottomM,z.eiKnM2].every(Number.isFinite) || z.topM<0 || z.bottomM>L+1e-9 || z.bottomM<=z.topM || z.eiKnM2<=0)
+    throw new Error(ct('calcLateral', 'errors.invalidBeam', 'Ongeldige liggerinvoer.'));
   layers.forEach((v,i) => {
     if (![v.topM,v.bottomM,v.lineSpringKnM2,v.lineLoadKnM].every(Number.isFinite) ||
         v.topM<0 || v.bottomM>L || v.bottomM<=v.topM || v.lineSpringKnM2<0)
-      throw new Error('Ongeldige laag of bedding.');
-    if (i>0 && v.topM<layers[i-1].bottomM) throw new Error('Overlappende grondlagen.');
+      throw new Error(ct('calcLateral', 'errors.invalidLayerSpring', 'Ongeldige laag of bedding.'));
+    if (i>0 && v.topM<layers[i-1].bottomM) throw new Error(ct('calcLateral', 'errors.overlappingLayers', 'Overlappende grondlagen.'));
   });
-  const cuts = [...new Set([0,L,...layers.flatMap(v => [v.topM,v.bottomM])])].sort((a,b)=>a-b);
+  // Grenzen die op afronding na samenvallen (b.v. 40 × L/40 naast L) geven één knoop;
+  // anders ontstaat een element van vrijwel nul lengte en een onoplosbaar stelsel.
+  const cuts = [0];
+  for(const c of [L,...layers.flatMap(v => [v.topM,v.bottomM]),...(input.eiZones??[]).flatMap(v => [v.topM,Math.min(v.bottomM,L)]),...(input.lineLoad?[input.lineLoad.topM,Math.min(input.lineLoad.bottomM,L)]:[])].filter(c=>c>=0&&c<=L).sort((a,b)=>a-b)) if(c-cuts[cuts.length-1]>1e-9) cuts.push(c);
+  if(cuts.length>1) cuts[cuts.length-1]=L;
   const zs = [0];
   for(let i=1;i<cuts.length;i++) {
-    const n=Math.ceil((cuts[i]-cuts[i-1])/step);
-    if (zs.length+n>201) throw new Error('Maximaal 200 elementen; kies een grotere elementlengte.');
+    const n=Math.max(1,Math.ceil((cuts[i]-cuts[i-1])/step-1e-9));
+    if (zs.length+n>201) throw new Error(ct('calcLateral', 'errors.maxElements', 'Maximaal 200 elementen; kies een grotere elementlengte.'));
     for(let j=1;j<=n;j++) zs.push(j===n ? cuts[i] : cuts[i-1]+(cuts[i]-cuts[i-1])*j/n);
   }
   const nd=2*zs.length;
@@ -87,7 +110,7 @@ export function solveBeam(input: BeamInput): BeamResult {
   const data: Array<{kb:number[][]; ks:number[][]; f:number[]; k:number; q:number}> = [];
   let loadForce=H, loadMoment=M;
   for(let e=0;e<zs.length-1;e++) {
-    const a=zs[e], b=zs[e+1], l=b-a, mid=(a+b)/2;
+    const a=zs[e], b=zs[e+1], l=b-a, mid=(a+b)/2, ei=eiAt(input,mid);
     const layer=layers.find(v=>v.topM<=mid && v.bottomM>=mid), k=layer?.lineSpringKnM2??0, q=layer?.lineLoadKnM??0;
     const kb=[[12,6*l,-12,6*l],[6*l,4*l*l,-6*l,2*l*l],[-12,-6*l,12,-6*l],[6*l,2*l*l,-6*l,4*l*l]].map(r=>r.map(v=>v*ei/l**3));
     const ks=Array.from({length:4},()=>Array(4).fill(0)), f=Array(4).fill(0);
@@ -104,7 +127,7 @@ export function solveBeam(input: BeamInput): BeamResult {
   if(input.headFixedRotation) fixed.add(1);
   const free=Array.from({length:nd},(_,i)=>i).filter(i=>!fixed.has(i));
   const uf=cholesky(free.map(i=>Float64Array.from(free,j=>K[i][j])),Float64Array.from(free,i=>F[i]));
-  if(!uf.every(Number.isFinite))throw new Error('Numerieke overloop; controleer eenheden en invoer.');
+  if(!uf.every(Number.isFinite))throw new Error(ct('calcLateral', 'errors.numericOverflow', 'Numerieke overloop; controleer eenheden en invoer.'));
   const u=Array(nd).fill(0); free.forEach((v,i)=>u[v]=uf[i]);
   const reactions=Array(nd).fill(0);
   for(const i of fixed) reactions[i]=K[i].reduce((s,v,j)=>s+v*u[j],0)-F[i];

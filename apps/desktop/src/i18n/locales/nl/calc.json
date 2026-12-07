@@ -1,0 +1,158 @@
+{
+  "view": {
+    "heading": "Berekeningen",
+    "tabs": {
+      "label": "Weergave",
+      "sheet": "Invoer + uitdraai",
+      "modelTitle": "Verberg de uitdraai zodat de tekening de volle breedte krijgt",
+      "model": "Invoer + {{visual}}",
+      "modelCpt": "Invoer + sondering",
+      "print": "Afdrukvoorbeeld",
+      "settings": "Instellingen"
+    },
+    "defaultVisual": "Sondering",
+    "draft": "Beta release",
+    "input": "Invoer",
+    "settings": {
+      "title": "Instellingen · {{name}}",
+      "intro": "Parameters en standaardreeksen van deze berekening. Wijzigingen rekenen direct door."
+    }
+  },
+  "empty": {
+    "title": "Een nieuwe paalberekening",
+    "choose": "Kies paaldraagvermogen of horizontale paalbelasting.",
+    "layout": "De invoer staat naast de uitgewerkte uitdraai.",
+    "new": "Nieuwe berekening",
+    "noProject": "Maak of open eerst een project via Bestand."
+  },
+  "sheet": {
+    "eyebrow": "Geotechniek / {{module}}",
+    "notice": "Indicatieve berekening. Controleer de grondparameters voor toepassing in een ontwerp.",
+    "keyResults": "Kernuitkomsten",
+    "output": "Uitdraai",
+    "governingPass": "Maatgevende u.c. {{uc}} — voldoet",
+    "governingFail": "Maatgevende u.c. {{uc}} — voldoet niet",
+    "noDesignCheck": "Geen toets met ontwerpbelasting"
+  },
+  "export": {
+    "failed": "Export mislukt: {{error}}",
+    "busy": "Bezig…",
+    "pdf": "PDF exporteren"
+  },
+  "print": {
+    "failed": "Het rapport kan niet worden opgemaakt: {{error}}",
+    "loading": "Rapport opmaken…"
+  },
+  "dialog": {
+    "title": "Nieuwe berekening",
+    "name": "Naam",
+    "namePlaceholder": "Bijvoorbeeld: Zetting ophoging",
+    "alphaTitle": "Beta release: de berekeningen worden nog gecontroleerd; niet gebruiken zonder eigen controle",
+    "alpha": "BETA RELEASE — testers gezocht",
+    "cancel": "Annuleren",
+    "add": "Toevoegen"
+  },
+  "categories": {
+    "pile": "Palen",
+    "spread": "Funderingen",
+    "wall": "Wanden",
+    "anchor": "Ankers",
+    "report": "Rapporten",
+    "other": "Overig"
+  },
+  "tree": {
+    "noProject": "Open een project om berekeningen toe te voegen.",
+    "add": "+ Nieuwe berekening",
+    "emptyHint": "Nog geen berekeningen. Klik op \"+\" om er een toe te voegen.",
+    "duplicate": "Dupliceren",
+    "confirmDelete": "Verwijder \"{{name}}\"?",
+    "delete": "Verwijderen",
+    "parts": "Onderdelen van {{name}}",
+    "sheet": "Rekenblad",
+    "settings": "Instellingen"
+  },
+  "comingSoon": {
+    "hint": "Deze module wordt nog gebouwd. Volg de roadmap op <link>GitHub</link>."
+  },
+  "ribbon": {
+    "groupCalculation": "Berekening",
+    "new": "Nieuw",
+    "newTitle": "Nieuwe geotechnische berekening",
+    "groupMethod": "Methode",
+    "explanation": "Toelichting",
+    "contextTitle": "Geotechnische berekeningen",
+    "contextModules": "Zetting · Poer op staal",
+    "draftCalculation": "Berekening (beta release)"
+  },
+  "modules": {
+    "pile-bearing-capacity": {
+      "name": "Paaldraagvermogen",
+      "subtitle": "Paaldraagvermogen — NEN 6743 / NEN 9997",
+      "norm": "Normversie volgens berekeningsinvoer",
+      "tableLabel": "Draagvermogentabel"
+    },
+    "laterally-loaded-pile": {
+      "name": "Horizontale paalbelasting",
+      "subtitle": "Grondveren, kopkracht, kopmoment en N–M-doorsnedetoets",
+      "norm": "CUR166 initiële bedding · Georgiadis-laagcorrectie · projectveerwet",
+      "visualLabel": "Paal- en veermodel",
+      "tableLabel": "Paaltabel"
+    },
+    "foundation-advice": {
+      "name": "Funderingsadvies",
+      "subtitle": "Rapport met grondonderzoek, situatie, paaladvies en bijlagen",
+      "visualLabel": "Situatie"
+    },
+    "driving-assessment": {
+      "name": "Beoordeling kalendering",
+      "subtitle": "Verwachte kalender uit de sondering, naast de getelde",
+      "norm": "Vuistregel N = tocht · D² · qc / E",
+      "visualLabel": "Kalender"
+    },
+    "sheet-pile-wall": {
+      "name": "Damwand en beschoeiing",
+      "subtitle": "Stalen damwand of beschoeiing van hout, kunststof of beton: verenmodel, Blum als controle, toets van doorsnede en inheidiepte",
+      "norm": "NEN 9997-1 met CUR 166 · NEN-EN 1993-5 · NEN-EN 1995-1-1",
+      "visualLabel": "Doorsnede"
+    }
+  },
+  "corrosion": {
+    "sourceNone": "Geen afroesting",
+    "sourceTable": "Volgens NEN-EN 1993-5 tabel 4-1 / 4-2",
+    "sourceCustom": "Eigen waarde",
+    "environment": "Milieu",
+    "table41": "Tabel 4-1: in grond",
+    "table42": "Tabel 4-2: in water",
+    "life": "Ontwerplevensduur",
+    "years": "jaar",
+    "loss": "Dikteverlies",
+    "noValue": "geen tabelwaarde: kies een eigen waarde",
+    "verification": "Verificatie",
+    "verificationOk": "in orde",
+    "vCase": "Geval",
+    "vInput": "Invoer",
+    "vQuantity": "Grootheid",
+    "vExpected": "Verwacht",
+    "vModule": "Module",
+    "vDiff": "Verschil",
+    "env": {
+      "soil-undisturbed": "Onverstoorde natuurlijke grond (zand, silt, klei)",
+      "soil-polluted": "Verontreinigde natuurlijke grond en industrieterrein",
+      "soil-aggressive": "Agressieve natuurlijke grond (moeras, veen)",
+      "fill-loose": "Aanvulling, niet verdicht, niet agressief",
+      "fill-compacted": "Aanvulling, verdicht, niet agressief",
+      "fill-aggressive-loose": "Aanvulling, niet verdicht, agressief (as, slakken)",
+      "fill-aggressive-compacted": "Aanvulling, verdicht, agressief (as, slakken)",
+      "fresh-water": "Zoet water (rivier, kanaal), zone van sterke aantasting (waterlijn)",
+      "fresh-water-polluted": "Zeer verontreinigd zoet water, zone van sterke aantasting (waterlijn)",
+      "sea-splash": "Zeewater, gematigd klimaat, zone van sterke aantasting (laagwater en spatzone)",
+      "sea-immersion": "Zeewater, gematigd klimaat, blijvend onder water of getijdezone"
+    },
+    "errors": {
+      "missing": "Afroesting {{where}}: de tabel heeft voor deze keuze geen waarde. Vul een eigen dikteverlies in.",
+      "negative": "Het dikteverlies door afroesting kan niet negatief zijn.",
+      "noThickness": "De bibliotheek geeft voor dit profiel geen flens- en lijfdikte; de afroesting kan niet worden verwerkt.",
+      "tooLarge": "Het dikteverlies ({{loss}} mm) is bijna de hele plaatdikte ({{t}} mm): de doorsnede is daarmee niet meer te toetsen."
+    }
+  }
+}

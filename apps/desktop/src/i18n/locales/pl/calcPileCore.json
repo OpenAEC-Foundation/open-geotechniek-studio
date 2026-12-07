@@ -1,0 +1,214 @@
+{
+  "module": {
+    "cptItem": "CPT {{id}}",
+    "notCalculated": "Nie obliczono",
+    "checks": {
+      "capacity": "nośność",
+      "strength": "wytrzymałość pala"
+    }
+  },
+  "notes": {
+    "negKleefClamped": "Spód strefy tarcia negatywnego ({{given}}) leży poza palem; obliczono z wartością {{used}}.",
+    "posKleefClamped": "Góra strefy tarcia na pobocznicy ({{given}}) leży poza zakresem pobocznicy; obliczono z wartością {{used}}."
+  },
+  "errors": {
+    "noCpt": "Brak aktywnego sondowania",
+    "unknownStandard": "Nieznana wersja normy",
+    "pileTypeNotSupported": "Typ pala nieobsługiwany dla tej wersji normy: {{id}}",
+    "extensionInvalid": "Nadstawka betonowa wymaga pala drewnianego, dodatniego wymiaru nadstawki i styku między głowicą a podstawą pala, bez osobnego wymiaru podstawy",
+    "taperInvalidWithExtension": "Zbieżność pala drewnianego wymaga dodatniej średnicy podstawy ≤ średnicy drewna na styku oraz długości zbieżności w obrębie drewnianej części poniżej styku",
+    "taperInvalid": "Zbieżność pala drewnianego wymaga dodatniej średnicy podstawy ≤ średnicy głowicy oraz długości zbieżności w obrębie długości pala, bez osobnego wymiaru podstawy",
+    "toeSizeInvalid": "Wymiar podstawy musi być dodatni i skończony",
+    "footPlateTooWide": "Dla tego typu pala płyta podstawy może wystawać najwyżej 10 mm z każdej strony",
+    "groutScrewMinDiameter": "Ten szablon pala wkręcanego z iniekcją wymaga średnicy trzonu co najmniej 300 mm",
+    "timberConstantSection": "Ten typ pala drewnianego wymaga stałego przekroju bez nadstawki",
+    "eaInvalid": "EA musi być dodatnie i skończone",
+    "eaRequired": "Podaj właściwą dla projektu sztywność osiową EA dla tego typu pala",
+    "projectFactorsInvalid": "Współczynniki projektowe wymagają poprawnych wartości, źródła i wydania zgodnego z wybraną normą",
+    "nonFiniteInput": "Wszystkie dane wejściowe muszą być liczbami skończonymi",
+    "diameterNotPositive": "Średnica lub długość boku musi być większa od zera",
+    "wallThicknessInvalid": "Grubość ścianki musi być większa od zera i mniejsza od połowy średnicy",
+    "toeAboveHead": "Podstawa pala musi leżeć niżej niż głowica pala",
+    "factorsInvalid": "γm musi być większe od zera; γf,nk i minimum K0·tan(δ) nie mogą być ujemne",
+    "negativeLoads": "Obciążenia ściskające nie mogą być ujemne",
+    "kleefLevels": "Poziomy tarcia muszą leżeć między głowicą a podstawą pala; tarcie na pobocznicy nie może nakładać się na tarcie negatywne",
+    "soilLayerInvalid": "Warstwy gruntu wymagają poprawnych poziomów, ciężarów objętościowych i kąta tarcia wewnętrznego od 0 do 90 stopni",
+    "soilLayerOrder": "Warstwy gruntu muszą następować od góry do dołu bez nakładania się",
+    "historicalCptData": "Obliczenie historyczne wymaga rosnących głębokości z kompletnymi, nieujemnymi wartościami qc",
+    "historicalCptRange": "Obliczenie historyczne wymaga pełnego zakresu od 8 Deq powyżej do 4 Deq poniżej podstawy pala",
+    "historicalSandOnly": "Historyczne tarcie na pobocznicy jest zweryfikowane tylko dla piasku; dostosuj zakres pobocznicy i profil gruntu",
+    "historicalConstantSection": "Profil historyczny obsługuje tylko stały przekrój pala lub jawnie podaną zbieżność pala drewnianego",
+    "cptTooShallow": "Sondowanie zbyt płytkie (sięga {{reach}} m, wymagane ≥ {{required}} m)",
+    "pileSizeInvalid": "Wymiar pala musi być skończony i większy od zera",
+    "historicalGroupAnalysis": "Historyczna analiza dla wielu sondowań nie jest jeszcze zweryfikowana; użyj jednego sondowania",
+    "factorsMissing2025": "Współczynniki klasy pala z NEN 9997-1:2025 dla tego typu pala nie są jeszcze ujęte w tabeli. Wybierz wydanie 2017 lub podaj współczynniki projektowe (deklaracja własna lub próbne obciążenie).",
+    "factorsMissingNoRow": "Ten system palowy nie ma własnego wiersza w tabeli 7.c tego wydania. Podaj współczynniki projektowe (deklaracja własna lub próbne obciążenie).",
+    "rectInvalid": "Przekrój prostokątny a × b wymaga pala z drewna tartego o dodatnich bokach, bez zbieżności i bez osobnego wymiaru podstawy",
+    "openTubeNoBase": "Otwarta rura nie ma płyty podstawy ani innego wymiaru podstawy",
+    "openTubePlugFactor": "Otwarta rura z korkiem: wpisz współczynnik korka η (większy od 0, najwyżej 1) i uzasadnij go. Bez współczynnika obliczenia nie są wykonywane."
+  },
+  "warnings": {
+    "factors": "Współczynniki: {{edition}}; {{source}}.",
+    "existingModel": "istniejący model",
+    "existingCatalog": "istniejący katalog",
+    "projectFactors2025": "Zastosowano współczynniki projektowe 2025; nie jest to pełne przejście metody obliczeniowej na NEN 9997:2025.",
+    "settlementExtension": "Pal drewniany z nadstawką betonową: osiadanie i sztywności sprężyn przy różnym EA dla betonu i drewna nie są zweryfikowane i nie są wyznaczane.",
+    "settlementTaper": "Zbieżny pal drewniany: osiadanie i sztywności sprężyn przy zmiennym EA nie są zweryfikowane i nie są wyznaczane.",
+    "settlementHistorical": "Historyczne osiadanie i sztywności sprężyn nie są zweryfikowane i nie są wyznaczane.",
+    "settlementLineUnsupported": "Krzywa obciążenie–osiadanie {{line}} nie jest jeszcze obsługiwana: osiadanie i sztywności sprężyn nie są wyznaczane.",
+    "extension": "Nadstawka betonowa {{size}} mm do styku na NAP {{joint}} m: powyżej styku przyjmuje się obwód nadstawki, poniżej obwód drewna; tarcie negatywne i tarcie na pobocznicy liczone są dla każdej warstwy z obwodem tej warstwy.",
+    "taperWithExtension": "Zbieżność pala drewnianego od styku: tarcie na pobocznicy ze średnim obwodem dla każdej warstwy. Bez zwiększenia współczynników pala z tytułu zbieżności.",
+    "taper": "Zbieżność pala drewnianego: tarcie negatywne i tarcie na pobocznicy ze średnim obwodem dla każdej warstwy. Bez nadstawki betonowej i bez zwiększenia z tytułu zbieżności.",
+    "deviatingToeSize": "Odmienny wymiar podstawy: sprawdź współczynnik kształtu podstawy pala β i dopuszczalny zakres tarcia na pobocznicy dla tej technologii wykonania.",
+    "qbMaxCapped": "qb;max ograniczono do 15 MPa (wartość surowa {{raw}} MPa)",
+    "settlementLineUnknown": "Dla tego typu pala nie jest znana krzywa obciążenie-osiadanie z tabeli: osiadanie i sztywności nie są wyznaczane.",
+    "rectShape": "Przekrój prostokątny {{a}} × {{b}} mm: obliczono z A = a · b, obwodem 2 (a + b) i Deq = √(4 · a · b / π). Program nie wyznacza współczynnika s dla kształtu prostokątnej podstawy pala (a ≠ b); obliczono z s = {{s}}. Wyznacz s zgodnie z normą i w razie potrzeby wprowadź go jako współczynnik projektowy.",
+    "openTubePlug": "Otwarta rura z korkiem: podstawa na pierścieniu stalowym ({{ring}} mm²) plus η = {{factor}} × przekrój wewnętrzny ({{inner}} mm²), razem {{area}} mm². Współczynnik η to Twoje założenie: wykaż, że korek się tworzy, czyli że tarcie wewnątrz rury osiąga co najmniej opór podstawy na przekroju wewnętrznym (NEN 9997-1 art. 7.6.2.3(d)). Program nie oblicza tarcia wewnętrznego.",
+    "openTubeNoPlug": "Otwarta rura bez korka: podstawa tylko na pierścieniu stalowym ({{ring}} mm²); tarcie wewnątrz rury nie jest uwzględnione. Według NEN 9997-1 art. 7.6.2.3(d) może się liczyć, ograniczone do oporu podstawy przy stałym korku; jest to więc dolna granica.",
+    "openTubeLarge": "Rura większa niż 500 mm: bez rozwiązań wymuszających tworzenie korka opór podstawy jest ograniczony do mniejszej z wartości: tarcia wewnętrznego o korek i oporu podstawy na pełnym przekroju (NEN 9997-1 art. 7.6.2.1(13)). Oprzyj na tym η albo licz bez korka.",
+    "openTubeCoarse": "Otwarta rura w piasku grubym (d50 ≥ 600 μm) lub żwirze (d50 ≥ 2 mm): opór stożka dla tarcia na pobocznicy należy przed obcięciem zredukować do 80 % (piasek) lub 70 % (żwir); przy wwibrowaniu do 70 % lub 50 % (NEN 9997-1 art. 7.6.2.3(i)). Program tego nie stosuje; sprawdź uziarnienie."
+  },
+  "table": {
+    "errors": {
+      "toeLevelsInvalid": "Podaj skończone poziomy podstawy, po jednym w wierszu lub rozdzielone średnikami.",
+      "toeLevelsDuplicate": "Każdy poziom podstawy może wystąpić tylko raz.",
+      "cptIdsInvalid": "Wybierz unikalne nazwy sondowań do tabeli.",
+      "toeNapsInvalid": "Tabela wymaga unikalnych, skończonych poziomów podstawy.",
+      "sizesInvalid": "Podaj dodatnie wymiary pali w mm, rozdzielone spacją, przecinkiem lub średnikiem.",
+      "sizesDuplicate": "Każdy wymiar pala może wystąpić tylko raz.",
+      "levelRangeInvalid": "Podaj skończony poziom górny i dolny oraz dodatni krok.",
+      "tooManyLevels": "Maksymalnie {{max}} poziomów podstawy; wybierz większy krok.",
+      "sizesNotPositive": "Wymiary pali muszą być dodatnie.",
+      "targetRangeInvalid": "Górna granica docelowej nośności musi być powyżej dolnej granicy.",
+      "targetsInvalid": "Podaj unikalne, dodatnie nośności w kN.",
+      "extraTypesInvalid": "Podaj dla każdego dodatkowego typu pala znany typ i dodatnie wymiary; każdy typ jeden raz."
+    },
+    "notes": {
+      "profileAboveToe": "Profil gruntu kończy się powyżej podstawy pala. Sprawdź i wydłuż warstwy gruntu; brakujące warstwy wzdłuż pobocznicy nie są uwzględniane.",
+      "profileAboveDeepest": "Profil gruntu kończy się na {{level}} m NAP, powyżej najgłębszego poziomu podstawy."
+    },
+    "reasons": {
+      "cptTooShort": "CPT poza zakresem",
+      "kleefLevels": "powyżej strefy tarcia",
+      "eaMissing": "brak EA",
+      "notComputable": "nie do obliczenia",
+      "factorsMissing": "brak współczynników pala"
+    }
+  },
+  "report": {
+    "errors": {
+      "failed": "Obliczenie nie powiodło się",
+      "exampleFailed": "Przykład {{cpt}}, {{size}} mm na {{level}} m NAP nie może zostać obliczony: {{error}}"
+    }
+  },
+  "extensions": {
+    "round": "Okrągła Ø{{size}}",
+    "square": "Kwadratowa {{size}}×{{size}}"
+  },
+  "standards": {
+    "nen-6743-1991": "NEN 6743:1991 — historyczny profil referencyjny",
+    "nen-6743-2006": "NEN 6743-1:2006 — historyczna",
+    "nen-9997-2012": "NEN 9997-1:2011 + C1:2012 — pierwotne współczynniki",
+    "nen-9997-2017": "NEN 9997-1:2016 + C2:2017 — istniejący model obliczeniowy",
+    "nen-9997-2025": "NEN 9997-1:2025 + C1:2025 — współczynniki klasy pala 2025"
+  },
+  "historical": {
+    "source1991": "NEN 6743:1991 / NEN 6740:1991; publiczne źródło referencyjne 05290 s. 31–32 (pojedynczy pal prefabrykowany)",
+    "source2006": "NEN 6743-1:2006 tabela 2; NEN 6740:2006 tabela 3",
+    "source2012": "NEN 9997-1:2011+C1:2012 tabela 7.c; pierwotne współczynniki przed redukcją",
+    "conditions": "Historyczny model pala wciskanego: piasek; bez korekty na grupę pali, OCR, uziarnienie ani wykop. Szczyty oporu wzdłuż pobocznicy zachowawczo ograniczone do 12 MPa. Osiadanie niezweryfikowane."
+  },
+  "sources": {
+    "table2017": "NEN 9997-1:2016+C2:2017, tabela 7.c (piasek/żwir piaszczysty)",
+    "table2025": "NEN 9997-1:2025+C1:2025, tabela 7.c",
+    "noTableRow2017": "Brak wiersza w NEN 9997-1:2016+C2:2017, tabela 7.c",
+    "noTableRowConditions": "Brak własnego wiersza w tabeli 7.c wydania 2017: licz ze współczynnikami klasy pala z deklaracji własnej systemu palowego lub z próbnego obciążenia."
+  },
+  "pileTypes": {
+    "steel-pipe-driven-closed": {
+      "name": "Pal stalowy rurowy — wbijany (istniejący model projektu)",
+      "shortName": "Pal stalowy rurowy — wbijany",
+      "conditions": "Zachowano istniejący zestaw współczynników; odbiega od tabeli 7.c:2017 dla zamkniętych stalowych pali rurowych.",
+      "source": "Istniejący model obliczeniowy i raport referencyjny 984.pdf",
+      "edition": "2017/2019 — istniejący model projektu"
+    },
+    "concrete-prefab-prestressed-driven": {
+      "name": "Prefabrykowany pal z betonu sprężonego — wbijany"
+    },
+    "concrete-prefab-round": {
+      "name": "Prefabrykowany pal betonowy — okrągły, wbijany"
+    },
+    "steel-pipe-driven-closed-2017": {
+      "name": "Pal stalowy rurowy — zamknięty (tabela 2017)",
+      "shortName": "Pal stalowy rurowy — zamknięty",
+      "conditions": "Płyta podstawy wystaje najwyżej 10 mm poza rurę; rura wypełniona betonem."
+    },
+    "concrete-driven-casing-hammered": {
+      "name": "Pal betonowy formowany w gruncie — rura osłonowa wyciągana z podbijaniem",
+      "conditions": "Beton przylega bezpośrednio do gruntu; rura osłonowa wyciągana z podbijaniem i statycznie."
+    },
+    "concrete-driven-casing-vibrated": {
+      "name": "Pal betonowy formowany w gruncie — rura osłonowa wyciągana wibracyjnie",
+      "conditions": "Beton przylega bezpośrednio do gruntu; rura osłonowa wyciągana wibracyjnie i statycznie."
+    },
+    "concrete-screw-displacement": {
+      "name": "Betonowy pal przemieszczeniowy wkręcany — tracony grot",
+      "conditions": "Gładka rura osłonowa wycofana; beton przylega bezpośrednio do gruntu."
+    },
+    "steel-screw-grout": {
+      "name": "Stalowy pal wkręcany — iniekcja zaczynu",
+      "conditions": "Trzon z zaczynu ≥ 300 mm; podczas wykonywania nie przesuwać w górę i w dół. EA dotyczy stali/rdzenia, nie powierzchni trzonu z zaczynu."
+    },
+    "concrete-auger": {
+      "name": "Pal CFA — betonowy",
+      "conditions": "Wydanie 2017: początek qc;III ograniczony do 2 MPa; nie zastosowano zwolnienia na podstawie sondowań kontrolnych."
+    },
+    "concrete-bored": {
+      "name": "Pal wiercony — z płuczką"
+    },
+    "timber-uniform": {
+      "name": "Drewniany pal wbijany — okrągły, z nadstawką betonową lub bez",
+      "conditions": "Okrągły przekrój drewniany, stały lub liniowo zbieżny od wierzchu drewna; opcjonalnie z nadstawką betonową do styku. Bez zwiększenia współczynników pala z tytułu zbieżności."
+    },
+    "steel-screw-permanent-casing": {
+      "name": "Pal wkręcany — tracony grot, tracona rura stalowa",
+      "conditions": "Wiersz tabeli: pal stalowy wkręcany o stałym przekroju powyżej grotu śrubowego (bez iniekcji zaczynu). Wymiar rury określa obwód pobocznicy; grot śrubowy podaj jako wymiar podstawy. Rura wypełniona betonem."
+    },
+    "concrete-screw-soil-displacing": {
+      "name": "Pal wkręcany przemieszczeniowy — formowany w gruncie"
+    },
+    "concrete-auger-cased": {
+      "name": "Pal DPA — pal świdrowy w rurze osłonowej"
+    },
+    "timber-square": {
+      "name": "Pal drewniany wbijany — kwadratowy lub prostokątny, z nadstawką betonową lub bez",
+      "conditions": "Przekrój z drewna tartego a × b, stały na długości; opcjonalnie z nadstawką betonową do styku. Współczynniki klasy pala jak dla okrągłego pala drewnianego. Program nie wyznacza współczynnika kształtu s dla prostokątnej podstawy pala (a ≠ b)."
+    },
+    "steel-pipe-driven-open": {
+      "name": "Pal z rury stalowej — otwarty koniec (tabela 2017)",
+      "shortName": "Pal z rury stalowej — otwarty koniec",
+      "conditions": "Otwarta rura bez płyty podstawy. Podstawa: pierścień stalowy, a z korkiem pierścień plus uzasadniona przez Ciebie część przekroju wewnętrznego (art. 7.6.2.3(d) i 7.6.2.1(13)). Tarcie na pobocznicy tylko od zewnątrz; sztywność EA liczy tylko pierścień stalowy."
+    }
+  },
+  "soil": {
+    "sand-dry": "Piasek, suchy",
+    "sand-wet": "Piasek, nasycony",
+    "clay": "Ił, nasycony",
+    "peat": "Torf, nasycony"
+  },
+  "pileSystems": {
+    "prefab-concrete": "Pal żelbetowy prefabrykowany",
+    "steel-tube-closed": "Pal z rury stalowej, zamknięty",
+    "screw-injection": "Pal wkręcany iniekcyjny",
+    "screw-permanent-casing": "Pal wkręcany, rura tracona",
+    "screw-lost-tip": "Pal wkręcany, rura wyciągana",
+    "screw-soil-displacing": "Pal wkręcany przemieszczeniowy",
+    "vibro": "Pal vibro",
+    "auger": "Pal CFA",
+    "auger-cased": "Pal DPA (świder w rurze)",
+    "bored": "Pal wiercony",
+    "timber": "Pal drewniany",
+    "timber-extension": "Pal drewniany z nadstawką betonową",
+    "steel-tube-open": "Pal z rury stalowej, otwarty koniec"
+  }
+}

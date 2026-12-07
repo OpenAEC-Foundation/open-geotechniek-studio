@@ -1,0 +1,158 @@
+{
+  "view": {
+    "heading": "Obliczenia",
+    "tabs": {
+      "label": "Widok",
+      "sheet": "Dane + wydruk",
+      "modelTitle": "Ukryj wydruk, aby rysunek zajął pełną szerokość",
+      "model": "Dane + {{visual}}",
+      "modelCpt": "Dane + CPT",
+      "print": "Podgląd wydruku",
+      "settings": "Ustawienia"
+    },
+    "defaultVisual": "CPT",
+    "draft": "Wersja beta",
+    "input": "Dane wejściowe",
+    "settings": {
+      "title": "Ustawienia · {{name}}",
+      "intro": "Parametry i domyślne serie tego obliczenia. Zmiany są natychmiast przeliczane."
+    }
+  },
+  "empty": {
+    "title": "Nowe obliczenie pala",
+    "choose": "Wybierz nośność pala lub pal obciążony poprzecznie.",
+    "layout": "Dane wejściowe znajdują się obok opracowanego wydruku.",
+    "new": "Nowe obliczenie",
+    "noProject": "Najpierw utwórz lub otwórz projekt w menu Plik."
+  },
+  "sheet": {
+    "eyebrow": "Geotechnika / {{module}}",
+    "notice": "Obliczenie orientacyjne. Sprawdź parametry gruntu przed zastosowaniem w projekcie.",
+    "keyResults": "Kluczowe wyniki",
+    "output": "Wydruk",
+    "governingPass": "Miarodajny u.c. {{uc}} — spełnia",
+    "governingFail": "Miarodajny u.c. {{uc}} — nie spełnia",
+    "noDesignCheck": "Brak sprawdzenia dla obciążenia obliczeniowego"
+  },
+  "export": {
+    "failed": "Eksport nie powiódł się: {{error}}",
+    "busy": "Trwa przetwarzanie…",
+    "pdf": "Eksportuj PDF"
+  },
+  "print": {
+    "failed": "Nie udało się wygenerować raportu: {{error}}",
+    "loading": "Generowanie raportu…"
+  },
+  "dialog": {
+    "title": "Nowe obliczenie",
+    "name": "Nazwa",
+    "namePlaceholder": "Na przykład: Osiadanie nasypu",
+    "alphaTitle": "Wersja beta: obliczenia są jeszcze sprawdzane; nie używać bez własnej weryfikacji",
+    "alpha": "WERSJA BETA — szukamy testerów",
+    "cancel": "Anuluj",
+    "add": "Dodaj"
+  },
+  "categories": {
+    "pile": "Pale",
+    "spread": "Fundamenty",
+    "wall": "Ściany",
+    "anchor": "Kotwy",
+    "report": "Raporty",
+    "other": "Inne"
+  },
+  "tree": {
+    "noProject": "Otwórz projekt, aby dodać obliczenia.",
+    "add": "+ Nowe obliczenie",
+    "emptyHint": "Brak obliczeń. Kliknij „+”, aby dodać obliczenie.",
+    "duplicate": "Duplikuj",
+    "confirmDelete": "Usunąć „{{name}}”?",
+    "delete": "Usuń",
+    "parts": "Części {{name}}",
+    "sheet": "Arkusz obliczeniowy",
+    "settings": "Ustawienia"
+  },
+  "comingSoon": {
+    "hint": "Ten moduł jest wciąż w budowie. Śledź plan rozwoju na <link>GitHub</link>."
+  },
+  "ribbon": {
+    "groupCalculation": "Obliczenie",
+    "new": "Nowe",
+    "newTitle": "Nowe obliczenie geotechniczne",
+    "groupMethod": "Metoda",
+    "explanation": "Objaśnienie",
+    "contextTitle": "Obliczenia geotechniczne",
+    "contextModules": "Osiadanie · Stopa fundamentowa",
+    "draftCalculation": "Obliczenie (wersja beta)"
+  },
+  "modules": {
+    "pile-bearing-capacity": {
+      "name": "Nośność pala",
+      "subtitle": "Nośność pala — NEN 6743 / NEN 9997",
+      "norm": "Wersja normy zgodnie z danymi obliczenia",
+      "tableLabel": "Tabela nośności"
+    },
+    "laterally-loaded-pile": {
+      "name": "Pal obciążony poprzecznie",
+      "subtitle": "Sprężyny gruntowe, siła w głowicy, moment w głowicy i sprawdzenie przekroju N–M",
+      "norm": "CUR166 początkowy współczynnik podatności podłoża · korekta warstw wg Georgiadis · prawo sprężyn projektu",
+      "visualLabel": "Model pala i sprężyn",
+      "tableLabel": "Tabela pali"
+    },
+    "foundation-advice": {
+      "name": "Zalecenie posadowienia",
+      "subtitle": "Raport z badaniami podłoża, planem sytuacyjnym, zaleceniem palowym i załącznikami",
+      "visualLabel": "Plan sytuacyjny"
+    },
+    "driving-assessment": {
+      "name": "Ocena wbijania pala",
+      "subtitle": "Oczekiwana liczba uderzeń z sondowania obok policzonej",
+      "norm": "Wzór praktyczny N = odcinek · D² · qc / E",
+      "visualLabel": "Liczba uderzeń"
+    },
+    "sheet-pile-wall": {
+      "name": "Ścianka szczelna i umocnienie brzegu",
+      "subtitle": "Stalowa ścianka szczelna lub umocnienie brzegu z drewna, tworzywa lub betonu: model sprężysty, Blum jako kontrola, sprawdzenie przekroju i zagłębienia",
+      "norm": "NEN 9997-1 · CUR 166 · NEN-EN 1993-5 · NEN-EN 1995-1-1",
+      "visualLabel": "Przekrój"
+    }
+  },
+  "corrosion": {
+    "sourceNone": "Bez korozji",
+    "sourceTable": "Według NEN-EN 1993-5 tablica 4-1 / 4-2",
+    "sourceCustom": "Własna wartość",
+    "environment": "Środowisko",
+    "table41": "Tablica 4-1: w gruncie",
+    "table42": "Tablica 4-2: w wodzie",
+    "life": "Projektowy okres użytkowania",
+    "years": "lat",
+    "loss": "Ubytek grubości",
+    "noValue": "brak wartości w tablicy: wybierz własną wartość",
+    "verification": "Weryfikacja",
+    "verificationOk": "poprawne",
+    "vCase": "Przypadek",
+    "vInput": "Dane",
+    "vQuantity": "Wielkość",
+    "vExpected": "Oczekiwana",
+    "vModule": "Moduł",
+    "vDiff": "Różnica",
+    "env": {
+      "soil-undisturbed": "Nienaruszony grunt rodzimy (piasek, pył, glina)",
+      "soil-polluted": "Zanieczyszczony grunt rodzimy i tereny przemysłowe",
+      "soil-aggressive": "Agresywny grunt rodzimy (bagno, torf)",
+      "fill-loose": "Nasyp niezagęszczony, nieagresywny",
+      "fill-compacted": "Nasyp zagęszczony, nieagresywny",
+      "fill-aggressive-loose": "Nasyp niezagęszczony, agresywny (popiół, żużel)",
+      "fill-aggressive-compacted": "Nasyp zagęszczony, agresywny (popiół, żużel)",
+      "fresh-water": "Woda słodka (rzeka, kanał), strefa silnej korozji (linia wody)",
+      "fresh-water-polluted": "Bardzo zanieczyszczona woda słodka, strefa silnej korozji (linia wody)",
+      "sea-splash": "Woda morska, klimat umiarkowany, strefa silnej korozji (niska woda i strefa rozbryzgów)",
+      "sea-immersion": "Woda morska, klimat umiarkowany, stałe zanurzenie lub strefa pływów"
+    },
+    "errors": {
+      "missing": "Korozja {{where}}: tablica nie ma wartości dla tego wyboru. Podaj własny ubytek grubości.",
+      "negative": "Ubytek grubości na skutek korozji nie może być ujemny.",
+      "noThickness": "Biblioteka nie podaje grubości półki i środnika tego profilu; korozji nie można uwzględnić.",
+      "tooLarge": "Ubytek grubości ({{loss}} mm) to prawie cała grubość ({{t}} mm): przekroju nie można już sprawdzić."
+    }
+  }
+}

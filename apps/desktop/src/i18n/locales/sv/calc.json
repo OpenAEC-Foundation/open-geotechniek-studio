@@ -1,0 +1,158 @@
+{
+  "view": {
+    "heading": "Beräkningar",
+    "tabs": {
+      "label": "Visning",
+      "sheet": "Indata + utskrift",
+      "modelTitle": "Dölj utskriften så att ritningen får hela bredden",
+      "model": "Indata + {{visual}}",
+      "modelCpt": "Indata + CPT-sondering",
+      "print": "Förhandsgranskning",
+      "settings": "Inställningar"
+    },
+    "defaultVisual": "CPT-sondering",
+    "draft": "Betaversion",
+    "input": "Indata",
+    "settings": {
+      "title": "Inställningar · {{name}}",
+      "intro": "Parametrar och standardserier för denna beräkning. Ändringar räknas om direkt."
+    }
+  },
+  "empty": {
+    "title": "En ny pålberäkning",
+    "choose": "Välj pålens bärförmåga eller horisontellt belastad påle.",
+    "layout": "Indata visas bredvid den utförliga utskriften.",
+    "new": "Ny beräkning",
+    "noProject": "Skapa eller öppna först ett projekt via Arkiv."
+  },
+  "sheet": {
+    "eyebrow": "Geoteknik / {{module}}",
+    "notice": "Vägledande beräkning. Kontrollera jordparametrarna innan den används i en dimensionering.",
+    "keyResults": "Huvudresultat",
+    "output": "Utskrift",
+    "governingPass": "Dimensionerande u.c. {{uc}} — OK",
+    "governingFail": "Dimensionerande u.c. {{uc}} — ej OK",
+    "noDesignCheck": "Ingen kontroll mot dimensionerande last"
+  },
+  "export": {
+    "failed": "Exporten misslyckades: {{error}}",
+    "busy": "Arbetar…",
+    "pdf": "Exportera PDF"
+  },
+  "print": {
+    "failed": "Rapporten kunde inte skapas: {{error}}",
+    "loading": "Skapar rapport…"
+  },
+  "dialog": {
+    "title": "Ny beräkning",
+    "name": "Namn",
+    "namePlaceholder": "Till exempel: Sättning av utfyllnad",
+    "alphaTitle": "Betaversion: beräkningarna kontrolleras fortfarande; använd dem inte utan egen kontroll",
+    "alpha": "BETAVERSION — testare sökes",
+    "cancel": "Avbryt",
+    "add": "Lägg till"
+  },
+  "categories": {
+    "pile": "Pålar",
+    "spread": "Grundläggningar",
+    "wall": "Stödkonstruktioner",
+    "anchor": "Stag",
+    "report": "Rapporter",
+    "other": "Övrigt"
+  },
+  "tree": {
+    "noProject": "Öppna ett projekt för att lägga till beräkningar.",
+    "add": "+ Ny beräkning",
+    "emptyHint": "Inga beräkningar ännu. Klicka på \"+\" för att lägga till en.",
+    "duplicate": "Duplicera",
+    "confirmDelete": "Ta bort \"{{name}}\"?",
+    "delete": "Ta bort",
+    "parts": "Delar av {{name}}",
+    "sheet": "Beräkningsblad",
+    "settings": "Inställningar"
+  },
+  "comingSoon": {
+    "hint": "Denna modul är fortfarande under uppbyggnad. Följ färdplanen på <link>GitHub</link>."
+  },
+  "ribbon": {
+    "groupCalculation": "Beräkning",
+    "new": "Ny",
+    "newTitle": "Ny geoteknisk beräkning",
+    "groupMethod": "Metod",
+    "explanation": "Förklaring",
+    "contextTitle": "Geotekniska beräkningar",
+    "contextModules": "Sättning · Platta på mark",
+    "draftCalculation": "Beräkning (betaversion)"
+  },
+  "modules": {
+    "pile-bearing-capacity": {
+      "name": "Pålens bärförmåga",
+      "subtitle": "Pålens bärförmåga — NEN 6743 / NEN 9997",
+      "norm": "Normversion enligt beräkningens indata",
+      "tableLabel": "Bärförmågetabell"
+    },
+    "laterally-loaded-pile": {
+      "name": "Horisontellt belastad påle",
+      "subtitle": "Jordfjädrar, huvudkraft, huvudmoment och N–M-tvärsnittskontroll",
+      "norm": "CUR166 initial bäddmodul · Georgiadis skiktkorrektion · projektets fjäderlag",
+      "visualLabel": "Påle- och fjädermodell",
+      "tableLabel": "Påltabell"
+    },
+    "foundation-advice": {
+      "name": "Grundläggningsrekommendation",
+      "subtitle": "Rapport med geoteknisk undersökning, situationsplan, pålrekommendation och bilagor",
+      "visualLabel": "Situationsplan"
+    },
+    "driving-assessment": {
+      "name": "Bedömning av pålslagning",
+      "subtitle": "Förväntat antal slag från sonderingen, bredvid det räknade",
+      "norm": "Tumregel N = intervall · D² · qc / E",
+      "visualLabel": "Antal slag"
+    },
+    "sheet-pile-wall": {
+      "name": "Spont och strandskoning",
+      "subtitle": "Stålspont eller strandskoning av trä, plast eller betong: fjädermodell, Blum som kontroll, kontroll av tvärsnitt och nedslagningsdjup",
+      "norm": "NEN 9997-1 · CUR 166 · NEN-EN 1993-5 · NEN-EN 1995-1-1",
+      "visualLabel": "Tvärsnitt"
+    }
+  },
+  "corrosion": {
+    "sourceNone": "Ingen korrosion",
+    "sourceTable": "Enligt NEN-EN 1993-5 tabell 4-1 / 4-2",
+    "sourceCustom": "Eget värde",
+    "environment": "Miljö",
+    "table41": "Tabell 4-1: i jord",
+    "table42": "Tabell 4-2: i vatten",
+    "life": "Avsedd livslängd",
+    "years": "år",
+    "loss": "Tjockleksförlust",
+    "noValue": "inget tabellvärde: välj ett eget värde",
+    "verification": "Verifiering",
+    "verificationOk": "i ordning",
+    "vCase": "Fall",
+    "vInput": "Indata",
+    "vQuantity": "Storhet",
+    "vExpected": "Förväntat",
+    "vModule": "Modul",
+    "vDiff": "Skillnad",
+    "env": {
+      "soil-undisturbed": "Ostörd naturlig jord (sand, silt, lera)",
+      "soil-polluted": "Förorenad naturlig jord och industriområden",
+      "soil-aggressive": "Aggressiv naturlig jord (myr, torv)",
+      "fill-loose": "Fyllning, ej packad, ej aggressiv",
+      "fill-compacted": "Fyllning, packad, ej aggressiv",
+      "fill-aggressive-loose": "Fyllning, ej packad, aggressiv (aska, slagg)",
+      "fill-aggressive-compacted": "Fyllning, packad, aggressiv (aska, slagg)",
+      "fresh-water": "Sötvatten (flod, kanal), zon med kraftigt angrepp (vattenlinje)",
+      "fresh-water-polluted": "Starkt förorenat sötvatten, zon med kraftigt angrepp (vattenlinje)",
+      "sea-splash": "Havsvatten, tempererat klimat, zon med kraftigt angrepp (lågvatten och stänkzon)",
+      "sea-immersion": "Havsvatten, tempererat klimat, ständigt nedsänkt eller tidvattenzon"
+    },
+    "errors": {
+      "missing": "Korrosion {{where}}: tabellen har inget värde för detta val. Ange en egen tjockleksförlust.",
+      "negative": "Tjockleksförlusten genom korrosion kan inte vara negativ.",
+      "noThickness": "Biblioteket anger ingen fläns- och livtjocklek för denna profil; korrosionen kan inte beaktas.",
+      "tooLarge": "Tjockleksförlusten ({{loss}} mm) är nästan hela plåttjockleken ({{t}} mm): tvärsnittet kan inte längre kontrolleras."
+    }
+  }
+}

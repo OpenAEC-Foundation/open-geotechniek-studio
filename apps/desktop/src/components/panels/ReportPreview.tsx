@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { boresOf } from "../../boorstaat/boreStore";
 
 import { useCptStore } from "../../store/useCptStore";
 import { reports } from "../../utils/platform";
@@ -9,7 +10,10 @@ import {
   setCurrentReportSections,
   type ReportSections,
 } from "../../store/reportSectionsState";
+import { REPORT_TEXT_KEYS, sampleReportText, type ReportTextKey } from "../../utils/reportTexts";
+import { dissipationTestCount } from "../../dissipatie/cptDissipation";
 import "./ReportPreview.css";
+import { OaIcon } from "../icons/oaIcon";
 
 /**
  * PDF report preview — sidebar (section toggles + project info) + iframe.
@@ -24,17 +28,30 @@ import "./ReportPreview.css";
  */
 export default function ReportPreview() {
   const { t } = useTranslation("ribbon");
+  const { t: tp } = useTranslation("panels");
+  const { t: tb } = useTranslation("boring");
   const cptsMap = useCptStore((s) => s.cpts);
   const cpts = useMemo(() => Array.from(cptsMap.values()), [cptsMap]);
   const projectMeta = useCptStore((s) => s.projectMeta);
   const activeDocId = useCptStore((s) => s.activeDocId);
   const cachedPdf = useCptStore((s) => (activeDocId ? s.pdfCache.get(activeDocId) : undefined));
   const setPdfCacheStore = useCptStore((s) => s.setPdfCache);
+  const setProjectMeta = useCptStore((s) => s.setProjectMeta);
+  // Boringen van het actieve document: ze komen als boorstaat in het rapport, ook zonder sonderingen.
+  const activeDocument = useCptStore((s) => s.documents.find((d) => d.id === s.activeDocId));
+  const bores = useMemo(() => boresOf(activeDocument), [activeDocument]);
+  const boreCount = bores.length;
+  const inProject = useCptStore((s) => s.documents.find((d) => d.id === s.activeDocId)?.kind === "project");
 
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [sections, setSections] = useState<ReportSections>(DEFAULT_SECTIONS);
+  const [chosenSections, setSections] = useState<ReportSections>(DEFAULT_SECTIONS);
+  // Losse teksten (document zonder project) gelden niet meer zodra er een project actief is.
+  const sections = useMemo<ReportSections>(
+    () => (inProject && chosenSections.reportTexts ? { ...chosenSections, reportTexts: undefined } : chosenSections),
+    [chosenSections, inProject],
+  );
   // Spiegel elke wijziging naar de module-singleton zodat de ribbon-knoppen
   // (Genereer/Open PDF) altijd met de actuele vinkjes genereren.
   useEffect(() => {
@@ -48,7 +65,7 @@ export default function ReportPreview() {
   const activeUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (cpts.length === 0) {
+    if (cpts.length === 0 && boreCount === 0) {
       if (activeUrlRef.current) {
         URL.revokeObjectURL(activeUrlRef.current);
         activeUrlRef.current = null;
@@ -107,7 +124,7 @@ export default function ReportPreview() {
     return () => {
       cancelled = true;
     };
-  }, [cpts, projectMeta, sections, cachedPdf, activeDocId, setPdfCacheStore]);
+  }, [cpts, boreCount, bores, projectMeta, sections, cachedPdf, activeDocId, setPdfCacheStore]);
 
   // Final cleanup on unmount.
   useEffect(() => {
@@ -118,6 +135,20 @@ export default function ReportPreview() {
       }
     };
   }, []);
+
+  // De teksten horen bij het project en gaan mee in het projectbestand. Zonder project (een losse
+  // sondering) gelden ze alleen voor het rapport van deze sessie.
+  const reportTexts = (inProject ? projectMeta.report_texts : sections.reportTexts) ?? {};
+  const setReportText = (key: ReportTextKey, value: string) => {
+    const next = { ...reportTexts, [key]: value };
+    if (inProject) setProjectMeta({ report_texts: next });
+    else setSections((s) => ({ ...s, reportTexts: next }));
+  };
+  const textLabels: Record<ReportTextKey, string> = {
+    introduction: t("report.text.introduction", "Inleiding"),
+    levelling: t("report.text.levelling", "Waterpassing"),
+    groundwater: t("report.text.groundwater", "Grondwaterstand"),
+  };
 
   const openProjectInfo = () => {
     window.dispatchEvent(new CustomEvent("ogs:open-project-settings"));
@@ -132,7 +163,7 @@ export default function ReportPreview() {
     } catch (e) {
       // eslint-disable-next-line no-console
       console.error("[ReportPreview] PDF openen mislukt:", e);
-      setError(`PDF openen mislukt: ${String(e)}`);
+      setError(tp("reportPreview.openFailed", "PDF openen mislukt: {{error}}", { error: String(e) }));
     }
   };
 
@@ -165,6 +196,10 @@ export default function ReportPreview() {
             <SectionToggle label={t("report.section.cover", "Voor- en achterblad")}
               checked={sections.cover}
               onChange={(v) => setSections((s) => ({ ...s, cover: v }))} />
+            <SectionToggle label={t("report.section.texts", "Teksten")}
+              checked={sections.texts !== false}
+              onChange={(v) => setSections((s) => ({ ...s, texts: v }))}
+              hint={t("report.section.textsHint", "Inleiding, waterpassing en grondwaterstand direct na het voorblad")} />
             <SectionToggle label={t("report.section.coordTable", "Coördinatentabel")}
               checked={sections.coordTable}
               onChange={(v) => setSections((s) => ({ ...s, coordTable: v }))} />
@@ -175,6 +210,24 @@ export default function ReportPreview() {
             <SectionToggle label={t("report.section.perCpt", "Per-sondering pagina's")}
               checked={sections.perCpt}
               onChange={(v) => setSections((s) => ({ ...s, perCpt: v }))} />
+            <SectionToggle label={tb("report.boreLogs", "Boorstaten")}
+              checked={sections.boreLogs !== false}
+              onChange={(v) => setSections((s) => ({ ...s, boreLogs: v }))}
+              hint={tb("report.boreLogsHint", "Per boring een pagina met de boorstaat")} />
+            <SectionToggle label={t("report.section.testReport", "Testrapport")}
+              checked={sections.testReport === true}
+              onChange={(v) => setSections((s) => ({ ...s, testReport: v }))}
+              hint={t("report.section.testReportHint", "Per sondering een pagina met de gegevens volgens NEN-EN-ISO 22476-1")} />
+            {dissipationTestCount(cpts) > 0 && (
+              <SectionToggle label={t("dissipatie:report.section", "Dissipatietests")}
+                checked={sections.dissipation === true}
+                onChange={(v) => setSections((s) => ({ ...s, dissipation: v }))}
+                hint={t("dissipatie:report.sectionHint", "Per dissipatietest een pagina met de grafiek en de kerngetallen")} />
+            )}
+            <SectionToggle label={t("magnetometer:report.section", "Magnetometer")}
+              checked={sections.magnetometer === true}
+              onChange={(v) => setSections((s) => ({ ...s, magnetometer: v }))}
+              hint={t("magnetometer:report.sectionHint", "Per magnetometersondering een pagina met grafieken, zones en instellingen")} />
             <SectionToggle label={t("report.section.sbtLegend", "Indicatieve qc/Rf-legenda")}
               checked={sections.sbtLegend}
               onChange={(v) => setSections((s) => ({ ...s, sbtLegend: v }))}
@@ -186,6 +239,29 @@ export default function ReportPreview() {
           </div>
           <p className="report-sidebar-hint">
             {t("report.sectionsHint", "Vink onderdelen aan/uit — het rapport wordt direct opnieuw opgebouwd.")}
+          </p>
+        </div>
+
+        {/* Vrije teksten: hoofdstuk direct na het voorblad */}
+        <div className="report-sidebar-section">
+          <div className="report-sidebar-section-title">{t("report.text.title", "Teksten")}</div>
+          {REPORT_TEXT_KEYS.map((key) => (
+            <ReportTextField
+              key={key}
+              label={textLabels[key]}
+              value={reportTexts[key] ?? ""}
+              disabled={sections.texts === false}
+              sampleLabel={t("report.text.sample", "Voorbeeldtekst")}
+              sampleHint={t("report.text.sampleHint", "Vul een standaardtekst in met de gegevens van het project en pas die daarna aan")}
+              sampleBlockedHint={t("report.text.sampleBlocked", "Maak het tekstvak eerst leeg om de voorbeeldtekst in te vullen")}
+              onCommit={(value) => setReportText(key, value)}
+              onSample={() => setReportText(key, sampleReportText(key, projectMeta, cpts))}
+            />
+          ))}
+          <p className="report-sidebar-hint">
+            {inProject
+              ? t("report.text.hint", "Een lege tekst komt niet in het rapport. De teksten worden met het project opgeslagen.")
+              : t("report.text.hintNoProject", "Een lege tekst komt niet in het rapport. Zonder project worden de teksten niet bewaard.")}
           </p>
         </div>
 
@@ -207,36 +283,28 @@ export default function ReportPreview() {
             onClick={openProjectInfo}
             title={t("report.openProjectInfo", "Projectgegevens bewerken")}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 20h9" />
-              <path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z" />
-            </svg>
+            <OaIcon id="project.properties" />
             <span>{t("report.openProjectInfo", "Projectgegevens bewerken")}</span>
           </button>
         </div>
       </div>
 
       <div className="report-layout-options">
-        <label>Grafiekschaal<select aria-label="Grafiekschaal" value={sections.chartScale ?? 'fit'} onChange={(e) => setSections((s) => ({ ...s, chartScale: e.target.value === 'fit' ? null : Number(e.target.value) }))}>
-          <option value="fit">Eén blad per sondering</option>{[50,100,200,500,1000].map((scale) => <option key={scale} value={scale}>1:{scale}</option>)}
+        <label>{tp("reportPreview.chartScale", "Grafiekschaal")}<select aria-label={tp("reportPreview.chartScale", "Grafiekschaal")} value={sections.chartScale ?? 'fit'} onChange={(e) => setSections((s) => ({ ...s, chartScale: e.target.value === 'fit' ? null : Number(e.target.value) }))}>
+          <option value="fit">{tp("reportPreview.onePagePerCpt", "Eén blad per sondering")}</option>{[50,100,200,500,1000].map((scale) => <option key={scale} value={scale}>1:{scale}</option>)}
         </select></label>
-        <label>Titel voorblad<input aria-label="Titel voorblad" value={sections.coverTitle ?? ''} placeholder={projectMeta.title} onChange={(e) => setSections((s) => ({ ...s, coverTitle: e.target.value }))} /></label>
+        <label>{tp("reportPreview.coverTitle", "Titel voorblad")}<input aria-label={tp("reportPreview.coverTitle", "Titel voorblad")} value={sections.coverTitle ?? ''} placeholder={projectMeta.title} onChange={(e) => setSections((s) => ({ ...s, coverTitle: e.target.value }))} /></label>
       </div>
       {/* Bottom: generate PDF action */}
       <div className="report-sidebar-footer">
         <button
           type="button"
           className="report-generate-btn-side"
-          disabled={cpts.length === 0 || loading || !pdfUrl}
+          disabled={(cpts.length === 0 && boreCount === 0) || loading || !pdfUrl}
           onClick={handleOpenPdf}
           title={t("report.openInNewWindow", "PDF openen in de systeem-viewer")}
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-            <line x1="9" y1="15" x2="15" y2="15" />
-            <line x1="12" y1="12" x2="12" y2="18" />
-          </svg>
+          <OaIcon id="report.open-viewer" />
           <span>{t("report.openPdf", "PDF openen")}</span>
         </button>
       </div>
@@ -245,7 +313,7 @@ export default function ReportPreview() {
 
   // Render preview area with appropriate state.
   let previewArea: React.ReactNode;
-  if (cpts.length === 0) {
+  if (cpts.length === 0 && boreCount === 0) {
     previewArea = (
       <div className="report-pages-wrapper">
         <div className="report-empty-state">
@@ -302,6 +370,51 @@ export default function ReportPreview() {
       <div className="report-main">
         {previewArea}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Tekstvak voor één rapporttekst. Tijdens het typen blijft de tekst lokaal; pas bij het verlaten van
+ * het vak gaat hij naar het project, zodat het rapport niet bij elke toetsaanslag opnieuw wordt opgebouwd.
+ */
+function ReportTextField({
+  label, value, disabled, sampleLabel, sampleHint, sampleBlockedHint, onCommit, onSample,
+}: {
+  label: string;
+  value: string;
+  disabled: boolean;
+  sampleLabel: string;
+  sampleHint: string;
+  sampleBlockedHint: string;
+  onCommit: (value: string) => void;
+  onSample: () => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => { setDraft(value); }, [value]);
+  const hasText = draft.trim().length > 0;
+  return (
+    <div className="report-text-field">
+      <div className="report-text-head">
+        <span className="report-text-label">{label}</span>
+        <button
+          type="button"
+          className="report-text-sample"
+          disabled={disabled || hasText}
+          title={hasText ? sampleBlockedHint : sampleHint}
+          onClick={onSample}
+        >
+          {sampleLabel}
+        </button>
+      </div>
+      <textarea
+        aria-label={label}
+        rows={4}
+        value={draft}
+        disabled={disabled}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => { if (draft !== value) onCommit(draft); }}
+      />
     </div>
   );
 }

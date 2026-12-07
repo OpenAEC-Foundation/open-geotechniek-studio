@@ -6,11 +6,15 @@
     "general": "Algemeen",
     "appearance": "Uiterlijk",
     "extensions": "Extensies",
-    "about": "Over"
+    "about": "Over",
+    "brand": "Huisstijl"
   },
   "general": {
     "application": "Applicatie",
-    "language": "Taal"
+    "language": "Taal",
+    "calculations": "Berekeningen",
+    "dragSnap": "Snapafstand bij slepen",
+    "dragSnapHint": "Niveaus die je in de sondeergrafiek van de paalberekeningen (druk en trek) versleept, springen naar veelvouden van deze afstand. 0 = niet snappen."
   },
   "appearance": {
     "theme": "Thema",
@@ -29,5 +33,65 @@
     "openaecLink": "OpenAEC Foundation",
     "builtOn": "huisstijl en kernbibliotheken",
     "sourceLink": "Broncode"
+  },
+  "extensions": {
+    "title": "Extensies",
+    "intro": "Optionele modules — schakel aan wat je gebruikt. Wijzigingen zijn direct actief (geen herstart nodig).",
+    "comingSoon": "komt binnenkort",
+    "tekening": {
+      "title": "Situatietekening",
+      "description": "Voegt de tab 'Situatietekening' toe — CAD-papier (A2/A3) met sonderingen op kaart, kader, schaalbalk, snap-systeem, overlays en export naar PDF."
+    },
+    "offertes": {
+      "title": "Offertes opvragen",
+      "description": "Voegt de knop 'Offertes opvragen' toe aan de Situatietekening-ribbon (vereist de Situatietekening-extensie). Opent een dialog met de dichtsbijzijnde sondeerbedrijven + automatische mailto-offerte."
+    }
+  },
+  "brand": {
+    "title": "Huisstijl",
+    "desktopOnly": "De huisstijl uit de SuperCloud is alleen in de desktop-app beschikbaar.",
+    "account": "OpenAEC-account",
+    "loggedIn": "ingelogd",
+    "logout": "Afmelden",
+    "login": "Inloggen met OpenAEC",
+    "waiting": "Wacht op de browser…",
+    "environment": "Omgeving",
+    "choose": "— kies —",
+    "noEnvironments": "Dit account heeft geen omgevingen.",
+    "tradeName": "Handelsnaam",
+    "defaultTradeName": "standaard",
+    "fetch": "Huisstijl ophalen",
+    "fetching": "Ophalen…",
+    "current": "Huidige rapporthuisstijl",
+    "source": "Bron",
+    "updated": "bijgewerkt",
+    "introModes": "Voorblad, kop en voet van de rapporten volgen de gekozen huisstijl.",
+    "modeStandard": "Standaard OpenAEC",
+    "modeStandardHint": "De vaste OpenAEC-stijl.",
+    "modeOwn": "Eigen huisstijl",
+    "modeOwnHint": "Naam, kleuren en logo, met je eigen voorblad en briefpapier als PDF.",
+    "modeCloud": "OpenAEC SuperCloud",
+    "modeCloudHint": "Log in en neem de huisstijl van je organisatie over.",
+    "processing": "Verwerken…",
+    "chooseFile": "Kies bestand",
+    "remove": "Verwijderen",
+    "name": "Naam",
+    "tagline": "Ondertitel",
+    "website": "Website",
+    "contact": "Contactregel",
+    "contactPlaceholder": "Adres · telefoon · e-mail · KvK",
+    "colors": "Kleuren",
+    "primary": "hoofd",
+    "secondary": "tweede",
+    "dark": "donker vlak",
+    "logo": "Logo",
+    "logoHint": "PNG, JPEG of SVG; voor een lichte achtergrond",
+    "logoDark": "Logo op donker",
+    "logoDarkHint": "optioneel; wit of licht logo voor het voorblad",
+    "cover": "Eigen voorblad",
+    "coverHint": "PDF (eerste pagina) of afbeelding op A4; titel en projectgegevens komen erop",
+    "stationery": "Briefpapier",
+    "stationeryHint": "PDF of afbeelding op A4 als achtergrond van de vervolgpagina's",
+    "forget": "Omgeving vergeten"
   }
 }

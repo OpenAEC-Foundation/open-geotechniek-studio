@@ -1,6 +1,7 @@
 import { decodeSource } from "./utils/sourceEncoding";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import i18next from "i18next";
 import TitleBar from "./components/TitleBar";
 import Ribbon from "./components/ribbon/Ribbon";
 import DocumentBar from "./components/DocumentBar";
@@ -12,11 +13,16 @@ import FeedbackDialog from "./components/feedback/FeedbackDialog";
 import WelcomeScreen from "./components/welcome/WelcomeScreen";
 import { StartSidebar } from "./components/welcome/StartSidebar";
 import ProjectSettingsDialog from "./components/project/ProjectSettingsDialog";
+import { CompanyDialogHost } from "./sondeerbedrijf/CompanyDialog";
+import { BoreEditorHost } from "./boorstaat/BoreEditorDialog";
+import { DigitizeHost } from "./digitaliseren/DigitizeDialog";
+import { DissipationHost } from "./dissipatie/DissipationDialog";
 import ReportPreview from "./components/panels/ReportPreview";
 import ChartView from "./components/panels/ChartView";
 import MapView from "./components/panels/MapView";
 import IfcView from "./components/panels/IfcView";
 import Soil3DView from "./components/soil3d/Soil3DView";
+import { initBrand } from "./report/brandSettings";
 import "./components/panels/IfcView.css";
 import SonderingstekeningView from "./components/panels/SonderingstekeningView";
 import { CalculationsView } from "./calc/framework/views/CalculationsView";
@@ -27,6 +33,7 @@ import TekeningProperties from "./components/panels/TekeningProperties";
 import { getDetachedParams, useWindowManager } from "./hooks/useWindowManager";
 import { getSetting, setSetting } from "./store";
 import { openPathByExtension, openContentByFilename, useCptStore } from "./store/useCptStore";
+import { dissipationLast } from "./dissipatie/cptDissipation";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { IS_TAURI } from "./utils/platform";
 import "./styles/blueprint/openaec-fonts.css";
@@ -34,6 +41,7 @@ import "./styles/blueprint/openaec-tokens.css";
 import "./themes.css";
 import "./App.css";
 import "./styles/shell.css";
+import { OaIcon } from "./components/icons/oaIcon";
 
 /**
  * Detached window — shows only one view, no ribbon/backstage/etc.
@@ -41,6 +49,7 @@ import "./styles/shell.css";
  */
 function DetachedApp({ view, title }: { view: string; title: string }) {
   const { requestDockBack } = useWindowManager();
+  const { t } = useTranslation("app");
 
   useEffect(() => {
     getSetting("theme", "light").then((saved) => applyTheme(saved));
@@ -58,7 +67,7 @@ function DetachedApp({ view, title }: { view: string; title: string }) {
       case "report":
         return <ReportPreview />;
       default:
-        return <div className="placeholder"><p>Detached view</p></div>;
+        return <div className="placeholder"><p>{t("detached.view", "Losgekoppelde weergave")}</p></div>;
     }
   };
 
@@ -68,11 +77,9 @@ function DetachedApp({ view, title }: { view: string; title: string }) {
       {/* Dock-back bar */}
       <div className="detached-dock-bar">
         <span className="detached-dock-title">{title}</span>
-        <button className="detached-dock-btn" onClick={handleDockBack} title="Dock back to main window">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-          </svg>
-          <span>Dock back</span>
+        <button className="detached-dock-btn" onClick={handleDockBack} title={t("detached.dockBackTitle", "Terugzetten in het hoofdvenster")}>
+          <OaIcon id="workspace.dock-back" />
+          <span>{t("detached.dockBack", "Terugzetten")}</span>
         </button>
       </div>
       <main className="main-view" style={{ flex: 1 }}>
@@ -88,7 +95,7 @@ function App() {
   // Check if this is a detached window
   const detachedParams = getDetachedParams();
   if (detachedParams.detached && detachedParams.view) {
-    return <DetachedApp view={detachedParams.view} title={detachedParams.title ?? "Untitled"} />;
+    return <DetachedApp view={detachedParams.view} title={detachedParams.title ?? i18next.t("app:detached.untitled", { defaultValue: "Naamloos" })} />;
   }
   const { t } = useTranslation();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -109,6 +116,8 @@ function App() {
   // view terecht. De StartSidebar is bedoeld als eerste-keer-hint voor
   // de desktop-versie ("klik hier om een bestand te openen"), wat in
   // de browser misleidend zou zijn want File→Open werkt daar anders.
+  // Huisstijl van de rapporten: standaard, eigen of uit de SuperCloud.
+  useEffect(() => { void initBrand(); }, []);
   const [startSidebarVisible, setStartSidebarVisible] = useState<boolean | null>(null);
   useEffect(() => {
     if (!IS_TAURI) {
@@ -166,11 +175,12 @@ function App() {
         } else if (t === "drop") {
           setDragOver(false);
           const paths = (event.payload as { paths: string[] }).paths;
-          for (const path of paths) {
+          for (const path of dissipationLast(paths, (p) => p)) {
             try {
               await openPathByExtension(path);
             } catch (err) {
               console.error("drag-drop open failed for", path, err);
+              alert(i18next.t("app:drop.openFailed", { defaultValue: "Kon {{name}} niet openen: {{message}}", name: path.split(/[\\/]/).pop() ?? path, message: err instanceof Error ? err.message : String(err) }));
             }
           }
         }
@@ -233,7 +243,7 @@ function App() {
       setDragOver(false);
       const files = Array.from(e.dataTransfer?.files ?? []);
       let openedAny = false;
-      for (const f of files) {
+      for (const f of dissipationLast(files, (file) => file.name)) {
         if (!isOpenableExt(f.name)) {
           console.warn("Drop genegeerd — onbekende extensie:", f.name);
           continue;
@@ -246,9 +256,14 @@ function App() {
           console.error("Browser drop open failed for", f.name, err);
           const msg = err instanceof Error ? err.message : String(err);
           alert(
-            `Kon ${f.name} niet openen in browser-modus:\n${msg}\n\n` +
-            "Tip: BHR-GT XML + GMW XML + GEF werken in de browser. " +
-            "Voor BRO CPT-XML en projectbestanden heb je de desktop-versie nodig.",
+            i18next.t("app:drop.browserOpenFailed", {
+              defaultValue:
+                "Kon {{name}} niet openen in browser-modus:\n{{message}}\n\n" +
+                "Tip: BHR-GT XML + GMW XML + GEF werken in de browser. " +
+                "Voor BRO CPT-XML en projectbestanden heb je de desktop-versie nodig.",
+              name: f.name,
+              message: msg,
+            }),
           );
         }
       }
@@ -460,7 +475,7 @@ function App() {
               <polyline points="17 8 12 3 7 8"/>
               <line x1="12" y1="3" x2="12" y2="15"/>
             </svg>
-            <p>Laat los om te openen — GEF, BRO-XML of .ifcgeo</p>
+            <p>{t("app:drop.hint", "Laat los om te openen — GEF, BRO-XML of .ifcgeo")}</p>
           </div>
         </div>
       )}
@@ -500,7 +515,7 @@ function App() {
                 <div className="left-panel-toolbar">
                   <span className="left-panel-title">{t("explorer")}</span>
                   <button className="left-panel-close-btn" onClick={() => setLeftPanelOpen(false)} title={t("close")}>
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2.5A1.5 1.5 0 013.5 1h9A1.5 1.5 0 0114 2.5v11a1.5 1.5 0 01-1.5 1.5h-9A1.5 1.5 0 012 13.5v-11zM3.5 2a.5.5 0 00-.5.5v11a.5.5 0 00.5.5H6V2H3.5zM7 2v12h5.5a.5.5 0 00.5-.5v-11a.5.5 0 00-.5-.5H7z" /></svg>
+                    <OaIcon id="panel.left" />
                   </button>
                 </div>
                 {activeView === "map" || activeView === "tekening"
@@ -529,7 +544,7 @@ function App() {
                 <div className="right-panel-toolbar">
                   <span className="right-panel-title">{t("properties")}</span>
                   <button className="right-panel-close-btn" onClick={() => setRightPanelOpen(false)} title={t("close")}>
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2.5A1.5 1.5 0 013.5 1h9A1.5 1.5 0 0114 2.5v11a1.5 1.5 0 01-1.5 1.5h-9A1.5 1.5 0 012 13.5v-11zM3.5 2a.5.5 0 00-.5.5v11a.5.5 0 00.5.5H9V2H3.5zM10 2v12h2.5a.5.5 0 00.5-.5v-11a.5.5 0 00-.5-.5H10z" /></svg>
+                    <OaIcon id="panel.right" />
                   </button>
                 </div>
                 {activeView === "tekening"
@@ -554,6 +569,10 @@ function App() {
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} theme={theme} onThemeChange={setTheme} />
       <FeedbackDialog open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
       <ProjectSettingsDialog open={projectSettingsOpen} onClose={() => setProjectSettingsOpen(false)} />
+      <CompanyDialogHost />
+      <BoreEditorHost />
+      <DigitizeHost />
+      <DissipationHost />
       {welcomeOpen && (
         <WelcomeScreen
           onClose={() => setWelcomeOpen(false)}

@@ -6,11 +6,15 @@
     "general": "General",
     "appearance": "Apariencia",
     "extensions": "Extensiones",
-    "about": "Acerca de"
+    "about": "Acerca de",
+    "brand": "Identidad corporativa"
   },
   "general": {
     "application": "Aplicación",
-    "language": "Idioma"
+    "language": "Idioma",
+    "calculations": "Cálculos",
+    "dragSnap": "Paso de ajuste al arrastrar",
+    "dragSnapHint": "Los niveles que arrastra en el gráfico CPT de los cálculos de pilotes (compresión y tracción) se ajustan a múltiplos de esta distancia. 0 = sin ajuste."
   },
   "appearance": {
     "theme": "Tema",
@@ -29,5 +33,65 @@
     "openaecLink": "OpenAEC Foundation",
     "builtOn": "identidad visual y bibliotecas básicas",
     "sourceLink": "Código fuente"
+  },
+  "extensions": {
+    "title": "Extensiones",
+    "intro": "Módulos opcionales: active los que use. Los cambios se aplican al instante (sin reiniciar).",
+    "comingSoon": "próximamente",
+    "tekening": {
+      "title": "Plano de situación",
+      "description": "Añade la pestaña «Plano de situación»: hoja CAD (A2/A3) con los ensayos sobre el mapa, marco, escala gráfica, forzado de cursor, superposiciones y exportación a PDF."
+    },
+    "offertes": {
+      "title": "Solicitar presupuestos",
+      "description": "Añade el botón «Solicitar presupuestos» a la cinta del plano de situación (requiere la extensión Plano de situación). Abre un diálogo con las empresas de ensayos más cercanas y una solicitud de presupuesto por correo rellenada."
+    }
+  },
+  "brand": {
+    "title": "Identidad corporativa",
+    "desktopOnly": "La identidad corporativa de la SuperCloud solo está disponible en la aplicación de escritorio.",
+    "account": "Cuenta OpenAEC",
+    "loggedIn": "sesión iniciada",
+    "logout": "Cerrar sesión",
+    "login": "Iniciar sesión con OpenAEC",
+    "waiting": "Esperando al navegador…",
+    "environment": "Entorno",
+    "choose": "— elegir —",
+    "noEnvironments": "Esta cuenta no tiene entornos.",
+    "tradeName": "Nombre comercial",
+    "defaultTradeName": "predeterminado",
+    "fetch": "Obtener identidad",
+    "fetching": "Obteniendo…",
+    "current": "Identidad actual de los informes",
+    "source": "Origen",
+    "updated": "actualizado",
+    "introModes": "La portada, el encabezado y el pie de los informes siguen la identidad elegida.",
+    "modeStandard": "OpenAEC predeterminado",
+    "modeStandardHint": "El estilo fijo de OpenAEC.",
+    "modeOwn": "Identidad propia",
+    "modeOwnHint": "Nombre, colores y logotipo, con su propia portada y papel membretado en PDF.",
+    "modeCloud": "SuperCloud de OpenAEC",
+    "modeCloudHint": "Inicie sesión y use la identidad de su organización.",
+    "processing": "Procesando…",
+    "chooseFile": "Elegir archivo",
+    "remove": "Quitar",
+    "name": "Nombre",
+    "tagline": "Subtítulo",
+    "website": "Sitio web",
+    "contact": "Línea de contacto",
+    "contactPlaceholder": "Dirección · teléfono · e-mail · CIF",
+    "colors": "Colores",
+    "primary": "principal",
+    "secondary": "segundo",
+    "dark": "zona oscura",
+    "logo": "Logotipo",
+    "logoHint": "PNG, JPEG o SVG; para fondo claro",
+    "logoDark": "Logotipo sobre oscuro",
+    "logoDarkHint": "opcional; logotipo blanco o claro para la portada",
+    "cover": "Portada propia",
+    "coverHint": "PDF (primera página) o imagen A4; el título y los datos del proyecto se colocan encima",
+    "stationery": "Papel membretado",
+    "stationeryHint": "PDF o imagen A4 como fondo de las páginas siguientes",
+    "forget": "Olvidar entorno"
   }
 }

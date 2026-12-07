@@ -6,11 +6,15 @@
     "general": "Allmänt",
     "appearance": "Utseende",
     "extensions": "Tillägg",
-    "about": "Om"
+    "about": "Om",
+    "brand": "Grafisk profil"
   },
   "general": {
     "application": "Program",
-    "language": "Språk"
+    "language": "Språk",
+    "calculations": "Beräkningar",
+    "dragSnap": "Fästavstånd vid dragning",
+    "dragSnapHint": "Nivåer som du drar i CPT-diagrammet för pålberäkningarna (tryck och drag) fäster vid multiplar av detta avstånd. 0 = ingen fästning."
   },
   "appearance": {
     "theme": "Tema",
@@ -29,5 +33,65 @@
     "openaecLink": "OpenAEC Foundation",
     "builtOn": "visuell identitet och kärnbibliotek",
     "sourceLink": "Källkod"
+  },
+  "extensions": {
+    "title": "Tillägg",
+    "intro": "Valfria moduler — slå på det du använder. Ändringar gäller direkt (ingen omstart behövs).",
+    "comingSoon": "kommer snart",
+    "tekening": {
+      "title": "Situationsplan",
+      "description": "Lägger till fliken ”Situationsplan” — CAD-ark (A2/A3) med sonderingar på kartan, ram, skalstock, fästfunktion, överlägg och export till PDF."
+    },
+    "offertes": {
+      "title": "Begär offerter",
+      "description": "Lägger till knappen ”Begär offerter” i situationsplanens menyband (kräver tillägget Situationsplan). Öppnar en dialog med de närmaste sonderingsföretagen och en ifylld offertförfrågan via e-post."
+    }
+  },
+  "brand": {
+    "title": "Grafisk profil",
+    "desktopOnly": "Den grafiska profilen från SuperCloud finns bara i skrivbordsappen.",
+    "account": "OpenAEC-konto",
+    "loggedIn": "inloggad",
+    "logout": "Logga ut",
+    "login": "Logga in med OpenAEC",
+    "waiting": "Väntar på webbläsaren…",
+    "environment": "Miljö",
+    "choose": "— välj —",
+    "noEnvironments": "Kontot har inga miljöer.",
+    "tradeName": "Handelsnamn",
+    "defaultTradeName": "standard",
+    "fetch": "Hämta grafisk profil",
+    "fetching": "Hämtar…",
+    "current": "Aktuell rapportprofil",
+    "source": "Källa",
+    "updated": "uppdaterad",
+    "introModes": "Försättsblad, sidhuvud och sidfot följer vald grafisk profil.",
+    "modeStandard": "Standard OpenAEC",
+    "modeStandardHint": "Den fasta OpenAEC-stilen.",
+    "modeOwn": "Egen profil",
+    "modeOwnHint": "Namn, färger och logotyp, med eget försättsblad och brevpapper som PDF.",
+    "modeCloud": "OpenAEC SuperCloud",
+    "modeCloudHint": "Logga in och använd organisationens grafiska profil.",
+    "processing": "Bearbetar…",
+    "chooseFile": "Välj fil",
+    "remove": "Ta bort",
+    "name": "Namn",
+    "tagline": "Undertitel",
+    "website": "Webbplats",
+    "contact": "Kontaktrad",
+    "contactPlaceholder": "Adress · telefon · e-post · org.nr",
+    "colors": "Färger",
+    "primary": "huvud",
+    "secondary": "andra",
+    "dark": "mörk yta",
+    "logo": "Logotyp",
+    "logoHint": "PNG, JPEG eller SVG; för ljus bakgrund",
+    "logoDark": "Logotyp på mörkt",
+    "logoDarkHint": "valfritt; vit eller ljus logotyp för försättsbladet",
+    "cover": "Eget försättsblad",
+    "coverHint": "PDF (första sidan) eller A4-bild; titel och projektuppgifter placeras ovanpå",
+    "stationery": "Brevpapper",
+    "stationeryHint": "PDF eller A4-bild som bakgrund för följande sidor",
+    "forget": "Glöm miljö"
   }
 }

@@ -2,11 +2,14 @@ import type { Diagnostic } from "../validation/report";
 import { readSourceFile } from "../utils/sourceEncoding";
 import { withMarkers } from "../components/chart/markers";
 import type { ChartMarker } from "../components/chart/chart-renderer";
-import { generateIfcContent } from "../utils/browserIfc";
 import { looksLikeGefBore, parseGefBore } from "../types/gefBoreParser";
+import { belongsToCpt, withDissipationTest } from "../dissipatie/cptDissipation";
+import { looksLikeGefDissipation, parseGefDissipation } from "../dissipatie/gefDissipation";
+import type { DissipationTest } from "../dissipatie/types";
 import { parseProjectFile, isProjectFile, readJson } from "../types/projectFile";
 export { serializeActiveProject } from "./projectSerialization";
 import { create } from "zustand";
+import i18next from "i18next";
 import { invoke } from "@tauri-apps/api/core";
 import type { Cpt, ProjectMeta } from "../types/cpt";
 import type { Bore } from "../types/bore";
@@ -16,6 +19,7 @@ import {
   tekeningStateFromIfcgis,
   titleBlockFromIfcgis,
 } from "./tekeningState";
+import { useSubsurfaceStore } from "../components/soil3d/subsurface/store";
 import { useCalculationsStore } from "../calc/framework/store";
 import { fromIfcxArray } from "../calc/framework/persistence";
 
@@ -95,7 +99,8 @@ interface HoveredPoint {
 const today = () => new Date().toISOString().slice(0, 10);
 
 const DEFAULT_PROJECT_META: ProjectMeta = {
-  title: "Nieuw project",
+  // Getter: de standaardtitel volgt de actieve taal op het moment van kopiëren.
+  get title() { return i18next.t("common:newProjectTitle", { defaultValue: "Nieuw project" }); },
   client: "",
   location: "",
   project_number: "",
@@ -682,12 +687,13 @@ export function scheduleIfcGenerate(doc: AppDocument): void {
   void (async () => {
     for (const format of ["ifcx"] as const) {
       try {
-        const result: GeneratedIfcResult = (() => {
-              const cpts = doc.kind === "cpt" ? [doc.cpt] : Array.from(doc.cpts.values());
-              const content = generateIfcContent(cpts, meta, format);
-              return { content, format, filename: `${doc.title}.ifcx`,
-                generated_at: new Date().toISOString(), byte_count: new TextEncoder().encode(content).length, full_path: "" };
-            })();
+        // IFC5 (IFCX alpha): sonderingen, laagindeling, grondmodel en palen.
+        // Dynamisch geladen: de export trekt het rekenkader mee.
+        const { documentIfcxText } = await import("../ifcx/documentIfcx");
+        const cpts = doc.kind === "cpt" ? [doc.cpt] : Array.from(doc.cpts.values());
+        const content = documentIfcxText({ id: docId, meta, cpts });
+        const result: GeneratedIfcResult = { content, format, filename: `${doc.title}.ifcx`,
+          generated_at: new Date().toISOString(), byte_count: new TextEncoder().encode(content).length, full_path: "" };
         // Only commit if the doc is still around.
         const state = useCptStore.getState();
         if (!state.documents.some((d) => d.id === docId)) return;
@@ -821,7 +827,10 @@ export async function loadGwpFromContent(
   const gwp = parseGmwXml(xml);
   if (!gwp) {
     throw new Error(
-      `${filename}: kon geen GMW-dispatch parsen (geen <GMW_PO>/<GMW_O> root of geen broId gevonden)`,
+      i18next.t("app:store.gmwParseFailed", {
+        defaultValue: "{{filename}}: kon geen GMW-dispatch parsen (geen <GMW_PO>/<GMW_O> root of geen broId gevonden)",
+        filename,
+      }),
     );
   }
   useCptStore.setState((s) => {
@@ -874,12 +883,45 @@ export async function addCptToActiveProject(
   targetDocId: string | null = useCptStore.getState().activeDocId,
   diagnostics: Diagnostic[] = [],
 ): Promise<Cpt> {
+  if (looksLikeGefDissipation(content)) return attachDissipationTest(parseGefDissipation(content, filename), targetDocId);
   // Eén platform-call — zie utils/platform.ts voor de Tauri/web split.
   const { cpt: cptPlatform } = await import("../utils/platform");
   const cpt = await cptPlatform.parse(content, filename, diagnostics);
+  return placeCpt(cpt, filename, targetDocId);
+}
+
+/**
+ * Hangt een dissipatietest aan de sondering waar hij bij hoort (#PARENT), eerst gezocht in het opgegeven
+ * document en daarna in de andere open documenten. Die sondering wordt actief; er komt geen nieuw document bij.
+ */
+export function attachDissipationTest(test: DissipationTest, preferDocId: string | null = useCptStore.getState().activeDocId): Cpt {
+  const docs = [...useCptStore.getState().documents].sort((a, b) => Number(b.id === preferDocId) - Number(a.id === preferDocId));
+  for (const doc of docs) {
+    const cpts = doc.kind === "project" ? [...doc.cpts.values()] : doc.kind === "cpt" ? [doc.cpt] : [];
+    const cpt = cpts.find((c) => belongsToCpt(test, c));
+    if (!cpt) continue;
+    const store = useCptStore.getState();
+    if (store.activeDocId !== doc.id) store.setActiveDoc(doc.id);
+    if (doc.kind === "project") useCptStore.getState().setActive(cpt.id);
+    const updated = withDissipationTest(cpt, test);
+    useCptStore.getState().replaceCpt(updated);
+    return updated;
+  }
+  throw new Error(i18next.t("app:store.dissipationWithoutCpt", {
+    defaultValue: "{{file}} is een dissipatietest bij sondering {{parent}}. Open eerst die sondering of het project waar hij in zit, en voeg de dissipatietest daarna toe.",
+    file: test.source_file, parent: test.parent_file ?? test.test_id ?? "?",
+  }));
+}
+
+/**
+ * Zet een al opgebouwde sondering in het actieve project, of opent haar als
+ * losse tab als er geen project actief is. Gebruikt door het inlezen van
+ * bestanden.
+ */
+export function placeCpt(cpt: Cpt, filename: string, targetDocId: string | null = useCptStore.getState().activeDocId): Cpt {
   const state = useCptStore.getState();
   const active = state.documents.find((d) => d.id === targetDocId);
-  if (targetDocId && !active) throw new Error("Het doelproject is gesloten tijdens het toevoegen.");
+  if (targetDocId && !active) throw new Error(i18next.t("app:store.targetProjectClosed", { defaultValue: "Het doelproject is gesloten tijdens het toevoegen." }));
   if (!active || active.kind !== "project") {
     // No active project — create a standalone tab instead.
     let createdDoc: CptDocument | null = null;
@@ -945,7 +987,7 @@ export async function addBoreToActiveProject(
 ): Promise<Bore> {
   if (!looksLikeBoringXml(xml) && !looksLikeGefBore(xml)) {
     throw new Error(
-      `${filename}: geen ondersteunde BHR-XML- of GEF-boring`,
+      i18next.t("app:store.unsupportedBore", { defaultValue: "{{filename}}: geen ondersteunde BHR-XML- of GEF-boring", filename }),
     );
   }
   const bore = looksLikeGefBore(xml) ? parseGefBore(xml, filename) : parseBhrgtXml(xml, filename);
@@ -1035,12 +1077,16 @@ export function removeBoreFromActiveProject(id: string): void {
 }
 
 /** Open native project files through the same validated content loader used by the browser. */
-export async function openProjectIfcgis(path: string): Promise<void> {
+export async function openProjectIfcgis(path: string, opts: { replaceDocId?: string } = {}): Promise<void> {
   const { readTextFile } = await import("@tauri-apps/plugin-fs");
-  return openProjectFromContent(await readTextFile(path), path.split(/[\\/]/).pop() ?? path, path);
+  return openProjectFromContent(await readTextFile(path), path.split(/[\\/]/).pop() ?? path, path, opts);
 }
 
-export async function openProjectFromContent(content: string, filename: string, path?: string): Promise<void> {
+/**
+ * Laadt een projectbestand als document. Met `replaceDocId` komt de inhoud in dat bestaande document
+ * (zelfde tab, zelfde id) in plaats van in een nieuwe tab.
+ */
+export async function openProjectFromContent(content: string, filename: string, path?: string, opts: { replaceDocId?: string } = {}): Promise<void> {
   const result = parseProjectFile(content);
   const { IS_TAURI } = await import("../utils/platform");
   if (IS_TAURI) {
@@ -1056,6 +1102,7 @@ export async function openProjectFromContent(content: string, filename: string, 
     project_number: result.project.project_number ?? "",
     author: result.project.author ?? "",
     date: result.project.date ?? "",
+    ...(result.project.report_texts ? { report_texts: result.project.report_texts } : {}),
   };
   const cptList: Cpt[] = Array.isArray(result.cpts) ? result.cpts : [];
   const boreList: Bore[] = result.bores ?? [];
@@ -1065,9 +1112,10 @@ export async function openProjectFromContent(content: string, filename: string, 
     for (const c of cptList) cpts.set(c.id, c);
     const bores = new Map<string, Bore>();
     for (const b of boreList) bores.set(b.id, b);
+    const replace = opts.replaceDocId ? s.documents.findIndex((d) => d.id === opts.replaceDocId) : -1;
     const doc: ProjectDocument = {
       kind: "project",
-      id: makeId(),
+      id: replace >= 0 ? opts.replaceDocId! : makeId(),
       title: projectMeta.title || filename,
       path,
       meta: projectMeta,
@@ -1077,12 +1125,14 @@ export async function openProjectFromContent(content: string, filename: string, 
       activeCptId: cptList[0]?.id ?? null,
     };
     createdDoc = doc;
-    const documents = [...s.documents, doc];
+    const documents = replace >= 0 ? s.documents.map((d, i) => (i === replace ? doc : d)) : [...s.documents, doc];
     const activeDocId = doc.id;
     const derived = deriveFromActive(documents, activeDocId);
     return { documents, activeDocId, ...derived };
   });
   if (createdDoc) {
+    // Herladen: berekeningen en ondergrond van het document vervangen door die uit het bestand.
+    if (opts.replaceDocId) { useCalculationsStore.getState().loadFromIfcx((createdDoc as ProjectDocument).id, []); useSubsurfaceStore.getState().remove((createdDoc as ProjectDocument).id); }
     schedulePdfPreview(createdDoc);
     scheduleIfcGenerate(createdDoc);
     // ifcgis-0.4: berekeningen herstellen in de calculations-store
@@ -1093,6 +1143,8 @@ export async function openProjectFromContent(content: string, filename: string, 
       const docId: string = (createdDoc as ProjectDocument).id;
       useCalculationsStore.getState().loadFromIfcx(docId, fromIfcxArray(result.calculations));
     }
+    const subsurface = (result as { subsurface?: unknown }).subsurface;
+    if (subsurface) useSubsurfaceStore.getState().load((createdDoc as ProjectDocument).id, subsurface);
   }
   // Tekening + title-block in de singleton zetten zodat
   // SonderingstekeningView ze bij mount kan herstellen.
@@ -1137,6 +1189,7 @@ export function newProjectDocument(): void {
       : "";
     const meta: ProjectMeta = {
       ...DEFAULT_PROJECT_META,
+      title: i18next.t("common:newProjectTitle", { defaultValue: "Nieuw project" }),
       author: inheritedAuthor,
       date: today(),
     };
@@ -1182,7 +1235,29 @@ export function markProjectSaved(docId: string, name: string, path?: string, exp
  *
  * Returns true when the file was handled, false otherwise.
  */
-export async function openPathByExtension(path: string): Promise<boolean> {
+/** Vergelijkbare vorm van een pad: schuine strepen gelijk, op Windows hoofdletterongevoelig. */
+export function samePath(a: string | undefined, b: string): boolean {
+  if (!a) return false;
+  const norm = (p: string) => p.replace(/[\\/]+/g, "/").replace(/\/$/, "").toLowerCase();
+  return norm(a) === norm(b);
+}
+
+/** Het geopende document met dit bestand, als dat er is. */
+export function openDocumentForPath(path: string): AppDocument | undefined {
+  return useCptStore.getState().documents.find((d) => samePath(d.path, path));
+}
+
+/**
+ * Opent een bestand. Staat het al open, dan wordt dat document actief in plaats van een tweede kopie te openen;
+ * met `reload` wordt een projectbestand opnieuw van schijf gelezen in hetzelfde document.
+ */
+export async function openPathByExtension(path: string, opts: { reload?: boolean } = {}): Promise<boolean> {
+  const existing = openDocumentForPath(path);
+  if (existing) {
+    if (opts.reload && existing.kind === "project") { await openProjectIfcgis(path, { replaceDocId: existing.id }); return true; }
+    useCptStore.getState().setActiveDoc(existing.id);
+    return true;
+  }
   const lower = path.toLowerCase();
   // `.ifcgis` is legacy project-extensie — leest nog steeds via de
   // project-loader (oude opslag-bestanden blijven werken).
@@ -1240,6 +1315,10 @@ export async function openContentByFilename(
       return true;
     }
   }
+  if (looksLikeGefDissipation(content)) {
+    attachDissipationTest(parseGefDissipation(content, filename));
+    return true;
+  }
   const {cpt:platformCpt}=await import('../utils/platform');
   const values=await platformCpt.parseMany(content,filename,diagnostics);
   for(const cpt of values)loadCptSnapshot(cpt,values.length>1?`${filename} · ${cpt.id}`:filename,path);
@@ -1259,7 +1338,9 @@ export async function addBroToActiveProject(broId: string): Promise<Cpt> {
   const state = useCptStore.getState();
   const active = state.documents.find((d) => d.id === state.activeDocId);
   if (!active || active.kind !== "project") {
-    throw new Error("Geen project actief — kan BRO-sondering niet toevoegen.");
+    throw new Error(
+      i18next.t("app:store.noProjectForBro", { defaultValue: "Geen project actief — kan BRO-sondering niet toevoegen." }),
+    );
   }
   // Eén platform-call — zie utils/platform.ts (Tauri: Rust-proxy; web: direct fetch).
   const { bro } = await import("../utils/platform");
@@ -1299,7 +1380,7 @@ export async function mergeIntoNewProject(
     cpts.set(newCpt.id, newCpt);
     const meta: ProjectMeta = {
       ...DEFAULT_PROJECT_META,
-      title: `Nieuw project (${cpts.size} sonderingen)`,
+      title: i18next.t("common:newProjectWithCpts", { defaultValue: "Nieuw project ({{count}} sonderingen)", count: cpts.size }),
       date: today(),
     };
     const projectDoc: ProjectDocument = {

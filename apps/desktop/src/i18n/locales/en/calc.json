@@ -1,0 +1,158 @@
+{
+  "view": {
+    "heading": "Calculations",
+    "tabs": {
+      "label": "View",
+      "sheet": "Input + printout",
+      "modelTitle": "Hide the printout so the drawing gets the full width",
+      "model": "Input + {{visual}}",
+      "modelCpt": "Input + CPT",
+      "print": "Print preview",
+      "settings": "Settings"
+    },
+    "defaultVisual": "CPT",
+    "draft": "Beta release",
+    "input": "Input",
+    "settings": {
+      "title": "Settings · {{name}}",
+      "intro": "Parameters and default series for this calculation. Changes are recalculated immediately."
+    }
+  },
+  "empty": {
+    "title": "A new pile calculation",
+    "choose": "Choose pile bearing capacity or laterally loaded pile.",
+    "layout": "The input sits next to the worked-out printout.",
+    "new": "New calculation",
+    "noProject": "First create or open a project via File."
+  },
+  "sheet": {
+    "eyebrow": "Geotechnics / {{module}}",
+    "notice": "Indicative calculation. Check the soil parameters before using it in a design.",
+    "keyResults": "Key results",
+    "output": "Printout",
+    "governingPass": "Governing u.c. {{uc}} — OK",
+    "governingFail": "Governing u.c. {{uc}} — not OK",
+    "noDesignCheck": "No check against a design load"
+  },
+  "export": {
+    "failed": "Export failed: {{error}}",
+    "busy": "Working…",
+    "pdf": "Export PDF"
+  },
+  "print": {
+    "failed": "The report could not be generated: {{error}}",
+    "loading": "Generating report…"
+  },
+  "dialog": {
+    "title": "New calculation",
+    "name": "Name",
+    "namePlaceholder": "For example: Settlement of fill",
+    "alphaTitle": "Beta release: the calculations are still being checked; do not use without your own check",
+    "alpha": "BETA RELEASE — testers wanted",
+    "cancel": "Cancel",
+    "add": "Add"
+  },
+  "categories": {
+    "pile": "Piles",
+    "spread": "Foundations",
+    "wall": "Walls",
+    "anchor": "Anchors",
+    "report": "Reports",
+    "other": "Other"
+  },
+  "tree": {
+    "noProject": "Open a project to add calculations.",
+    "add": "+ New calculation",
+    "emptyHint": "No calculations yet. Click \"+\" to add one.",
+    "duplicate": "Duplicate",
+    "confirmDelete": "Delete \"{{name}}\"?",
+    "delete": "Delete",
+    "parts": "Parts of {{name}}",
+    "sheet": "Calculation sheet",
+    "settings": "Settings"
+  },
+  "comingSoon": {
+    "hint": "This module is still being built. Follow the roadmap on <link>GitHub</link>."
+  },
+  "ribbon": {
+    "groupCalculation": "Calculation",
+    "new": "New",
+    "newTitle": "New geotechnical calculation",
+    "groupMethod": "Method",
+    "explanation": "Explanation",
+    "contextTitle": "Geotechnical calculations",
+    "contextModules": "Settlement · Spread footing",
+    "draftCalculation": "Calculation (beta release)"
+  },
+  "modules": {
+    "pile-bearing-capacity": {
+      "name": "Pile bearing capacity",
+      "subtitle": "Pile bearing capacity — NEN 6743 / NEN 9997",
+      "norm": "Code version as set in the calculation input",
+      "tableLabel": "Bearing capacity table"
+    },
+    "laterally-loaded-pile": {
+      "name": "Laterally loaded pile",
+      "subtitle": "Soil springs, head force, head moment and N–M cross-section check",
+      "norm": "CUR166 initial subgrade reaction · Georgiadis layer correction · project spring law",
+      "visualLabel": "Pile and spring model",
+      "tableLabel": "Pile table"
+    },
+    "foundation-advice": {
+      "name": "Foundation advice",
+      "subtitle": "Report with site investigation, site plan, pile advice and appendices",
+      "visualLabel": "Site plan"
+    },
+    "driving-assessment": {
+      "name": "Driving record assessment",
+      "subtitle": "Expected blow count from the CPT, next to the counted one",
+      "norm": "Rule of thumb N = interval · D² · qc / E",
+      "visualLabel": "Blow count"
+    },
+    "sheet-pile-wall": {
+      "name": "Sheet pile wall and revetment",
+      "subtitle": "Steel sheet pile wall or bank revetment in timber, plastic or concrete: spring model, Blum as a cross-check, section and embedment checks",
+      "norm": "NEN 9997-1 · CUR 166 · NEN-EN 1993-5 · NEN-EN 1995-1-1",
+      "visualLabel": "Cross-section"
+    }
+  },
+  "corrosion": {
+    "sourceNone": "No corrosion",
+    "sourceTable": "According to NEN-EN 1993-5 table 4-1 / 4-2",
+    "sourceCustom": "Own value",
+    "environment": "Environment",
+    "table41": "Table 4-1: in soil",
+    "table42": "Table 4-2: in water",
+    "life": "Design working life",
+    "years": "years",
+    "loss": "Thickness loss",
+    "noValue": "no table value: choose an own value",
+    "verification": "Verification",
+    "verificationOk": "correct",
+    "vCase": "Case",
+    "vInput": "Input",
+    "vQuantity": "Quantity",
+    "vExpected": "Expected",
+    "vModule": "Module",
+    "vDiff": "Difference",
+    "env": {
+      "soil-undisturbed": "Undisturbed natural soil (sand, silt, clay)",
+      "soil-polluted": "Polluted natural soil and industrial sites",
+      "soil-aggressive": "Aggressive natural soil (swamp, peat)",
+      "fill-loose": "Fill, not compacted, non-aggressive",
+      "fill-compacted": "Fill, compacted, non-aggressive",
+      "fill-aggressive-loose": "Fill, not compacted, aggressive (ash, slag)",
+      "fill-aggressive-compacted": "Fill, compacted, aggressive (ash, slag)",
+      "fresh-water": "Fresh water (river, canal), zone of high attack (water line)",
+      "fresh-water-polluted": "Very polluted fresh water, zone of high attack (water line)",
+      "sea-splash": "Sea water, temperate climate, zone of high attack (low water and splash zone)",
+      "sea-immersion": "Sea water, temperate climate, permanent immersion or intertidal zone"
+    },
+    "errors": {
+      "missing": "Corrosion {{where}}: the table has no value for this choice. Enter an own thickness loss.",
+      "negative": "The thickness loss due to corrosion cannot be negative.",
+      "noThickness": "The library gives no flange and web thickness for this profile; the corrosion cannot be applied.",
+      "tooLarge": "The thickness loss ({{loss}} mm) is almost the whole plate thickness ({{t}} mm): the section can no longer be checked."
+    }
+  }
+}

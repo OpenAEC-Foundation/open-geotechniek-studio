@@ -53,12 +53,13 @@ There is no built-in updater yet: install a new version over the old one. Your p
 |---|---|
 | ![A CPT with qc, fs and Rf against depth and the indicative soil zones](docs/images/readme/hero.png) **A CPT with indicative soil zones** | ![A BRO borehole with soil layers, admixtures and humus content](docs/images/readme/borehole.png) **A BRO borehole with its soil layers** |
 | ![The PDF report with cover, coordinate table and a page per CPT](docs/images/readme/report.png) **The PDF CPT report** | ![A site plan on A3 paper with a grid of CPTs and the title block](docs/images/readme/site-plan.png) **A site plan with a CPT grid** |
+| ![A 3D soil model interpolated between seven CPTs, with an NAP scale](docs/images/readme/soil-model-3d.png) **A 3D soil model from the CPTs** | ![The 3D soil model cut open, with the CPT columns, cone resistance and bearing layer](docs/images/readme/soil-model-3d-section.png) **The 3D model cut open at the CPTs** |
 
 The screenshots show the Dutch interface.
 
 ## CPTs and boreholes
 
-- **GEF 1.x and BRO-XML.** CPT_O and CPT_O_DP, and boreholes from BHR-GT. Import messages stay with the project and can be exported as CSV or JSON.
+- **GEF 1.x and BRO-XML.** CPT_O and CPT_O_DP, and boreholes from BHR-GT. Dissipation tests (GEF-DISS) join their CPT, with the pore pressure decay and t50. Import messages stay with the project and can be exported as CSV or JSON.
 - **The CPT chart.** Cone resistance qc, sleeve friction fs, friction ratio Rf and pore pressure u2 against depth in m NAP, with indicative qc/Rf soil zones. The zones are indicative; they are not a normalised classification.
 - **Many CPTs side by side.** Scale the columns with the zoom, or fit them to the window.
 
@@ -67,6 +68,22 @@ The screenshots show the Dutch interface.
 - **Map.** PDOK background maps, aerial photos 2016–2025, BAG buildings, cadastral parcels, zoning plans, BGT and elevation, with a live measuring tool. Load the BRO CPTs and boreholes in the visible area.
 - **Site plan.** A fixed A2 or A3 sheet at a true scale, with CPT markers, a CPT grid, dimension lines, RD coordinate tags, overlays from PDF or images, snapping to buildings and parcels, and a title block.
 
+## 3D soil model
+
+- **Built from the CPTs.** Every CPT with RD coordinates becomes a column in its layer colours, with the cone resistance beside it. Between the CPTs the soil type per cell is interpolated by inverse-distance weighted voting. The model is indicative: between CPTs the layering is an assumption.
+- **Bearing layer and pile toes.** The top of the bearing layer per CPT, as an interpolated surface, and the pile toe levels from the pile calculations.
+- **Look inside.** Vertical exaggeration, opacity, a section along either axis, cutting away from the top, and soil types on and off.
+- **Views and export.** 3D, top, front and side views, and the image as PNG.
+
+## IFC5 (IFCX) export
+
+- **The whole site investigation in one open file.** The IFC tab or the 3D model exports the project as IFC5 (IFCX alpha), the JSON format of the next IFC generation, following the geotechnical examples of buildingSMART.
+- **CPTs** as `IfcBorehole` with their metadata, the full qc, fs, Rf and u2 series and the layer interpretation, each layer in its soil colour.
+- **3D ground model** as `IfcGeomodel` with one `IfcGeotechnicalStratum` per soil type, linked to the CPT layers it is based on, plus the top of the bearing layer and the piles from the pile calculations.
+- **Georeferenced** in RD (EPSG:28992), NAP (EPSG:5709) and WGS84, so an openBIM platform places it on the map.
+
+![The exported IFCX in the buildingSMART IFC5 viewer: CPTs, soil strata and model tree](docs/images/readme/ifcx-viewer.png)
+
 ## Pile calculations
 
 The calculations are **concept**: they show every step but do not replace a checked design.
@@ -74,6 +91,7 @@ The calculations are **concept**: they show every step but do not replace a chec
 - **Bearing capacity of a single pile.** Steel, concrete and timber piles, including timber with a concrete extension. The sheet shows the input and the CPT next to the worked-out output, with a print preview and PDF.
 - **Capacity table.** Rc;net;d per CPT for a range of pile sizes and toe levels. Enter the capacity you need, such as 500–1000 kN, and see per size the shortest pile that reaches it and how much the toe level varies between CPTs. The report takes a few worked examples followed by the tables.
 - **Laterally loaded pile.** A beam on linear or non-linear soil springs, with layer correction. The input is a drawing of the section with its reinforcement and levels in m NAP. The output has the diagrams of displacement, moment (on the tension side) and shear, the soil reaction per layer, the N–M interaction and a PDF report. See the [verification](apps/desktop/src/calc/modules/laterally-loaded-pile/VERIFICATIE.md).
+- **Driving record assessment.** The expected blow count per interval from the CPT, the pile size and the hammer energy (rule of thumb N = interval · D² · qc / E), next to the blows counted on site. It checks whether the driving record fits the CPT; it is not a bearing capacity calculation, and a difference of up to about 50 % is normal.
 - **Settings per calculation.** Pile factors (table or project value), standard size series, subgrade values and pu profiles per soil type.
 
 The supported pile systems and their limits are in [PAALSOORTEN.md](apps/desktop/src/calc/modules/pile-bearing-capacity/PAALSOORTEN.md) and [HISTORISCHE-NORMEN.md](apps/desktop/src/calc/modules/pile-bearing-capacity/HISTORISCHE-NORMEN.md).

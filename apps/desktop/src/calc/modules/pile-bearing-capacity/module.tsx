@@ -10,11 +10,13 @@ import type { PileInput, PileResult } from "./types";
 import { computePile } from "./compute";
 import { buildDefaultSoilLayers } from "./catalog";
 import { InputPanel } from "./ui/InputPanel";
-import { VisualPanel } from "./ui/VisualPanel";
+import { DrawingPanel } from "./ui/DrawingPanel";
 import { ResultPanel } from "./ui/ResultPanel";
 import { buildPileReport, pileReportFileName } from "./parts/build-report";
 import { SettingsPanel } from "./ui/SettingsPanel";
 import { CapacityTable } from "./ui/CapacityTable";
+import { ct } from "../../i18n";
+import { defaultStandard } from "./standards";
 
 function defaultInput(ctx: ProjectContext): PileInput {
   const cpt = ctx.activeCptId ? ctx.cpts.get(ctx.activeCptId) : null;
@@ -27,7 +29,8 @@ function defaultInput(ctx: ProjectContext): PileInput {
   const water = groundNap - 0.5;
   return {
     cptId: ctx.activeCptId,
-    standard: "nen-9997-2017",
+    // 2025 zodra de tabel voor de gangbare typen volledig is; tot dan 2017.
+    standard: defaultStandard(),
     pileTypeId: "steel-pipe-driven-closed-2017",
     diameterMm: 219,
     wallThicknessMm: 8.0,
@@ -65,17 +68,17 @@ const pileModuleTyped: CalcModule<PileInput, PileResult> = {
     return computePile(input, cpt);
   },
   InputPanel,
-  VisualPanel,
+  VisualPanel: DrawingPanel,
   ResultPanel,
   SettingsPanel,
   table: {
     label: "Draagvermogentabel",
     Panel: ({ input, ctx, onChange, onOpen, focus, onFocus }) =>
       <CapacityTable input={input} cpts={ctx.cpts} onChange={onChange} onOpen={onOpen} cptId={focus} onFocusCpt={onFocus} />,
-    items: (input, ctx) => (input.capacityTable?.cptIds ?? [...ctx.cpts.keys()]).map((id) => ({ id, label: `Sondering ${id}` })),
+    items: (input, ctx) => (input.capacityTable?.cptIds ?? [...ctx.cpts.keys()]).map((id) => ({ id, label: ct("calcPileCore", "module.cptItem", "Sondering {{id}}", { id }) })),
   },
   statusLine: (r) => ({
-    text: r.ok ? `u.c. ${r.summary.unityCheck.toFixed(2)} ${r.summary.passes ? "✓" : "✗"}` : "Niet berekend",
+    text: r.ok ? `u.c. ${r.summary.unityCheck.toFixed(2)}` : ct("calcPileCore", "module.notCalculated", "Niet berekend"),
     ok: r.ok && r.summary.passes,
     pending: !r.ok,
   }),
@@ -88,7 +91,8 @@ const pileModuleTyped: CalcModule<PileInput, PileResult> = {
       { label: "Fnk;d", value: kn(r.negKleef.fnkD) },
       { label: "Rc;net;d", value: kn(r.summary.rcNetD) },
       // Zonder ontwerpbelasting is u.c. 0 en "voldoet" niets zeggend.
-      ...(input.nEd > 0 ? [{ label: "draagvermogen", value: `NEd ${kn(input.nEd)}`, uc: r.summary.unityCheck }] : []),
+      ...(input.nEd > 0 ? [{ label: ct("calcPileCore", "module.checks.capacity", "draagvermogen"), value: `NEd ${kn(input.nEd)}`, uc: r.summary.unityCheck }] : []),
+      ...(r.strength?.governing && Number.isFinite(r.strength.governing.uc) ? [{ label: ct("calcPileCore", "module.checks.strength", "sterkte paal"), value: `NEd;max ${kn(r.strength.nEdMaxKn)}`, uc: r.strength.governing.uc }] : []),
     ];
   },
   buildReport: buildPileReport,

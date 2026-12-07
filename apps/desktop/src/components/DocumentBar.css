@@ -10,12 +10,18 @@
   gap: 1px;
   overflow-x: auto;
   overflow-y: hidden;
+  /* Geen schuifbalk: die viel over de tabbladen heen. Schuiven gaat met het muiswiel. */
+  scrollbar-width: none;
 }
+.document-bar::-webkit-scrollbar { display: none; }
 
 .document-tabs {
   display: flex;
   align-items: flex-end;
   gap: 1px;
+  /* Tabbladen krimpen eerst, zoals in een browser; pas daarna schuift de balk. */
+  flex: 1 1 auto;
+  min-width: min-content;
 }
 
 .document-tab {
@@ -35,7 +41,10 @@
   transition: background 0.1s, color 0.1s, border-color 0.1s;
   white-space: nowrap;
   position: relative;
+  flex: 0 1 auto;
+  min-width: 64px;
 }
+.document-tab-add { flex: none; min-width: 0; }
 
 .document-tab:hover {
   background: var(--theme-hover);
@@ -49,18 +58,16 @@
   background: var(--theme-accent-soft);
 }
 
+/* B2-iconen blijven grijs met een oranje accent, ook op het actieve (oranje) tabblad. */
 .document-tab-icon {
+  display: flex;
   flex-shrink: 0;
-  opacity: 0.6;
-}
-
-.document-tab.active .document-tab-icon {
-  opacity: 1;
-  stroke: var(--theme-accent);
+  color: var(--theme-text-secondary);
 }
 
 .document-tab-title {
   max-width: 160px;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -94,7 +101,7 @@
 
 .document-tab-close:hover {
   background: var(--theme-ribbon-btn-hover);
-  color: var(--theme-accent);
+  color: var(--theme-text);
 }
 
 .document-tab-add {
@@ -105,7 +112,7 @@
 }
 
 .document-tab-add:hover {
-  color: var(--theme-accent);
+  color: var(--theme-text);
 }
 
 /* Dock-back flash animation */

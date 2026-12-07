@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
-import { markProjectSaved, newProjectDocument, openPathByExtension, useCptStore } from "../store/useCptStore";
+import { markProjectSaved, newProjectDocument, openPathByExtension, addCptToActiveProject, openDocumentForPath, useCptStore } from "../store/useCptStore";
+import { readSourceFile } from "../utils/sourceEncoding";
 import { activeProjectPayload, projectNameFromFilename } from "../store/projectSerialization";
 import { useCalculationsStore } from "../calc/framework/store";
 import { CALC_REGISTRY, getCalcModule } from "../calc/framework/registry";
@@ -11,6 +12,7 @@ import type { SheetView } from '../calc/framework/store';
 import type { ProjectMeta } from "../types/cpt";
 import { computeLateral, lateralExample, type LateralInput } from '../calc/modules/laterally-loaded-pile/compute';
 import { DEFAULT_ADVICE } from '../calc/modules/foundation-advice/types';
+import { computeDriving, defaultDrivingInput, type DrivingInput } from '../calc/modules/driving-assessment/compute';
 
 type ObjectValue = Record<string, unknown>;
 function object(value: unknown, label: string): ObjectValue {
@@ -101,7 +103,7 @@ function pilePatch(input: unknown, patch: unknown): PileInput {
         return { ...layer };
       });
     } else if (key === 'capacityTable') {
-      const config=object(value,'Draagvermogentabel');keys(config,['cptIds','toeNaps','sizesMm','targetKn','examples']);
+      const config=object(value,'Draagvermogentabel');keys(config,['cptIds','toeNaps','sizesMm','targetKn','targetsKn','extraTypes','examples']);
       validateCapacityTable(config as CapacityTableConfig);
       if(config.sizesMm!==undefined)config.sizesMm=numberList(config.sizesMm,'Paalmaten').map(v=>{if(v<=0)throw new Error('Paalmaten moeten positief zijn');return v;});
       if(config.targetKn!==undefined){const t=object(config.targetKn,'Zoekband');keys(t,['minKn','maxKn']);if(!(number(t.minKn,'minKn')>=0)||!(number(t.maxKn,'maxKn')>Number(t.minKn)))throw new Error('De bovengrens moet boven de ondergrens liggen');}
@@ -197,7 +199,7 @@ function advicePatch(input:unknown,patch:unknown) {
   for(const [key,value] of Object.entries(fields)){
     if(value===null&&['floorLevelNap','groundwaterNap','cptIds','calcIds'].includes(key)){delete next[key];continue;}
     if(['designLifeYears','bearingQcMpa','bearingMinThicknessM','floorLevelNap','groundwaterNap'].includes(key))next[key]=number(value,key);
-    else if(['appendixCpts','appendixCalcs'].includes(key)){if(typeof value!=='boolean')throw new Error(`${key} moet waar of onwaar zijn`);next[key]=value;}
+    else if(['appendixCpts','appendixCalcs','soilModel3d'].includes(key)){if(typeof value!=='boolean')throw new Error(`${key} moet waar of onwaar zijn`);next[key]=value;}
     else if(key==='status'){if(!['concept','definitief'].includes(String(value)))throw new Error('Status is concept of definitief');next[key]=value;}
     else if(key==='consequenceClass'){if(!['CC1','CC2','CC3'].includes(String(value)))throw new Error('Gevolgklasse is CC1, CC2 of CC3');next[key]=value;}
     else if(key==='cptIds'||key==='calcIds'){if(!Array.isArray(value))throw new Error(`${key} moet een lijst zijn`);next[key]=value.map(v=>text(v,key));}
@@ -205,10 +207,21 @@ function advicePatch(input:unknown,patch:unknown) {
   }
   return next;
 }
+/** Beoordeling kalendering: alleen bekende velden; de sondering moet in het project zitten. */
+function drivingPatch(input: unknown, patch: unknown) {
+  const base = input as DrivingInput, p = object(patch, "Invoer");
+  keys(p, Object.keys(defaultDrivingInput(context())));
+  const next = { ...base, ...p } as DrivingInput;
+  if (!Array.isArray(next.rows)) throw new Error("rows moet een lijst zijn");
+  const result = computeDriving(next, context());
+  if (!result.ok && !result.pending) throw new Error(result.error ?? "Ongeldige invoer");
+  return next;
+}
 function calculationPatch(moduleId:string,input:unknown,patch:unknown) {
   if(moduleId==='pile-bearing-capacity')return pilePatch(input,patch);
   if(moduleId==='laterally-loaded-pile')return lateralPatch(input,patch);
   if(moduleId==='foundation-advice')return advicePatch(input,patch);
+  if(moduleId==='driving-assessment')return drivingPatch(input,patch);
   throw new Error('Rekenmodule niet beschikbaar voor Studio MCP');
 }
 
@@ -227,6 +240,12 @@ function snapshot() {
 }
 
 /** Typed operations on the actual window stores; no keyboard or pointer injection. */
+/** Weergaven die `studio_show_view` kan openen, met de bijbehorende ribbon-tab. */
+export const STUDIO_VIEW_TABS: Record<string, string> = {
+  home: "start", map: "kaart", report: "rapport", drawing: "tekening",
+  calculations: "berekeningen", model3d: "model3d", ifc: "ifc",
+};
+
 export async function executeStudioTool(tool: string, rawArgs: unknown, changeView: (view: string) => void): Promise<unknown> {
   const args = object(rawArgs, "Argumenten");
   switch (tool) {
@@ -249,10 +268,33 @@ export async function executeStudioTool(tool: string, rawArgs: unknown, changeVi
       if (!useCptStore.getState().documents.some(doc => doc.id === id)) throw new Error("Document is niet geopend");
       useCptStore.getState().setActiveDoc(id); changeView("default"); return snapshot();
     }
+    case "studio_show_view": {
+      keys(args, ["view"]);
+      const view = text(args.view, "Weergave");
+      const tab = STUDIO_VIEW_TABS[view];
+      if (!tab) throw new Error(`Onbekende weergave; kies uit ${Object.keys(STUDIO_VIEW_TABS).join(", ")}`);
+      // Via de ribbon schakelen zodat tab en hoofdweergave gelijk blijven.
+      window.dispatchEvent(new CustomEvent("ogs:ribbon-switch", { detail: { tab } }));
+      return snapshot();
+    }
     case "studio_open_file": {
+      keys(args, ["path", "reload"]);
+      const path = filePath(args.path, false);
+      const reload = args.reload === undefined ? false : args.reload === true;
+      if (args.reload !== undefined && typeof args.reload !== "boolean") throw new Error("reload moet waar of onwaar zijn");
+      // Al geopend: dat document activeren (of met reload in hetzelfde document herladen), geen tweede kopie.
+      const already = openDocumentForPath(path);
+      if (!await openPathByExtension(path, { reload })) throw new Error("Bestand kon niet worden geopend");
+      changeView("default"); return { ...snapshot(), opened: already ? (reload ? "reloaded" : "already-open") : "opened" };
+    }
+    case "studio_add_cpt": {
       keys(args, ["path"]);
-      if (!await openPathByExtension(filePath(args.path, false))) throw new Error("Bestand kon niet worden geopend");
-      changeView("default"); return snapshot();
+      const doc = project();
+      const path = filePath(args.path, false);
+      if (!/\.(gef|xml|ifcgeo)$/i.test(path)) throw new Error("Alleen GEF-, BRO-XML- of ifcgeo-sonderingen");
+      const { text, diagnostics } = await readSourceFile(path);
+      const cpt = await addCptToActiveProject(text, path.split(/[\\/]/).pop() ?? path, doc.id, diagnostics);
+      return { cptId: cpt.id, ...snapshot() };
     }
     case "studio_set_project_meta": {
       keys(args, ["patch"]); project();
@@ -298,7 +340,7 @@ export async function executeStudioTool(tool: string, rawArgs: unknown, changeVi
         choices: chooseLevels(m),
         soundings: m.cpts.map(c => ({ cptId: c.cptId, missing: c.missing, note: c.profileNote,
           rcNetD: c.cells.map(row => row.map(cell => cell.result.ok ? cell.result.summary.rcNetD : null)),
-          reasons: c.cells.map(row => row.map(cell => cell.result.ok ? null : invalidReason(cell.result.error))) })),
+          reasons: c.cells.map(row => row.map(cell => cell.result.ok ? null : invalidReason(cell.result.error, cell.result.errorCode))) })),
       };
     }
     case "studio_export_report": {
@@ -314,6 +356,23 @@ export async function executeStudioTool(tool: string, rawArgs: unknown, changeVi
     case "studio_get_calculation": {
       keys(args, ["id"]); const { instance, module } = calculation(args.id);
       return structuredClone({ instance, result: module.compute(instance.input, context()) });
+    }
+    case "studio_export_ifcx": {
+      keys(args, ["path"]);
+      const path = text(args.path, "Bestandspad");
+      if (!/^(?:[a-z]:[\\/]|\\\\|\/)/i.test(path) || path.includes("\0") || !/\.ifcx$/i.test(path)) {
+        throw new Error("Gebruik een absoluut pad naar een .ifcx-bestand");
+      }
+      const { activeIfcxSource } = await import("../ifcx/exportActive");
+      const { documentIfcx, stringifyIfcx } = await import("../ifcx/documentIfcx");
+      const source = activeIfcxSource();
+      if (!source) throw new Error("Open of maak eerst een project met sonderingen");
+      const { doc } = documentIfcx(source);
+      const bytes = new TextEncoder().encode(stringifyIfcx(doc));
+      const fs = await import("@tauri-apps/plugin-fs");
+      await fs.writeFile(path, bytes);
+      const count = (code: string) => doc.data.filter((e) => (e.attributes?.["bsi::ifc::class"] as { code?: string } | undefined)?.code === code).length;
+      return { path, bytes: bytes.length, boreholes: count("IfcBorehole"), strata: count("IfcGeotechnicalStratum"), piles: count("IfcPile") };
     }
     case "studio_save_project": {
       keys(args, ["path"]); const path = filePath(args.path, true); const doc = project();

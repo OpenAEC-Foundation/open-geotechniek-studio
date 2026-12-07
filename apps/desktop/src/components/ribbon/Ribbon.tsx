@@ -8,6 +8,7 @@ import RapportTab from "./RapportTab";
 import SonderingstekeningTab from "./SonderingstekeningTab";
 import { BerekeningenTab } from "./BerekeningenTab";
 import Model3DTab from "./Model3DTab";
+import SondeerbedrijfTab from "../../sondeerbedrijf/SondeerbedrijfTab";
 import { useExtension, useAllExtensions } from "../../hooks/useExtensions";
 import "./Ribbon.css";
 
@@ -28,13 +29,24 @@ interface RibbonProps {
 // UIT) — gebruiker zet ze aan via Instellingen → Extensies. Berekeningen
 // verschijnt zodra ÉÉN van de `calc.*` modules geactiveerd is. Rapport,
 // Home, Kaart en IFC zijn kern-tabs en blijven altijd zichtbaar.
-const ALL_TABS = ["start", "kaart", "rapport", "tekening", "berekeningen", "model3d", "ifc"] as const;
+const ALL_TABS = ["start", "kaart", "rapport", "sondeerbedrijf", "tekening", "berekeningen", "model3d", "ifc"] as const;
 type TabId = (typeof ALL_TABS)[number];
 
-export default function Ribbon({ onFileTabClick, onProjectSettingsClick, onViewChange }: RibbonProps) {
+/** Hoofdweergave per tabblad; de ene volgt altijd uit de andere. */
+const TAB_VIEWS: Record<TabId, string> = {
+  // Het tabblad Sondeerbedrijf toont het rapportvoorbeeld, net als Rapport.
+  start: "default", kaart: "map", rapport: "report", sondeerbedrijf: "report", tekening: "tekening",
+  berekeningen: "calculations", model3d: "soil3d", ifc: "ifc",
+};
+export function tabForView(view: string): TabId {
+  return (Object.keys(TAB_VIEWS) as TabId[]).find((tab) => TAB_VIEWS[tab] === view) ?? "start";
+}
+
+export default function Ribbon({ onFileTabClick, onProjectSettingsClick, activeView, onViewChange }: RibbonProps) {
   const { t, i18n } = useTranslation("ribbon");
   const [activeTab, setActiveTab] = useState<TabId>("start");
   const extTekening = useExtension("tekening");
+  const extSondeerbedrijf = useExtension("sondeerbedrijf");
   const exts = useAllExtensions();
   // Berekeningen-tab verschijnt zodra ÉÉN calc-module-extensie aan
   // staat. De ID-prefix `calc.` is conventie zodra Task 12 ze toevoegt
@@ -48,10 +60,11 @@ export default function Ribbon({ onFileTabClick, onProjectSettingsClick, onViewC
   const TABS = useMemo<readonly TabId[]>(() => {
     return ALL_TABS.filter((t) => {
       if (t === "tekening") return extTekening;
+      if (t === "sondeerbedrijf") return extSondeerbedrijf;
       if (t === "berekeningen") return anyCalcEnabled;
       return true;
     });
-  }, [extTekening, anyCalcEnabled]);
+  }, [extTekening, extSondeerbedrijf, anyCalcEnabled]);
 
   // Als de huidig actieve tab door een extension-toggle uit de
   // zichtbare lijst valt, schakel naar Start (default-tab).
@@ -118,6 +131,9 @@ export default function Ribbon({ onFileTabClick, onProjectSettingsClick, onViewC
   }, []);
 
   const switchTab = useCallback((newTab: TabId) => {
+    // Altijd de weergave van het tabblad tonen, ook als het tabblad al actief
+    // is: de weergave kan buiten het lint om gewisseld zijn.
+    onViewChange(TAB_VIEWS[newTab]);
     if (newTab === activeTab) return;
     // Gebruik ALL_TABS voor directie-bepaling: posities zijn vast,
     // ook al is de tab momenteel verborgen door een uitgeschakelde
@@ -129,16 +145,17 @@ export default function Ribbon({ onFileTabClick, onProjectSettingsClick, onViewC
     setPrevTab(activeTab);
     setActiveTab(newTab);
     setAnimating(true);
-
-    // Switch main content view based on tab.
-    if (newTab === "rapport") onViewChange("report");
-    else if (newTab === "kaart") onViewChange("map");
-    else if (newTab === "ifc") onViewChange("ifc");
-    else if (newTab === "tekening") onViewChange("tekening");
-    else if (newTab === "berekeningen") onViewChange("calculations");
-    else if (newTab === "model3d") onViewChange("soil3d");
-    else onViewChange("default");
   }, [activeTab, onViewChange]);
+
+  // De weergave is buiten het lint om gewisseld (bijvoorbeeld door een
+  // koppeling): het tabblad volgt, zodat lint en scherm bij elkaar horen.
+  useEffect(() => {
+    const tab = tabForView(activeView);
+    // Twee tabbladen kunnen dezelfde weergave tonen: alleen wisselen als het actieve tabblad er niet bij hoort.
+    if (TAB_VIEWS[activeTab] !== activeView && TABS.includes(tab)) switchTabRef.current?.(tab);
+    // Alleen reageren op een andere weergave, niet op een ander tabblad.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeView]);
 
   // Keep the ref pointing at the latest switchTab so the global event
   // listener (registered once on mount) calls the up-to-date version.
@@ -174,6 +191,7 @@ export default function Ribbon({ onFileTabClick, onProjectSettingsClick, onViewC
       case "tekening":      return <SonderingstekeningTab />;
       case "berekeningen":  return <BerekeningenTab />;
       case "model3d":       return <Model3DTab />;
+      case "sondeerbedrijf": return <SondeerbedrijfTab />;
     }
   };
 

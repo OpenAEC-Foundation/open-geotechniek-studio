@@ -26,6 +26,15 @@ it("maakt en hernoemt het echte geopende project via MCP", async () => {
   await executeStudioTool("studio_select_document", { id: original }, view);
   expect(useCptStore.getState().projectMeta.title).toBe("Kantoor");
 });
+it("opent een weergave via de ribbon en weigert onbekende weergaven", async () => {
+  const seen: string[] = [];
+  const listener = (e: Event) => seen.push((e as CustomEvent<{ tab: string }>).detail.tab);
+  window.addEventListener("ogs:ribbon-switch", listener);
+  await executeStudioTool("studio_show_view", { view: "model3d" }, view);
+  window.removeEventListener("ogs:ribbon-switch", listener);
+  expect(seen).toEqual(["model3d"]);
+  await expect(executeStudioTool("studio_show_view", { view: "onbekend" }, view)).rejects.toThrow("Onbekende weergave");
+});
 it("voegt een paalberekening toe, wijzigt invoer en selecteert het werkblad", async () => {
   newProjectDocument();
   const added = await executeStudioTool("studio_add_calculation", { name: "Paal A", input: { diameterMm: 250 } }, view) as { id: string };
@@ -156,4 +165,37 @@ it("maakt een funderingsadvies via MCP en exporteert het als PDF", async () => {
   await expect(executeStudioTool("studio_update_calculation", { id: advice.id, patch: { onbekend: 1 } }, view)).rejects.toThrow();
   const out = await executeStudioTool("studio_export_report", { id: advice.id, path: "C:/rapporten/advies.pdf" }, view) as { bytes: number };
   expect(out.bytes).toBeGreaterThan(1000);
+});
+
+it("opent een al geopend bestand niet nog een keer, maar activeert het", async () => {
+  const path = "C:/werk/3336/project.ifcx";
+  const first = await executeStudioTool("studio_open_file", { path }, view) as { opened: string };
+  expect(first.opened).toBe("opened");
+  const docId = useCptStore.getState().activeDocId;
+  newProjectDocument();
+  expect(useCptStore.getState().documents).toHaveLength(2);
+  // zelfde bestand, andere schrijfwijze van het pad
+  const again = await executeStudioTool("studio_open_file", { path: "c:\\werk\\3336\\PROJECT.ifcx" }, view) as { opened: string };
+  expect(again.opened).toBe("already-open");
+  expect(useCptStore.getState().documents).toHaveLength(2);
+  expect(useCptStore.getState().activeDocId).toBe(docId);
+});
+it("herlaadt een projectbestand op verzoek in hetzelfde document", async () => {
+  const path = "C:/werk/3336/project.ifcx";
+  await executeStudioTool("studio_open_file", { path }, view);
+  const docId = useCptStore.getState().activeDocId!;
+  useCalculationsStore.getState().addCalculation(docId, "pile-bearing-capacity", "Oud", {});
+  const reloaded = await executeStudioTool("studio_open_file", { path, reload: true }, view) as { opened: string };
+  expect(reloaded.opened).toBe("reloaded");
+  expect(useCptStore.getState().documents).toHaveLength(1);
+  expect(useCptStore.getState().activeDocId).toBe(docId);
+  expect(useCptStore.getState().projectMeta.title).toBe("Geopend project");
+  expect(useCalculationsStore.getState().getList(docId)).toEqual([]);
+  await expect(executeStudioTool("studio_open_file", { path, reload: "ja" }, view)).rejects.toThrow();
+});
+it("voegt sonderingen alleen aan een geopend project toe", async () => {
+  await expect(executeStudioTool("studio_add_cpt", { path: "C:/werk/S1.gef" }, view)).rejects.toThrow();
+  newProjectDocument();
+  await expect(executeStudioTool("studio_add_cpt", { path: "C:/werk/S1.pdf" }, view)).rejects.toThrow();
+  expect(useCptStore.getState().documents).toHaveLength(1);
 });
