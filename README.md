@@ -155,6 +155,23 @@ npm run tauri dev
 
 Requires Node.js 22, Rust stable and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your platform. `crates-warehouse` must sit next to this repository. `npm test` runs the tests; `python scripts/build_readme_images.py --check` checks the README images.
 
+For the SuperCloud workspace, `npm run build:platform` in `apps/desktop` creates
+`dist-platform/` with relative asset paths and `mcp-tools.json`. It uses the host's
+Docs ids, expected versions, read-only state, settings, language and theme. The
+assistant calls the shared Studio operations through `window.__OPDS_APP__`;
+filesystem operations and saving to Docs remain user actions. PDF/CSV/image exports
+are downloads. External BRO/PDOK map data and account/extension settings are
+unavailable in this managed bundle.
+
+After building, run `node scripts/serve-platform-test.mjs` from the repository root
+and open `http://127.0.0.1:3022`. The synthetic host runs the actual bundle in an
+opaque-origin `sandbox="allow-scripts allow-modals"` iframe with network fetches
+disabled. Its buttons verify the assistant, versioned saves, Save As, read-only
+files, host failures and late host injection (`?late=1`). No real Docs files or
+accounts are used. `node scripts/check-platform.mjs` checks the emitted bundle;
+CI runs this check on every PR. The platform bundle still needs a reviewed release
+tag and acceptance in a real SuperCloud environment before #28/#39 can close.
+
 Versions follow the OpenAEC scheme `YYYY.W.N`: year, ISO week without a leading zero, and a number within the week that starts at 0, such as `2026.45.5`. `python scripts/version.py --next` sets the next version; a tag `vYYYY.W.N` starts the signed release. See [docs/RELEASE.md](docs/RELEASE.md) for signing and candidate builds.
 
 Open Geotechniek Studio is part of the [OpenAEC Foundation](https://github.com/OpenAEC-Foundation) family of apps. CPT and borehole data come from [BRO](https://basisregistratieondergrond.nl/) and the map layers from [PDOK](https://www.pdok.nl/).

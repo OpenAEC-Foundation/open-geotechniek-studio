@@ -13,6 +13,7 @@
  * geen filter-keuze toe.
  */
 
+import { IS_PLATFORM } from "./buildMode";
 export type MimeAcceptMap = Record<string, string[]>;
 
 /** True als de moderne File System Access API (showSaveFilePicker)
@@ -45,6 +46,10 @@ export async function saveBlobAsFile(
   mimeAccept?: MimeAcceptMap,
 ): Promise<string | null> {
   const contents = (filename: string) => typeof blob === "function" ? blob(filename) : blob;
+  if (IS_PLATFORM) {
+    downloadBlobAsFile(contents(suggestedName), suggestedName);
+    return suggestedName;
+  }
   if (hasFileSystemAccess()) {
     const picker = (
       window as unknown as {

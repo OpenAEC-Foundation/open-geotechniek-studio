@@ -111,5 +111,16 @@
       "studio_export_report": "Rapport exporteren",
       "studio_export_ifcx": "IFCX exporteren"
     }
+  },
+  "docs": {
+    "nameInDocs": "Naam in Docs",
+    "noFiles": "Er staan nog geen passende bestanden in deze map in Docs.",
+    "choose": "Welk bestand openen? Typ het nummer.",
+    "unavailable": "De Docs-koppeling is nog niet beschikbaar.",
+    "readOnly": "Alleen-lezen; gebruik Opslaan als voor een kopie.",
+    "projectExtension": "Gebruik een projectnaam met .ifcgeo, .ifcgis of .ifcx.",
+    "unsupported": "Dit bestand wordt niet ondersteund.",
+    "openFailed": "Openen uit Docs mislukt: {{error}}",
+    "externalData": "BRO en PDOK zijn niet beschikbaar in de werkplek. Open bestanden uit Docs of gebruik de desktop-app voor externe kaartgegevens."
   }
 }

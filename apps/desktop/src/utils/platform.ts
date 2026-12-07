@@ -3,6 +3,7 @@ import type { Diagnostic } from "../validation/report";
 import { attachValidation, validationOf } from "../validation/report";
 import { readSourceFile } from "./sourceEncoding";
 import i18next from "i18next";
+import { IS_PLATFORM } from "./buildMode";
 /**
  * Eén centrale plek voor alle desktop-vs-web platform-checks.
  *
@@ -165,6 +166,7 @@ export const cpt = {
 // Tauri.
 
 export interface PickedFile {
+  docs?: import("./siteHost").DocsDocument;
   diagnostics?: Diagnostic[];
   name: string;
   /** Volledige inhoud als UTF-8 string. */
@@ -235,6 +237,7 @@ export const reports = {
     },
     /** Reserve the browser window while the click still grants popup permission. */
     async generateAndOpen(cpts: Cpt[], project: ProjectMeta, sections?: import('../store/reportSectionsState').ReportSections): Promise<void> {
+        if (IS_PLATFORM) { await reports.save(cpts, project, sections); return; }
         if (IS_TAURI) {
             await reports.open(await reports.preview(cpts, project, sections));
             return;
@@ -257,6 +260,10 @@ export const reports = {
         }
     },
     async open(bytes: Uint8Array): Promise<void> {
+        if (IS_PLATFORM) {
+            const { downloadPdf } = await import('./downloadPdf');
+            await downloadPdf('rapport.pdf', bytes); return;
+        }
         if (IS_TAURI)
             return invoke('open_report_pdf', { bytes: Array.from(bytes) });
         const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }));

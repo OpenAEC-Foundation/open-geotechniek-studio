@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { useCptStore } from "../store/useCptStore";
 import "./StatusBar.css";
 import { StudioMcpIndicator } from "../mcp/StudioMcpIndicator";
+import { DocsStatus } from "./DocsStatus";
+import { IS_PLATFORM } from "../utils/buildMode";
 
 /**
  * Status bar — shows hovered CPT values on the right, opened-CPT count on the left.
@@ -23,7 +25,7 @@ export default function StatusBar() {
         </div>
       </div>
 
-      <div className="status-bar-center" />
+      <div className="status-bar-center"><DocsStatus /></div>
 
       <div className="status-bar-right">
         <div className="status-hover-values">
@@ -63,7 +65,7 @@ export default function StatusBar() {
           </span>
         )}
         </div>
-        <StudioMcpIndicator />
+        {IS_PLATFORM ? <span role="status">{t("mcp.available")}</span> : <StudioMcpIndicator />}
       </div>
     </div>
   );

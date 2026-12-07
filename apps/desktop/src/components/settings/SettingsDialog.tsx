@@ -13,6 +13,7 @@ import { BrandTabContent } from "./BrandTab";
 import "../ThemedSelect.css";
 import "./SettingsDialog.css";
 import { OaIcon } from "../icons/oaIcon";
+import { IS_PLATFORM } from "../../utils/buildMode";
 
 const THEME_OPTIONS = [
   { value: "light", labelKey: "appearance.light", swatches: ["#F1EEEA", "#FFFFFF", "#D97706", "#2A2A32"] },
@@ -105,17 +106,17 @@ export default function SettingsDialog({
   };
 
   // Save — commit all draft changes
-  const handleSave = () => {
+  const handleSave = async () => {
+    try {
+    await Promise.all([setSetting("theme", draftTheme), setSetting("language", draftLang)]);
     onThemeChange(draftTheme);
     applyTheme(draftTheme);
-    setSetting("theme", draftTheme);
-
-    setSetting("language", draftLang);
     changeLanguage(draftLang);
 
     setSnapM(normalizeSnap(draftSnap));
 
     onClose();
+    } catch (error) { window.alert(tCommon("app:backstage.saveFailed", { error: String(error) })); }
   };
 
   // Reset to defaults — resets draft values (still requires Save to apply)
@@ -153,7 +154,7 @@ export default function SettingsDialog({
     <Modal open={open} onClose={handleCancel} title={t("title")} width={560} height={500} className="settings-dialog" footer={footer}>
       <div className="settings-body">
         <div className="settings-sidebar">
-          {TAB_IDS.map((id) => (
+          {TAB_IDS.filter(id => !IS_PLATFORM || !["extensions", "brand"].includes(id)).map((id) => (
             <button
               key={id}
               className={`settings-tab${activeTab === id ? " active" : ""}`}

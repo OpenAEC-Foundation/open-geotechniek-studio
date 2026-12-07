@@ -164,3 +164,22 @@ MIT. Zie [LICENSE](LICENSE).
 ## Merken
 
 Windows, macOS en andere namen van besturingssystemen en diensten zijn merken van hun eigenaren. Open Geotechniek Studio is een onafhankelijk project en is niet aan hen verbonden, door hen goedgekeurd of gesponsord.
+
+## SuperCloud-werkplek (ontwikkeling)
+
+`npm run build:platform` in `apps/desktop` maakt `dist-platform/` met relatieve
+paden en `mcp-tools.json`. Openen en opslaan gebruiken de bestands-id, versie en
+alleen-lezen status uit Docs. Instellingen, taal en thema komen van de host.
+De assistent gebruikt dezelfde Studio-bewerkingen als de desktopversie; bestanden
+openen en in Docs bewaren doet de gebruiker. PDF, CSV en afbeeldingen blijven
+downloads. Externe BRO/PDOK-kaarten en eigen account- en extensie-instellingen
+zijn in deze bundel niet beschikbaar.
+
+Start na de bouw `node scripts/serve-platform-test.mjs` vanuit de repository en
+open `http://127.0.0.1:3022`. De proef gebruikt uitsluitend synthetische bestanden
+in een iframe met `sandbox="allow-scripts allow-modals"` en uitgeschakelde fetches.
+De knoppen testen de assistent, versiegewijs opslaan, Opslaan als, alleen-lezen,
+hostfouten en een later gekoppelde host (`?late=1`).
+`node scripts/check-platform.mjs` controleert de uitgevoerde bundel; dit draait ook
+in CI. Voor het sluiten van #28/#39 zijn nog een gereviewde release-tag en
+acceptatie in de echte SuperCloud nodig.
