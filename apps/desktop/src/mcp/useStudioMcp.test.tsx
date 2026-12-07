@@ -1,3 +1,4 @@
+import "./studioTools";
 import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
@@ -25,7 +26,7 @@ it("registreert de ontvanger vóór ready en bevestigt wijzigingen in de echte d
   await act(async () => {});
   expect(callbacks.has("ogs:mcp-request")).toBe(true);
   expect(invoke).toHaveBeenCalledWith("studio_mcp_ready", { ready: true });
-  await act(async () => callbacks.get("ogs:mcp-request")!({ payload: { id: "r1", tool: "studio_new_project", arguments: { title: "MCP project" } } }));
+  await act(async () => { callbacks.get("ogs:mcp-request")!({ payload: { id: "r1", tool: "studio_new_project", arguments: { title: "MCP project" } } }); await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith("complete_studio_mcp_request", expect.objectContaining({ id: "r1" }))); });
   expect(useCptStore.getState().projectMeta.title).toBe("MCP project");
   expect(invoke).toHaveBeenCalledWith("complete_studio_mcp_request", expect.objectContaining({ id: "r1", error: null, result: expect.objectContaining({ projectMeta: expect.objectContaining({ title: "MCP project" }) }) }));
   await act(async () => unmount());
@@ -34,7 +35,7 @@ it("registreert de ontvanger vóór ready en bevestigt wijzigingen in de echte d
 });
 it("beantwoordt een ongeldige opdracht met een fout zonder een document aan te maken", async () => {
   renderHook(() => useStudioMcp(changeView)); await act(async () => {});
-  await act(async () => callbacks.get("ogs:mcp-request")!({ payload: { id: "r2", tool: "run_script", arguments: {} } }));
+  await act(async () => { callbacks.get("ogs:mcp-request")!({ payload: { id: "r2", tool: "run_script", arguments: {} } }); await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith("complete_studio_mcp_request", expect.objectContaining({ id: "r2" }))); });
   expect(useCptStore.getState().documents).toHaveLength(0);
   expect(invoke).toHaveBeenCalledWith("complete_studio_mcp_request", { id: "r2", result: null, error: expect.stringContaining("Onbekende") });
 });

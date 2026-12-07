@@ -111,5 +111,16 @@
       "studio_export_report": "Exporterar rapport",
       "studio_export_ifcx": "Exporterar IFCX"
     }
+  },
+  "docs": {
+    "nameInDocs": "Name in Docs",
+    "noFiles": "There are no matching files in this Docs folder yet.",
+    "choose": "Which file do you want to open? Type its number.",
+    "unavailable": "Anslutningen till Docs är ännu inte tillgänglig.",
+    "readOnly": "Skrivskyddad; använd Spara som för att skapa en kopia.",
+    "projectExtension": "Använd ett projektnamn som slutar med .ifcgeo, .ifcgis eller .ifcx.",
+    "unsupported": "Den här filen stöds inte.",
+    "openFailed": "Det gick inte att öppna från Docs: {{error}}",
+    "externalData": "BRO och PDOK är inte tillgängliga i arbetsytan. Öppna filer från Docs eller använd skrivbordsappen för externa kartor."
   }
 }

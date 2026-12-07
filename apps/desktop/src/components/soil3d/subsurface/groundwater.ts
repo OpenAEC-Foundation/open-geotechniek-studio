@@ -1,3 +1,4 @@
+import { publicDataFetch as fetch } from "../../../utils/publicDataFetch";
 // Grondwater uit de BRO: peilbuizen (GMW) met filterdiepte via de PDOK OGC API, meetreeksen (GLD) als CSV.
 // Per filter: gemiddelde, uitersten, laatste meting en een benadering van GHG en GLG (gemiddelde van de drie hoogste
 // en laagste standen per volledig gemeten hydrologisch jaar, april tot en met maart). In welk pakket een filter staat, volgt uit de
