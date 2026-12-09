@@ -125,7 +125,13 @@
     "platformClose": "Zamknij",
     "platformBusy": "Trwa...",
     "platformDone": "Zapisano {{cpts}} sondowań i {{reports}} raportów w {{folder}}.",
-    "platformFailed": "Eksport nie powiódł się: {{error}}"
+    "platformFailed": "Eksport nie powiódł się: {{error}}",
+    "platformPush": "Wyślij na platformę",
+    "platformPushed": "Wysłano {{cpts}} sondowań i {{files}} plików do {{project}}.",
+    "platformAddress": "Adres platformy BIM",
+    "platformProject": "Projekt na platformie",
+    "platformChoose": "Wybierz projekt",
+    "platformNone": "Platforma nie odpowiada pod tym adresem"
   },
   "report": {
     "sections": "Sekcje",

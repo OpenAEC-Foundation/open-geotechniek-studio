@@ -125,7 +125,13 @@
     "platformClose": "Luk",
     "platformBusy": "Arbejder...",
     "platformDone": "{{cpts}} sonderinger og {{reports}} rapporter skrevet til {{folder}}.",
-    "platformFailed": "Eksporten mislykkedes: {{error}}"
+    "platformFailed": "Eksporten mislykkedes: {{error}}",
+    "platformPush": "Send til platformen",
+    "platformPushed": "{{cpts}} sonderinger og {{files}} filer sendt til {{project}}.",
+    "platformAddress": "BIM-platformens adresse",
+    "platformProject": "Projekt på platformen",
+    "platformChoose": "Vælg et projekt",
+    "platformNone": "Platformen svarer ikke på denne adresse"
   },
   "report": {
     "sections": "Afsnit",

@@ -145,6 +145,82 @@ export async function cptReport(source: IfcxSource, cpt: Cpt): Promise<Uint8Arra
   return reports.preview([cpt], source.meta, { cover: false, coordTable: false, map: false, perCpt: true, sbtLegend: true, metadata: false });
 }
 
+// ─── Rechtstreeks naar een project van het BIM-platform ──────────
+
+export interface PlatformProject {
+  /** Bestandsnaam van het projectbestand op het platform (`<id>.project.ifcx`). */
+  file: string;
+  /** Map van het project: de bestandsnaam zonder `.project.ifcx`. */
+  id: string;
+  label: string;
+}
+
+const PROJECT = "openaec::project";
+const PLATFORM = "openaec::platform";
+type ProjectNode = { path: string; attributes?: Record<string, unknown> };
+type ProjectFile = { data: ProjectNode[] };
+type LinkedModel = { path: string; visible?: boolean; discipline?: string; party?: string };
+type DescribedModel = { path: string; name?: string; versions?: { version: string; date: string; status: string; path: string; note: string }[] };
+
+const platformBase = (address: string) => address.trim().replace(/\/+$/, "");
+
+/** De projecten van een BIM-platform, uit zijn lijst van projectbestanden. */
+export async function listPlatformProjects(address: string): Promise<PlatformProject[]> {
+  const base = platformBase(address);
+  const index = (await (await fetch(`${base}/projects/index.json`)).json()) as { projects?: string[] };
+  const list: PlatformProject[] = [];
+  for (const file of index.projects ?? []) {
+    const id = file.replace(/\.project\.ifcx$/, "");
+    let label = id;
+    try {
+      const project = (await (await fetch(`${base}/projects/${encodeURIComponent(file)}`)).json()) as ProjectFile;
+      const platform = project.data.find((n) => n.attributes?.[PROJECT])?.attributes?.[PLATFORM] as { number?: string; name?: string } | undefined;
+      label = [platform?.number, platform?.name].filter(Boolean).join(" · ") || id;
+    } catch { /* de naam van het bestand volstaat */ }
+    list.push({ file, id, label });
+  }
+  return list;
+}
+
+/** Het projectbestand met het ondergrondmodel als gekoppeld model (één keer; opnieuw sturen ververst de datum). */
+export function withSubsurfaceModel(project: ProjectFile, path: string, name: string, megabytes: number, today: string): ProjectFile {
+  const data = project.data.map((node) => {
+    const linked = node.attributes?.[PROJECT] as { models?: LinkedModel[] } | undefined;
+    if (!linked) return node;
+    const platform = (node.attributes?.[PLATFORM] ?? {}) as { models?: DescribedModel[] };
+    const discipline = `IFCX · ${megabytes.toFixed(1).replace(".", ",")} MB`;
+    const models = [...(linked.models ?? []).filter((m) => m.path !== path), { path, visible: true, discipline, party: "Geotechnical engineer" }];
+    const described = [
+      ...(platform.models ?? (linked.models ?? []).map((m) => ({ path: m.path }))).filter((m) => m.path !== path),
+      { path, name, versions: [{ version: "A", date: today, status: "Draft", path, note: "Open Geotechniek Studio" }] },
+    ];
+    return { ...node, attributes: { ...node.attributes, [PROJECT]: { ...linked, models }, [PLATFORM]: { ...platform, models: described } } };
+  });
+  return { ...project, data };
+}
+
+/**
+ * Stuurt de export naar een project van het BIM-platform: de bestanden in de
+ * map van het project en het ondergrondmodel als gekoppeld model in het
+ * projectbestand. Geeft het aantal gestuurde bestanden terug.
+ */
+export async function pushPlatformExport(result: PlatformExport, address: string, project: PlatformProject, today = new Date().toISOString().slice(0, 10)): Promise<number> {
+  const base = platformBase(address);
+  const put = async (url: string, body: BodyInit, type: string) => {
+    const answer = await fetch(url, { method: "PUT", headers: { "Content-Type": type }, body });
+    if (!answer.ok) throw new Error(`${answer.status} ${await answer.text().catch(() => "")}`.trim());
+  };
+  for (const file of result.files) {
+    await put(`${base}/projects/${project.id}/${encodeURIComponent(file.name)}`, blobOf(file), file.text !== undefined ? "application/json" : "application/pdf");
+  }
+  const projectUrl = `${base}/projects/${encodeURIComponent(project.file)}`;
+  const current = (await (await fetch(projectUrl, { cache: "no-store" })).json()) as ProjectFile;
+  const model = result.files[0];
+  const next = withSubsurfaceModel(current, `${project.id}/${model.name}`, model.name.replace(/\.ifcx$/, ""), (model.text?.length ?? 0) / 1e6, today);
+  await put(projectUrl, JSON.stringify(next, null, 2), "application/json");
+  return result.files.length;
+}
+
 interface DirectoryHandle {
   name: string;
   getFileHandle(name: string, options: { create: boolean }): Promise<{ createWritable(): Promise<{ write(data: Blob): Promise<void>; close(): Promise<void> }> }>;

@@ -125,7 +125,13 @@
     "platformClose": "Schließen",
     "platformBusy": "Läuft...",
     "platformDone": "{{cpts}} Sondierungen und {{reports}} Berichte nach {{folder}} geschrieben.",
-    "platformFailed": "Der Export ist fehlgeschlagen: {{error}}"
+    "platformFailed": "Der Export ist fehlgeschlagen: {{error}}",
+    "platformPush": "An die Plattform senden",
+    "platformPushed": "{{cpts}} Sondierungen und {{files}} Dateien an {{project}} gesendet.",
+    "platformAddress": "Adresse der BIM-Plattform",
+    "platformProject": "Projekt auf der Plattform",
+    "platformChoose": "Projekt wählen",
+    "platformNone": "Die Plattform antwortet unter dieser Adresse nicht"
   },
   "report": {
     "sections": "Abschnitte",

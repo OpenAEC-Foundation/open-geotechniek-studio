@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Modal from "../Modal";
 import { activeIfcxSource } from "../../ifcx/exportActive";
-import { buildPlatformExport, cptReport, savePlatformExport, type PlatformPlacement } from "../../ifcx/platformExport";
+import { buildPlatformExport, cptReport, listPlatformProjects, pushPlatformExport, savePlatformExport, type PlatformPlacement, type PlatformProject } from "../../ifcx/platformExport";
 
 interface Props {
   open: boolean;
@@ -16,9 +16,12 @@ interface Stored {
   rotationDeg: string;
   levelNap: string;
   reports: boolean;
+  /** Adres van het BIM-platform en het project waar de ondergrond heen gaat. */
+  address: string;
+  project: string;
 }
 
-const EMPTY: Stored = { placed: false, originX: "", originY: "", rotationDeg: "0", levelNap: "0", reports: true };
+const EMPTY: Stored = { placed: false, originX: "", originY: "", rotationDeg: "0", levelNap: "0", reports: true, address: "http://localhost:5180", project: "" };
 const keyOf = (project: string) => `ogs.platformExport.${project}`;
 const number = (text: string) => Number(text.replace(",", "."));
 
@@ -54,6 +57,31 @@ export default function PlatformExportDialog({ open, onClose }: Props) {
   }, [open, project]);
 
   const set = (change: Partial<Stored>) => setForm((f) => ({ ...f, ...change }));
+  // de projecten van het platform op het opgegeven adres; leeg als het niet antwoordt
+  const [projects, setProjects] = useState<PlatformProject[]>([]);
+  useEffect(() => {
+    if (!open) return;
+    let current = true;
+    listPlatformProjects(form.address).then((list) => current && setProjects(list)).catch(() => current && setProjects([]));
+    return () => { current = false; };
+  }, [open, form.address]);
+  const target = projects.find((p) => p.file === form.project) ?? null;
+
+  async function push() {
+    if (!source || !target) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      window.localStorage.setItem(keyOf(project), JSON.stringify(form));
+      const result = await buildPlatformExport(source, { placement, report: form.reports ? (cpt) => cptReport(source, cpt) : undefined });
+      const sent = await pushPlatformExport(result, form.address, target);
+      setMessage({ text: t("ifc.platformPushed", "{{cpts}} sonderingen en {{files}} bestanden gestuurd naar {{project}}.", { cpts: result.cpts, files: sent, project: target.label }), error: false });
+    } catch (e) {
+      setMessage({ text: t("ifc.platformFailed", "De export is mislukt: {{error}}", { error: e instanceof Error ? e.message : String(e) }), error: true });
+    } finally {
+      setBusy(false);
+    }
+  }
   const placement = form.placed ? placementOf(form) : null;
   const ready = Boolean(source) && (!form.placed || placement !== null) && !busy;
 
@@ -90,8 +118,11 @@ export default function PlatformExportDialog({ open, onClose }: Props) {
       footer={
         <>
           <button type="button" onClick={onClose}>{t("ifc.platformClose", "Sluiten")}</button>
-          <button type="button" className="primary" disabled={!ready} onClick={() => void run()}>
-            {busy ? t("ifc.platformBusy", "Bezig...") : t("ifc.platformSave", "Map kiezen en exporteren")}
+          <button type="button" disabled={!ready} onClick={() => void run()}>
+            {t("ifc.platformSave", "Map kiezen en exporteren")}
+          </button>
+          <button type="button" className="primary" disabled={!ready || !target} onClick={() => void push()}>
+            {busy ? t("ifc.platformBusy", "Bezig...") : t("ifc.platformPush", "Naar het platform sturen")}
           </button>
         </>
       }
@@ -113,6 +144,19 @@ export default function PlatformExportDialog({ open, onClose }: Props) {
         {field(t("ifc.platformOriginY", "RD-y van de oorsprong van het gebouwmodel"), "originY", "m")}
         {field(t("ifc.platformRotation", "Draaiing van de x-as t.o.v. oost, tegen de klok in"), "rotationDeg", "°")}
         {field(t("ifc.platformLevel", "NAP-hoogte van het nulpeil van het gebouwmodel"), "levelNap", "m")}
+        <label style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", alignItems: "center", gap: 8 }}>
+          <span>{t("ifc.platformAddress", "Adres van het BIM-platform")}</span>
+          <input type="text" value={form.address} onChange={(e) => set({ address: e.target.value })} />
+        </label>
+        <label style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", alignItems: "center", gap: 8 }}>
+          <span>{t("ifc.platformProject", "Project op het platform")}</span>
+          <select value={form.project} onChange={(e) => set({ project: e.target.value })}>
+            <option value="">{projects.length ? t("ifc.platformChoose", "Kies een project") : t("ifc.platformNone", "Het platform antwoordt niet op dit adres")}</option>
+            {projects.map((p) => (
+              <option key={p.file} value={p.file}>{p.label}</option>
+            ))}
+          </select>
+        </label>
         {message && <p style={{ margin: 0 }} className={message.error ? "ribbon-info-error" : undefined}>{message.text}</p>}
       </div>
     </Modal>

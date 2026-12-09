@@ -125,7 +125,13 @@
     "platformClose": "Stäng",
     "platformBusy": "Arbetar...",
     "platformDone": "{{cpts}} sonderingar och {{reports}} rapporter skrivna till {{folder}}.",
-    "platformFailed": "Exporten misslyckades: {{error}}"
+    "platformFailed": "Exporten misslyckades: {{error}}",
+    "platformPush": "Skicka till plattformen",
+    "platformPushed": "{{cpts}} sonderingar och {{files}} filer skickade till {{project}}.",
+    "platformAddress": "BIM-plattformens adress",
+    "platformProject": "Projekt på plattformen",
+    "platformChoose": "Välj ett projekt",
+    "platformNone": "Plattformen svarar inte på den här adressen"
   },
   "report": {
     "sections": "Avsnitt",

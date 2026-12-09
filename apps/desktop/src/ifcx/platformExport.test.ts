@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Cpt, ProjectMeta } from "../types/cpt";
-import { buildPlatformExport, DOCUMENT_ATTRIBUTE, PLACEMENT_ATTRIBUTE, placementTransform, platformBaseName } from "./platformExport";
+import { buildPlatformExport, DOCUMENT_ATTRIBUTE, PLACEMENT_ATTRIBUTE, placementTransform, platformBaseName, withSubsurfaceModel } from "./platformExport";
 
 function cpt(id: string, x: number, y: number, ground: number): Cpt {
   const points = [];
@@ -75,6 +75,29 @@ describe("export naar het BIM-platform", () => {
     expect(doc.data.some((e) => classOf(e) === "IfcGeotechnicalStratum")).toBe(true);
     const site = doc.data.find((e) => classOf(e) === "IfcSite")!;
     expect(site.attributes!["usd::xformop"]).toBeUndefined();
+  });
+
+  it("koppelt het ondergrondmodel één keer aan het project van het platform", () => {
+    const project = {
+      data: [{
+        path: "p",
+        attributes: {
+          "openaec::project": { version: 1, models: [{ path: "x/gebouw.ifc", visible: true }] },
+          "openaec::platform": { number: "2321", models: [{ path: "x/gebouw.ifc", name: "Gebouw" }] },
+        },
+      }],
+    };
+    const once = withSubsurfaceModel(project, "x/ondergrond.ifcx", "Ondergrond", 4.01, "2026-12-09");
+    const twice = withSubsurfaceModel(once, "x/ondergrond.ifcx", "Ondergrond", 4.2, "2026-12-10");
+    const linked = twice.data[0].attributes!["openaec::project"] as { models: { path: string; discipline?: string }[] };
+    const described = twice.data[0].attributes!["openaec::platform"] as { number: string; models: { path: string; versions?: { date: string }[] }[] };
+    expect(linked.models.map((m) => m.path)).toEqual(["x/gebouw.ifc", "x/ondergrond.ifcx"]);
+    expect(linked.models[1].discipline).toBe("IFCX · 4,2 MB");
+    expect(described.models.map((m) => m.path)).toEqual(["x/gebouw.ifc", "x/ondergrond.ifcx"]);
+    expect(described.models[1].versions![0].date).toBe("2026-12-10");
+    expect(described.number).toBe("2321");
+    // het oorspronkelijke bestand blijft zoals het was
+    expect((project.data[0].attributes["openaec::project"].models as unknown[]).length).toBe(1);
   });
 
   it("zet het terrein met een plaatsing onder het gebouwmodel", async () => {

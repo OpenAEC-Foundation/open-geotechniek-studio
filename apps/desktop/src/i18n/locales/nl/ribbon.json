@@ -125,7 +125,13 @@
     "platformClose": "Sluiten",
     "platformBusy": "Bezig...",
     "platformDone": "{{cpts}} sonderingen en {{reports}} rapporten geschreven naar {{folder}}.",
-    "platformFailed": "De export is mislukt: {{error}}"
+    "platformFailed": "De export is mislukt: {{error}}",
+    "platformPush": "Naar het platform sturen",
+    "platformPushed": "{{cpts}} sonderingen en {{files}} bestanden gestuurd naar {{project}}.",
+    "platformAddress": "Adres van het BIM-platform",
+    "platformProject": "Project op het platform",
+    "platformChoose": "Kies een project",
+    "platformNone": "Het platform antwoordt niet op dit adres"
   },
   "report": {
     "sections": "Secties",
