@@ -110,7 +110,22 @@
     "exportNothing": "Open eerst een project of sondering met RD-coördinaten.",
     "subsurfaceGroup": "Ondergrond",
     "subsurfaceExport": "Ondergrondmodel (IFCX)",
-    "subsurfaceHint": "IfcGeomodel met strata, sonderingen als IfcBorehole en peilbuizen als IfcSensor (IFC 4.3-klassen, IFCX)"
+    "subsurfaceHint": "IfcGeomodel met strata, sonderingen als IfcBorehole en peilbuizen als IfcSensor (IFC 4.3-klassen, IFCX)",
+    "platformExport": "Naar\nBIM-platform",
+    "platformHint": "Schrijf de ondergrond als IFCX met per sondering een sondeerrapport, om onder het gebouwmodel in het BIM-platform te leggen",
+    "platformTitle": "Exporteren naar BIM-platform",
+    "platformIntro": "Schrijft het grondmodel en de sonderingen als één IFCX-bestand, met per sondering een sondeerrapport (PDF) ernaast. Het BIM-platform toont de ondergrond in 3D en opent het rapport van de sondering waarop geklikt wordt.",
+    "platformReports": "Sondeerrapport per sondering meenemen",
+    "platformPlaced": "Onder een gebouwmodel leggen (assenstelsel van dat model)",
+    "platformOriginX": "RD-x van de oorsprong van het gebouwmodel",
+    "platformOriginY": "RD-y van de oorsprong van het gebouwmodel",
+    "platformRotation": "Draaiing van de x-as t.o.v. oost, tegen de klok in",
+    "platformLevel": "NAP-hoogte van het nulpeil van het gebouwmodel",
+    "platformSave": "Map kiezen en exporteren",
+    "platformClose": "Sluiten",
+    "platformBusy": "Bezig...",
+    "platformDone": "{{cpts}} sonderingen en {{reports}} rapporten geschreven naar {{folder}}.",
+    "platformFailed": "De export is mislukt: {{error}}"
   },
   "report": {
     "sections": "Secties",

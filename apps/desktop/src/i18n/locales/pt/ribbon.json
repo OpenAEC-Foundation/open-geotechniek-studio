@@ -110,7 +110,22 @@
     "exportNothing": "Abra primeiro um projeto ou ensaio CPT com coordenadas RD.",
     "subsurfaceGroup": "Subsolo",
     "subsurfaceExport": "Modelo do subsolo (IFCX)",
-    "subsurfaceHint": "IfcGeomodel com estratos, CPT como IfcBorehole e piezómetros como IfcSensor (classes IFC 4.3, IFCX)"
+    "subsurfaceHint": "IfcGeomodel com estratos, CPT como IfcBorehole e piezómetros como IfcSensor (classes IFC 4.3, IFCX)",
+    "platformExport": "Para a\nplataforma BIM",
+    "platformHint": "Escreve o subsolo como IFCX com um relatório por sondagem, para colocar sob o modelo do edifício na plataforma BIM",
+    "platformTitle": "Exportar para a plataforma BIM",
+    "platformIntro": "Escreve o modelo do terreno e as sondagens num único ficheiro IFCX, com um relatório (PDF) por sondagem ao lado. A plataforma BIM mostra o subsolo em 3D e abre o relatório da sondagem em que se clica.",
+    "platformReports": "Incluir um relatório por sondagem",
+    "platformPlaced": "Colocar sob um modelo de edifício (eixos desse modelo)",
+    "platformOriginX": "RD x da origem do modelo do edifício",
+    "platformOriginY": "RD y da origem do modelo do edifício",
+    "platformRotation": "Rotação do eixo x em relação a leste, no sentido anti-horário",
+    "platformLevel": "Altura NAP do nível zero do modelo do edifício",
+    "platformSave": "Escolher pasta e exportar",
+    "platformClose": "Fechar",
+    "platformBusy": "A processar...",
+    "platformDone": "{{cpts}} sondagens e {{reports}} relatórios escritos em {{folder}}.",
+    "platformFailed": "A exportação falhou: {{error}}"
   },
   "report": {
     "sections": "Secções",

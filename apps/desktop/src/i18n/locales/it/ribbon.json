@@ -110,7 +110,22 @@
     "exportNothing": "Apri prima un progetto o una prova CPT con coordinate RD.",
     "subsurfaceGroup": "Sottosuolo",
     "subsurfaceExport": "Modello del sottosuolo (IFCX)",
-    "subsurfaceHint": "IfcGeomodel con strati, CPT come IfcBorehole e piezometri come IfcSensor (classi IFC 4.3, IFCX)"
+    "subsurfaceHint": "IfcGeomodel con strati, CPT come IfcBorehole e piezometri come IfcSensor (classi IFC 4.3, IFCX)",
+    "platformExport": "Alla\npiattaforma BIM",
+    "platformHint": "Scrive il sottosuolo come IFCX con un rapporto per ogni prova, da porre sotto il modello dell'edificio nella piattaforma BIM",
+    "platformTitle": "Esporta nella piattaforma BIM",
+    "platformIntro": "Scrive il modello del terreno e le prove in un unico file IFCX, con accanto un rapporto (PDF) per ogni prova. La piattaforma BIM mostra il sottosuolo in 3D e apre il rapporto della prova su cui si fa clic.",
+    "platformReports": "Includi un rapporto per ogni prova",
+    "platformPlaced": "Porre sotto un modello di edificio (assi di quel modello)",
+    "platformOriginX": "RD x dell'origine del modello dell'edificio",
+    "platformOriginY": "RD y dell'origine del modello dell'edificio",
+    "platformRotation": "Rotazione dell'asse x rispetto a est, in senso antiorario",
+    "platformLevel": "Quota NAP del livello zero del modello dell'edificio",
+    "platformSave": "Scegli cartella ed esporta",
+    "platformClose": "Chiudi",
+    "platformBusy": "In corso...",
+    "platformDone": "{{cpts}} prove e {{reports}} rapporti scritti in {{folder}}.",
+    "platformFailed": "Esportazione non riuscita: {{error}}"
   },
   "report": {
     "sections": "Sezioni",
