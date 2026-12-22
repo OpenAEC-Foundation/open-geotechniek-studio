@@ -12,6 +12,7 @@ import type { SheetView } from '../calc/framework/store';
 import type { ProjectMeta } from "../types/cpt";
 import { computeLateral, lateralExample, type LateralInput } from '../calc/modules/laterally-loaded-pile/compute';
 import { DEFAULT_ADVICE } from '../calc/modules/foundation-advice/types';
+import { foundationAdvice } from '../calc/modules/foundation-advice/pile-options';
 import { computeDriving, defaultDrivingInput, type DrivingInput } from '../calc/modules/driving-assessment/compute';
 
 type ObjectValue = Record<string, unknown>;
@@ -342,6 +343,10 @@ export async function executeStudioTool(tool: string, rawArgs: unknown, changeVi
           rcNetD: c.cells.map(row => row.map(cell => cell.result.ok ? cell.result.summary.rcNetD : null)),
           reasons: c.cells.map(row => row.map(cell => cell.result.ok ? null : invalidReason(cell.result.error, cell.result.errorCode))) })),
       };
+    }
+    case "studio_get_foundation_advice": {
+      keys(args, ["id"]); const { doc, instance } = calculation(args.id);
+      return foundationAdvice(instance, useCalculationsStore.getState().getList(doc.id), useCptStore.getState().cpts);
     }
     case "studio_export_report": {
       keys(args, ["id", "path"]); const { instance, module } = calculation(args.id);

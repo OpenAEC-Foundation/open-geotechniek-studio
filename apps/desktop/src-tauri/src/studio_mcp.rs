@@ -48,6 +48,7 @@ fn allowed_tool(tool: &str) -> bool {
             | "studio_show_view"
             | "studio_export_ifcx"
             | "studio_get_capacity_table"
+            | "studio_get_foundation_advice"
             | "studio_export_report"
     )
 }
@@ -620,6 +621,12 @@ fn tool_definitions() -> Value {
             vec!["id"],
         ),
         (
+            "studio_get_foundation_advice",
+            "Read the pile options of a foundation advice (or of one bearing capacity calculation): per pile type, size and toe level the lowest Rc;net;d over all its soundings, with the pile length",
+            json!({"id":{"type":"string"}}),
+            vec!["id"],
+        ),
+        (
             "studio_export_report",
             "Write the PDF report of a calculation to an absolute .pdf path",
             json!({"id":{"type":"string"},"path":{"type":"string"}}),
@@ -1108,8 +1115,8 @@ mod transport_tests {
             assert!(proxy.request(&json!({"jsonrpc":"2.0","method":"tools/call","params":{"name":"studio_new_project"}})).await.is_none());
             let response = proxy.request(&json!({"jsonrpc":"2.0","id":7,"method":"tools/list"})).await.unwrap();
             let tools = response["result"]["tools"].as_array().unwrap();
-            assert_eq!(tools.len(), 16);
-            for name in ["studio_get_capacity_table", "studio_export_report", "studio_show_view", "studio_export_ifcx", "studio_add_cpt"] {
+            assert_eq!(tools.len(), 17);
+            for name in ["studio_get_capacity_table", "studio_get_foundation_advice", "studio_export_report", "studio_show_view", "studio_export_ifcx", "studio_add_cpt"] {
                 assert!(tools.iter().any(|tool| tool["name"] == name), "{name} ontbreekt in de toolcatalogus");
             }
             assert!(tools.iter().all(|tool| tool["name"].as_str().unwrap().starts_with("studio_")));
