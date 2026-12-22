@@ -19,9 +19,9 @@ async function buildUserAgent(appVer: string): Promise<string> {
     const osType = os.type() || "Unknown";
     const osVer = os.version() || "";
     const arch = os.arch() || "";
-    return `OpenTemplate/${appVer || "0.0.0"} (${osType} ${osVer}; ${arch})`.replace(/\s+/g, " ").trim();
+    return `OpenGeotechniekStudio/${appVer || "0.0.0"} (${osType} ${osVer}; ${arch})`.replace(/\s+/g, " ").trim();
   } catch {
-    return `OpenTemplate/${appVer || "0.0.0"}`;
+    return `OpenGeotechniekStudio/${appVer || "0.0.0"}`;
   }
 }
 
@@ -41,7 +41,7 @@ const MAX_IMAGES = 3;
 const MAX_TOTAL_SIZE = 1024 * 1024; // 1MB
 
 const FEEDBACK_API_URL = "https://open-feedback-studio.pages.dev/api/feedback";
-const APP_ID = "open-template";
+const APP_ID = "open-geotechniek-studio";
 
 interface FeedbackDialogProps {
   open: boolean;
