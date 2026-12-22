@@ -300,7 +300,8 @@ export function buildProjectIfcx(input: ProjectIfcxInput): IfcxDocument {
 
   // ─── Grondonderzoek: één IfcBorehole per sondering ─────────────
   const columnById = new Map<string, Column>((model?.columns ?? []).map((c) => [c.id, c]));
-  const radius = Math.max(0.25, (model?.span ?? 40) / 160);
+  // wide enough to be found and picked in the ground of a site: at least 0.9 m
+  const radius = Math.max(0.9, (model?.span ?? 40) / 100);
   const observationsByZone = new Map<number, string[]>();
   const usedNames = new Set<string>();
   const uniqueName = (base: string) => {
