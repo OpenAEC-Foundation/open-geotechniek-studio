@@ -41,6 +41,9 @@ export const IFC_SCHEMAS: IfcxSchemas = {
   "points::array": { value: obj({ positions: arr(arr(real)) }) },
 };
 
+/** Attribuut op de knoop van het project met het hele project. */
+export const PROJECT_FILE = "openaec::geotechniek::projectFile";
+
 /** Eigen begrippen van Open Geotechniek Studio. */
 export const OWN_SCHEMAS: IfcxSchemas = {
   "openaec::geotechniek::cpt": {
@@ -63,6 +66,8 @@ export const OWN_SCHEMAS: IfcxSchemas = {
     value: obj({ cpt: ref, pileType: text, diameterMm: real, headLevel: length, tipLevel: length, netDesignResistanceKn: opt(real) }),
   },
   "openaec::geotechniek::project": { value: obj({ location: opt(text), date: opt(text) }) },
+  // Het hele project in een projectbestand (.ifcgis, .ifcgeo); geschreven door cpt-core.
+  [PROJECT_FILE]: { value: obj({ format: text, program: text, savedAt: text, content: S("Object") }) },
   "openaec::geotechniek::soilLayer": {
     value: obj({ cpt: ref, zone: int, soil: text, method: opt(text), topLevel: length, bottomLevel: length }),
   },

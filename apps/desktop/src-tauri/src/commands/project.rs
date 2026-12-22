@@ -53,16 +53,21 @@ pub fn save_project_ifcgis_core(
     };
     let text = ifcgis::save(info, cpts).map_err(|e| e.to_string())?;
     let mut value:serde_json::Value=serde_json::from_str(&text).map_err(|e|e.to_string())?;
-    value["header"]["metadata"]["openGeoStudio"]["cpts"]=serde_json::json!(crate::commands::cpt::list_snapshots_core(state));
+    stored_project(&mut value)?["cpts"]=serde_json::json!(crate::commands::cpt::list_snapshots_core(state));
     let text=serde_json::to_string_pretty(&value).map_err(|e|e.to_string())?;
     std::fs::write(PathBuf::from(path), text).map_err(|e| e.to_string())
+}
+
+/// The complete project inside a freshly written IFCX document.
+fn stored_project(value:&mut serde_json::Value)->Result<&mut serde_json::Value,String>{
+    ifcgis::embedded_project_mut(value).ok_or_else(||"IFCX without project data".into())
 }
 
 pub fn open_project_ifcgis_core(path: &str, state: &AppState) -> Result<ProjectOpenResult, String> {
     let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
     let file = ifcgis::load(&text).map_err(|e| e.to_string())?;
     let raw:serde_json::Value=serde_json::from_str(&text).map_err(|e|e.to_string())?;
-    let payload=raw.pointer("/header/metadata/openGeoStudio").cloned().unwrap_or(raw);
+    let payload=ifcgis::embedded_project(&raw).cloned().unwrap_or(raw);
 
     let mut cpts_map = state.cpts.lock().unwrap();
     for cpt in &file.cpts {
@@ -91,12 +96,12 @@ pub fn save_project_ifcgis_full_core(payload: serde_json::Value, path: &str) -> 
 
 pub fn preview_project_ifcx_core(payload: serde_json::Value) -> Result<String, String> {
     // Validate the known schema, but retain the complete source payload in the
-    // editable IFCX header. Typed rendering entities must not own the source data.
+    // project node of the IFCX file. Typed rendering entities must not own the source data.
     let file: ifcgis::ProjectFile = serde_json::from_value(payload.clone())
         .map_err(|e| format!("invalid ifcgis payload: {e}"))?;
     let text=ifcgis::to_ifcx_json(&file).map_err(|e|format!("ifcgis serialize: {e}"))?;
     let mut value:serde_json::Value=serde_json::from_str(&text).map_err(|e|e.to_string())?;
-    value["header"]["metadata"]["openGeoStudio"]=payload;
+    *stored_project(&mut value)?=payload;
     serde_json::to_string_pretty(&value).map_err(|e|e.to_string())
 }
 
@@ -107,7 +112,7 @@ pub fn open_project_ifcgis_full_core(
     let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
     let file = ifcgis::load(&text).map_err(|e| e.to_string())?;
     let raw:serde_json::Value=serde_json::from_str(&text).map_err(|e|e.to_string())?;
-    let payload=raw.pointer("/header/metadata/openGeoStudio").cloned().unwrap_or(raw);
+    let payload=ifcgis::embedded_project(&raw).cloned().unwrap_or(raw);
     let mut cpts_map = state.cpts.lock().unwrap();
     for cpt in &file.cpts {
         let original=payload.get("cpts").and_then(|v|v.as_array()).and_then(|values|values.iter().find(|value|value.get("id").and_then(|id|id.as_str())==Some(cpt.id.as_str()))).cloned().unwrap_or(serde_json::to_value(cpt).map_err(|e|e.to_string())?);
@@ -178,7 +183,7 @@ mod source_fidelity_tests {
         let cpt=serde_json::json!({"id":"PROJECT-CPT","metadata":{"source_file":"source.gef","pre_excavated_depth_m":0.5},"points":[{"depth":1,"qc":2,"parameters":{"future":42}}]});
         let payload=serde_json::json!({"header":{"schema":"ifcgis-0.4","originating_system":"Open Geotechniek Studio","timestamp":"2026-10-29T00:00:00Z"},"project":{"type":"OpenGeoProject","title":"Synthetic","client":"","location":"","project_number":"","author":"","date":"2026-10-29"},"cpts":[cpt.clone()],"bores":[],"futureProjectField":{"retain":true},"calculations":[]});
         let preview:serde_json::Value=serde_json::from_str(&preview_project_ifcx_core(payload.clone()).unwrap()).unwrap();
-        assert_eq!(preview.pointer("/header/metadata/openGeoStudio").unwrap(),&payload);
+        assert_eq!(ifcgis::embedded_project(&preview).unwrap(),&payload);
         let nonce=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
         let path=std::env::temp_dir().join(format!("ogs-project-{}-{nonce}.ifcx",std::process::id()));
         save_project_ifcgis_full_core(payload.clone(),path.to_str().unwrap()).unwrap();

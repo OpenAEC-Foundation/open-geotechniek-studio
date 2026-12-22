@@ -156,7 +156,7 @@ export default function IfcxPreviewDialog({ open, onClose }: IfcxPreviewDialogPr
         <div className="ifcx-preview-footer">
           <span className="ifcx-preview-info">
             {ifcxText
-              ? t("ifcxPreview.size", "{{bytes}} bytes IFCX (IFC4X3_ADD2)", { bytes: ifcxText.length.toLocaleString(numberLocale()) })
+              ? t("ifcxPreview.size", "{{bytes}} bytes IFCX (IFC5 alpha)", { bytes: ifcxText.length.toLocaleString(numberLocale()) })
               : ""}
           </span>
           <button
@@ -181,7 +181,7 @@ export default function IfcxPreviewDialog({ open, onClose }: IfcxPreviewDialogPr
         <Trans
           t={t}
           i18nKey="ifcxPreview.hint"
-          defaults="Dit is exact de inhoud die in het <0>.ifcgis</0> bestand komt te staan wanneer je het project opslaat — IFC5-alpha (IFCX) shaped JSON met IfcProject, IfcSite, IfcBorehole, IfcAnnotation entities en cross-references via <1>#id</1>."
+          defaults="Dit is exact de inhoud die in het <0>.ifcgis</0> bestand komt te staan wanneer je het project opslaat — IFC5-alpha (IFCX) shaped JSON met IfcProject, IfcSite en IfcBorehole entities en cross-references via <1>path</1>."
           components={[<code />, <code />]}
         />
       </p>

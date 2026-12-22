@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { parseGef } from "./gefParser";
 import { parseProjectFile, isProjectFile, parseCptSnapshot, readJson } from "./projectFile";
 import { openContentByFilename, newProjectDocument, useCptStore, serializeActiveProject, addCptToActiveProject } from "../store/useCptStore";
+import { PROJECT_FILE } from "../ifcx/schema";
 import {useCalculationsStore} from '../calc/framework/store';
 
 vi.mock("../utils/platform", () => ({ IS_TAURI: false, cpt: {
@@ -19,7 +20,11 @@ const gef = `#GEFID=1,1,0
 const cpt = parseGef(gef, "sondering.gef");
 const project = { title: "GEF-project", client: "", location: "", author: "", project_number: "", date: "2026-10-14" };
 const payload = { header: { schema: "ifcgis-0.4" }, project, cpts: [cpt], bores: [], calculations: [] };
-const ifcx = JSON.stringify({ data: [{ type: "IfcGeotechnicalStratum", description: "x".repeat(8000) }], header: { schemaIdentifiers: ["IFC4X3_ADD2"], metadata: { openGeoStudio: payload } } });
+const oldIfcx = JSON.stringify({ data: [{ type: "IfcGeotechnicalStratum", description: "x".repeat(8000) }], header: { schemaIdentifiers: ["IFC4X3_ADD2"], metadata: { openGeoStudio: payload } } });
+const ifcx = JSON.stringify({
+  header: { ifcxVersion: "ifcx_alpha" }, imports: [], schemas: {},
+  data: [{ path: "a", attributes: { "bsi::ifc::prop::Name": "x".repeat(8000) } }, { path: "b", attributes: { [PROJECT_FILE]: { format: "ifcgis-0.4", content: payload } } }],
+});
 
 beforeEach(() => { vi.useFakeTimers(); useCptStore.setState({ documents: [], activeDocId: null, cpts: new Map(), activeCptId: null }); });
 
@@ -28,6 +33,10 @@ describe("projectbestanden", () => {
     expect(ifcx.slice(0, 4096)).not.toContain("project");
     expect(isProjectFile(readJson(ifcx))).toBe(true);
     expect(parseProjectFile(ifcx).cpts).toEqual([cpt]);
+  });
+  it("opent ook IFCX van voor de gedeelde namen, met het project in de header", () => {
+    expect(isProjectFile(readJson(oldIfcx))).toBe(true);
+    expect(parseProjectFile(oldIfcx)).toEqual(parseProjectFile(ifcx));
   });
   it.each(["ifcgeo", "ifcgis", "ifcx"])("opent IFCX als project in browser voor .%s", async ext => {
     await openContentByFilename(ifcx, `test.${ext}`);
