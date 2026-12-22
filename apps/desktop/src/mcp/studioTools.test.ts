@@ -127,6 +127,7 @@ it("bedient de nieuwe paalinvoer, instellingen, tabel, weergaven en rapport via 
   const table = await executeStudioTool("studio_get_capacity_table", { id: pile.id }, view) as { sizesMm: number[]; toeNaps: number[]; choices: unknown[] };
   expect(table).toMatchObject({ sizesMm: [180, 220], toeNaps: [-12, -13], target: { minKn: 300, maxKn: 600 } });
   expect(table.choices).toHaveLength(2);
+  await expect(executeStudioTool("studio_get_foundation_advice", { id: pile.id }, view)).rejects.toThrow("geen sonderingen");
   await executeStudioTool("studio_select_calculation", { id: pile.id, view: "settings" }, view);
   expect(useCalculationsStore.getState().sheetNav).toMatchObject({ calcId: pile.id, view: "settings" });
   await expect(executeStudioTool("studio_select_calculation", { id: pile.id, view: "elders" }, view)).rejects.toThrow("Onbekende weergave");

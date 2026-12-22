@@ -108,6 +108,7 @@
       "studio_select_calculation": "Vælger beregning",
       "studio_get_calculation": "Læser beregning",
       "studio_get_capacity_table": "Læser bæreevnetabel",
+      "studio_get_foundation_advice": "Læser funderingsrapport",
       "studio_export_report": "Eksporterer rapport",
       "studio_export_ifcx": "Eksporterer IFCX"
     }
