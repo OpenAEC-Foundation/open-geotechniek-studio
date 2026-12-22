@@ -66,9 +66,9 @@ describe("export naar het BIM-platform", () => {
       const link = hole.attributes![DOCUMENT_ATTRIBUTE] as { label: string; path: string; kind: string };
       expect(link.kind).toBe("cpt-report");
       expect(result.files.some((f) => f.name === link.path)).toBe(true);
-      expect(hole.attributes!["bsi::ifc::prop::Name"]).toBe(hole.attributes!["bsi::ifc::prop::name"]);
+      expect(link.label).toBe(`Sondeerrapport ${hole.attributes!["bsi::ifc::prop::Name"]}`);
       // de meetreeks gaat mee, zodat het platform de grafiek ook zelf kan tekenen
-      expect((hole.attributes!["ogs::cpt::qc"] as { value: number[] }).value.length).toBeGreaterThan(100);
+      expect((hole.attributes!["openaec::geotechniek::cpt::qc"] as { value: number[] }).value.length).toBeGreaterThan(100);
     }
     expect(doc.schemas[DOCUMENT_ATTRIBUTE]).toBeDefined();
     // het grondmodel zit erin, en zonder plaatsing staat het terrein op zijn eigen plek

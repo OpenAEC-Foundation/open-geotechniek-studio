@@ -86,23 +86,16 @@ export async function buildPlatformExport(source: IfcxSource, options: PlatformE
   doc.schemas[DOCUMENT_ATTRIBUTE] = {
     value: { dataType: "Object", objectRestrictions: { values: { label: { dataType: "String" }, path: { dataType: "String" }, kind: { dataType: "String" } } } },
   };
-  doc.schemas["bsi::ifc::prop::Name"] = { value: { dataType: "String" } };
-
-  // Het platform leest de naam van een element uit `Name`.
-  for (const entry of doc.data) {
-    const name = entry.attributes?.["bsi::ifc::prop::name"];
-    if (typeof name === "string" && entry.attributes) entry.attributes["bsi::ifc::prop::Name"] = name;
-  }
 
   let cpts = 0, reports = 0;
   const used = new Set<string>();
   for (const entry of doc.data) {
     if (classOf(entry) !== "IfcBorehole" || !entry.attributes) continue;
     cpts += 1;
-    const id = (entry.attributes["ogs::cpt"] as { id?: string } | undefined)?.id;
+    const id = (entry.attributes["openaec::cpt"] as { sourceId?: string } | undefined)?.sourceId;
     const cpt = id ? byId.get(id) : undefined;
     if (!cpt || !options.report) continue;
-    const label = String(entry.attributes["bsi::ifc::prop::name"] ?? cpt.id);
+    const label = String(entry.attributes["bsi::ifc::prop::Name"] ?? cpt.id);
     let name = `${base} - sondering ${label.replace(/[\\/:*?"<>|]+/g, "_")}.pdf`;
     for (let i = 2; used.has(name.toLowerCase()); i++) name = name.replace(/( \(\d+\))?\.pdf$/, ` (${i}).pdf`);
     used.add(name.toLowerCase());
