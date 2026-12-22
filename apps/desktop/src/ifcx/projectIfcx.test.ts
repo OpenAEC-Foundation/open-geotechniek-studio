@@ -25,15 +25,17 @@ const doc = buildProjectIfcx({
   piles: [{ id: "p1", name: "Paal 1", cptId: "A", pileType: "Stalen buispaal", diameterMm: 219, headNap: 0.5, toeNap: -7, rcNetDKn: 300 }],
 });
 
-/** Schema's die de geïmporteerde IFC5- en USD-bestanden leveren. */
+/** Definities die de geïmporteerde release van het gedeelde schema levert. */
 const IMPORTED = new Set([
   "bsi::ifc::class", "bsi::ifc::presentation::diffuseColor", "bsi::ifc::presentation::opacity",
   "usd::usdgeom::mesh", "usd::usdgeom::basiscurves", "usd::xformop", "usd::usdgeom::visibility",
+  "bsi::ifc::prop::Name", "openaec::cpt", "openaec::project::metadata",
 ]);
 
-type Schema = { dataType: string; objectRestrictions?: { values: Record<string, Schema> }; arrayRestrictions?: { value: Schema } };
+type Schema = { dataType: string; optional?: boolean; objectRestrictions?: { values: Record<string, Schema> }; arrayRestrictions?: { value: Schema } };
 function conforms(value: unknown, s: Schema, where: string): string[] {
   switch (s.dataType) {
+    case "Reference":
     case "String": return typeof value === "string" ? [] : [`${where}: geen tekst`];
     case "Real": return typeof value === "number" && Number.isFinite(value) ? [] : [`${where}: geen getal`];
     case "Integer": return Number.isInteger(value) ? [] : [`${where}: geen geheel getal`];
@@ -45,7 +47,7 @@ function conforms(value: unknown, s: Schema, where: string): string[] {
       const fields = s.objectRestrictions!.values;
       const errs = Object.keys(value).filter((k) => !(k in fields)).map((k) => `${where}.${k}: onbekend veld`);
       for (const [k, fs] of Object.entries(fields)) {
-        if (!(k in value)) errs.push(`${where}.${k}: ontbreekt`);
+        if (!(k in value)) { if (!fs.optional) errs.push(`${where}.${k}: ontbreekt`); }
         else errs.push(...conforms((value as Record<string, unknown>)[k], fs, `${where}.${k}`));
       }
       return errs;
@@ -103,8 +105,11 @@ const byClass = (code: string) => doc.data.filter((e) => (e.attributes?.["bsi::i
 describe("buildProjectIfcx", () => {
   it("is een geldig IFC5-alpha-document met kloppende verwijzingen en schema's", () => {
     expect(doc.header.ifcxVersion).toBe("ifcx_alpha");
-    expect(doc.imports.map((i) => i.uri)).toContain("https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx");
+    expect(doc.imports.map((i) => i.uri)).toEqual([expect.stringMatching(/ifcx-schema\/releases\/download\/v[\d.]+\/openaec\.ifcx$/)]);
     expect(validate(doc)).toEqual([]);
+    // Alleen gebruikte namen die de release nog niet heeft, en geen oude namen.
+    expect(Object.keys(doc.schemas).filter((k) => IMPORTED.has(k))).toEqual([]);
+    expect(JSON.stringify(doc)).not.toMatch(/ogs::|prop::name/);
   });
 
   it("bevat project, site, sonderingen, grondmodel, lagen en paal", () => {
@@ -119,10 +124,12 @@ describe("buildProjectIfcx", () => {
 
   it("neemt de meetreeksen en metadata van de sondering op", () => {
     const hole = byClass("IfcBorehole")[0];
-    const qc = hole.attributes!["ogs::cpt::qc"] as { unit: string; depth: number[]; value: number[] };
+    const qc = hole.attributes!["openaec::geotechniek::cpt::qc"] as { unit: string; depth: number[]; value: number[] };
     expect(qc.unit).toBe("MPa");
     expect(qc.depth.length).toBe(cpts[0].points.length);
-    expect(hole.attributes!["ogs::cpt"]).toMatchObject({ id: "A", xRd: 126290, yRd: 426680, groundLevelNap: 1 });
+    expect(hole.attributes!["openaec::cpt"]).toEqual({ number: 1, sourceId: "A", x: 126290000, y: 426680000 });
+    expect(hole.attributes!["openaec::geotechniek::cpt"]).toMatchObject({ sourceFile: "A.gef", groundLevel: 1 });
+    expect(byClass("IfcPile")[0].attributes!["openaec::geotechniek::pile"]).toMatchObject({ cpt: hole.path, tipLevel: -7, netDesignResistanceKn: 300 });
   });
 
   it("georefereert de lokale oorsprong in RD, NAP en WGS84", () => {
