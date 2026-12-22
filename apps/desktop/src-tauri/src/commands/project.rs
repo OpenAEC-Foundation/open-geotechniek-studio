@@ -9,7 +9,8 @@ use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
-use cpt_core::{Cpt, ifcgis};
+use cpt_core::Cpt;
+use crate::ifcgis;
 
 use crate::state::AppState;
 

@@ -75,7 +75,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: OpenAEC-Foundation/crates-warehouse
-          ref: a34d5f36bb31876f17ab5b6d1282a0774bc2083c
+          ref: 6e8738c075719e2fc8fcf918d969406f98927b07
           path: crates-warehouse
       - uses: actions/setup-node@v4
         with:
