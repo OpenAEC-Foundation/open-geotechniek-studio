@@ -1,4 +1,5 @@
 mod commands;
+mod ifcgis;
 mod mcp;
 mod pdf;
 mod rest;

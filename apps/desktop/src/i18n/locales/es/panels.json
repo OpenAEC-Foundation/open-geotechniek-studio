@@ -60,10 +60,10 @@
     "copy": "Copiar JSON",
     "failed": "No se pudo crear una vista previa:",
     "generating": "Generando IFCX…",
-    "hint": "Este es exactamente el contenido que se escribe en el archivo <0>.ifcgis</0> al guardar el proyecto — JSON con estructura IFC5-alpha (IFCX) con entidades IfcProject, IfcSite, IfcBorehole e IfcAnnotation y referencias cruzadas mediante <1>#id</1>.",
+    "hint": "Este es exactamente el contenido que se escribe en el archivo <0>.ifcgis</0> al guardar el proyecto — JSON con estructura IFC5-alpha (IFCX) con entidades IfcProject, IfcSite e IfcBorehole y referencias cruzadas mediante <1>path</1>.",
     "noDoc": "No hay ningún documento activo — abra o cree un proyecto para ver una vista previa IFCX.",
     "projectOnly": "La vista previa IFCX solo funciona con documentos de proyecto. Para CPT o sondeos individuales, use la pestaña IFC.",
-    "size": "{{bytes}} bytes IFCX (IFC4X3_ADD2)",
+    "size": "{{bytes}} bytes IFCX (IFC5 alpha)",
     "tip": "Consejo: la conversión IFCX requiere la función <0>to_ifcx_json</0> en el lado de Rust (ifcgis-0.4+). Reinicie la aplicación de desarrollo Tauri si acaba de compilar una nueva versión de cpt-core.",
     "title": "Vista previa IFCX — lo que se guarda en el archivo .ifcgis"
   },

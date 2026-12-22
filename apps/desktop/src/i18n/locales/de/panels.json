@@ -60,10 +60,10 @@
     "copy": "JSON kopieren",
     "failed": "Vorschau konnte nicht erstellt werden:",
     "generating": "IFCX wird erzeugt…",
-    "hint": "Dies ist genau der Inhalt, der beim Speichern des Projekts in die <0>.ifcgis</0>-Datei geschrieben wird — JSON im Format IFC5-alpha (IFCX) mit den Entitäten IfcProject, IfcSite, IfcBorehole und IfcAnnotation sowie Querverweisen über <1>#id</1>.",
+    "hint": "Dies ist genau der Inhalt, der beim Speichern des Projekts in die <0>.ifcgis</0>-Datei geschrieben wird — JSON im Format IFC5-alpha (IFCX) mit den Entitäten IfcProject, IfcSite und IfcBorehole sowie Querverweisen über <1>path</1>.",
     "noDoc": "Kein aktives Dokument — öffnen oder erstellen Sie ein Projekt, um eine IFCX-Vorschau zu sehen.",
     "projectOnly": "Die IFCX-Vorschau funktioniert nur für Projektdokumente. Für einzelne Sondierungen oder Bohrungen verwenden Sie den Tab IFC.",
-    "size": "{{bytes}} Byte IFCX (IFC4X3_ADD2)",
+    "size": "{{bytes}} Byte IFCX (IFC5 alpha)",
     "tip": "Tipp: Die IFCX-Konvertierung erfordert die Funktion <0>to_ifcx_json</0> auf der Rust-Seite (ifcgis-0.4+). Starten Sie die Tauri-Dev-App neu, wenn Sie gerade einen neuen cpt-core-Build erstellt haben.",
     "title": "IFCX-Vorschau — was in die .ifcgis-Datei geschrieben wird"
   },

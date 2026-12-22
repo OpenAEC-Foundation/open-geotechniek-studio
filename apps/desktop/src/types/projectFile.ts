@@ -2,6 +2,7 @@ import i18next from "i18next";
 import type { Cpt, ProjectMeta } from "./cpt";
 import type { Bore } from "./bore";
 import { migrateCpt } from "./cptMigration";
+import { PROJECT_FILE } from "../ifcx/schema";
 
 const m = (key: string, nl: string, vars?: Record<string, unknown>) =>
   i18next.t(`import:${key}`, { defaultValue: nl, ...vars }) as string;
@@ -26,7 +27,7 @@ export function readJson(content: string): unknown {
   return JSON.parse(content.replace(/^\uFEFF/, ""));
 }
 
-/** IFCX embeds the complete editable project in its header. Entity order is arbitrary. */
+/** IFCX embeds the complete editable project: on the project node, and in older files in the header. Entity order is arbitrary. */
 function payload(value: unknown): unknown {
   if (!object(value)) return value;
   if (value.schema === "ifcx-cpt-0.1" && Array.isArray(value.objects)) {
@@ -40,6 +41,13 @@ function payload(value: unknown): unknown {
           project_number: item.project_number, date: item.date, ground_level_nap: item.ground_level_nap },
       })),
     };
+  }
+  if (Array.isArray(value.data)) {
+    // In IFCX wint de laatste waarde.
+    for (const entry of [...value.data].reverse()) {
+      const stored = object(entry) && object(entry.attributes) ? entry.attributes[PROJECT_FILE] : undefined;
+      if (object(stored) && stored.content !== undefined) return stored.content;
+    }
   }
   const header = value.header;
   if (object(header) && object(header.metadata) && header.metadata.openGeoStudio !== undefined) {
