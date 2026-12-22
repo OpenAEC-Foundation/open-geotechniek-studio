@@ -29,21 +29,21 @@ describe("IFCX van het ondergrondmodel", () => {
 
   it("volgt de opbouw van IFCX-alfa met IFC 4.3-klassen", () => {
     expect(doc.header).toMatchObject({ ifcxVersion: "ifcx_alpha", author: "Tester", timestamp: "2026-11-07T10:00:00Z" });
-    expect(doc.imports.map((i) => i.uri)).toContain("https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx");
+    expect(doc.imports.map((i) => i.uri)).toEqual([expect.stringMatching(/ifcx-schema\/releases\/download\/v[\d.]+\/openaec\.ifcx$/)]);
     expect(byClass("IfcProject")).toHaveLength(1);
     expect(byClass("IfcSite")).toHaveLength(1);
     expect(byClass("IfcGeomodel")).toHaveLength(1);
-    expect(byClass("IfcBorehole").map((e) => e.attributes!["bsi::ifc::prop::name"])).toEqual(["S1", "S2"]);
+    expect(byClass("IfcBorehole").map((e) => e.attributes!["bsi::ifc::prop::Name"])).toEqual(["S1", "S2"]);
     expect((byClass("IfcGeomodel")[0].attributes!["bsi::ifc::class"] as { uri: string }).uri).toContain("/ifc/4.3/class/IfcGeomodel");
   });
 
   it("geeft het pakket en het grondwater als strata met stijghoogte en doorlatendheid", () => {
     const strata = byClass("IfcGeotechnicalStratum");
-    const water = strata.find((e) => e.attributes!["ogs::ifc4x3::predefinedType"] === "WATER")!;
-    expect(water.attributes!["ogs::ifc4x3::pset::Pset_GeotechnicalStratumCommon"]).toEqual({ PiezometricHead: -0.6 });
-    const pack = strata.find((e) => e.attributes!["bsi::ifc::prop::name"] === "1e watervoerend pakket")!;
-    expect(pack.attributes!["ogs::ifc4x3::pset::Pset_GeotechnicalStratumCommon"]).toEqual({ PiezometricHead: -1.2 });
-    expect((pack.attributes!["ogs::ifc4x3::pset::Pset_SolidStratumCapacity"] as { HydraulicConductivity: number }).HydraulicConductivity).toBeCloseTo(20 / 86400, 9);
+    const water = strata.find((e) => e.attributes!["bsi::ifc::prop::PredefinedType"] === "WATER")!;
+    expect(water.attributes!["bsi::ifc::prop::PiezometricHead"]).toBe(-0.6);
+    const pack = strata.find((e) => e.attributes!["bsi::ifc::prop::Name"] === "1e watervoerend pakket")!;
+    expect(pack.attributes!["bsi::ifc::prop::PiezometricHead"]).toBe(-1.2);
+    expect(pack.attributes!["bsi::ifc::prop::HydraulicConductivity"]).toBeCloseTo(20 / 86400, 9);
     expect(strata.length).toBeGreaterThanOrEqual(model.zonesPresent.length + 2);
   });
 

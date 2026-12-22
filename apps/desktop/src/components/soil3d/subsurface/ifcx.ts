@@ -2,15 +2,16 @@
 // buildingSMART: IfcProject → IfcSite → IfcGeomodel met IfcGeotechnicalStratum-objecten (geometrie als USD-mesh),
 // sonderingen als IfcBorehole met hun lagen als waarnemingen, peilbuizen als IfcSensor.
 //
-// Klassen volgen IFC 4.3 (`bsi::ifc::class` met de 4.3-URI). Het PredefinedType en de 4.3-eigenschappensets
-// (Pset_GeotechnicalStratumCommon, Pset_SolidStratumCapacity, Pset_BoreholeCommon) staan in de eigen namespace
-// `ogs::ifc4x3::…`, met een schema in dit bestand, omdat IFC5-alfa daar nog geen vaste attributen voor heeft.
+// Klassen volgen IFC 4.3 (`bsi::ifc::class` met de 4.3-URI). PredefinedType en de eigenschappen uit de 4.3-sets
+// staan als `bsi::ifc::prop::…`; eigen begrippen heten `openaec::geotechniek::…`, zie src/ifcx/schema.ts.
 // Coördinaten zijn absoluut: RD (EPSG:28992) en NAP.
 import type { SoilModel } from "../soilModel";
 import { zoneInfo, rdExtent, toRd } from "../soilModel";
 import { LITHOCLASSES } from "./geotop";
 import { aquifers } from "./regis";
+import type { Well } from "./groundwater";
 import type { SubsurfaceData } from "./store";
+import { IFCX_IMPORTS, schemasFor } from "../../../ifcx/schema";
 
 type Rgb = [number, number, number];
 interface Entry { path: string; children?: Record<string, string>; attributes?: Record<string, unknown>; inherits?: Record<string, string> }
@@ -68,6 +69,16 @@ class Mesh {
   toUsd() { return { points: this.points, faceVertexIndices: this.faceVertexIndices }; }
 }
 
+const wellAttributes = (w: Well) => ({
+  broId: w.broId, tube: w.tube, levelSeriesIds: w.gld,
+  ...(w.aquifer === null ? {} : { aquifer: w.aquifer }),
+  ...(w.stats ? { statistics: {
+    count: w.stats.n, first: w.stats.first, last: w.stats.last, mean: w.stats.mean, min: w.stats.min, max: w.stats.max,
+    lastValue: w.stats.lastValue, recentMean: w.stats.recentMean, years: w.stats.years,
+    ...(w.stats.ghg === null ? {} : { meanHighest: w.stats.ghg }), ...(w.stats.glg === null ? {} : { meanLowest: w.stats.glg }),
+  } } : {}),
+});
+
 export interface IfcxInput {
   model: SoilModel;
   subsurface: SubsurfaceData;
@@ -95,14 +106,14 @@ export function buildSubsurfaceIfcx({ model, subsurface, project, timestamp }: I
   const siteChildren: Record<string, string> = { Ondergrondmodel: modelId };
   const strata: Record<string, string> = {};
   data.push({ path: rootId, children: { [project.title || "Project"]: projectId } });
-  data.push({ path: projectId, attributes: { ...cls("IfcProject"), "bsi::ifc::prop::name": project.title || "Project" }, children: { Locatie: siteId } });
-  data.push({ path: modelId, attributes: { ...cls("IfcGeomodel"), "bsi::ifc::prop::name": "Ondergrondmodel" } });
+  data.push({ path: projectId, attributes: { ...cls("IfcProject"), "bsi::ifc::prop::Name": project.title || "Project", "openaec::project::metadata": { name: project.title || "Project", ...(project.number ? { number: project.number } : {}), ...(project.author ? { author: project.author } : {}) } }, children: { Locatie: siteId } });
+  data.push({ path: modelId, attributes: { ...cls("IfcGeomodel"), "bsi::ifc::prop::Name": "Ondergrondmodel" } });
 
   const stratum = (key: string, name: string, predefinedType: "SOLID" | "WATER", mesh: Mesh, rgb: Rgb, extra: Record<string, unknown> = {}) => {
     if (mesh.empty) return;
     const p = id(`stratum ${key}`);
     strata[key] = p;
-    data.push({ path: p, attributes: { ...cls("IfcGeotechnicalStratum"), "bsi::ifc::prop::name": name, "ogs::ifc4x3::predefinedType": predefinedType, ...extra } });
+    data.push({ path: p, attributes: { ...cls("IfcGeotechnicalStratum"), "bsi::ifc::prop::Name": name, "bsi::ifc::prop::PredefinedType": predefinedType, ...extra } });
     data.push({ path: p, attributes: { "usd::usdgeom::mesh": mesh.toUsd() }, inherits: { material: material(rgb) } });
   };
 
@@ -118,7 +129,7 @@ export function buildSubsurfaceIfcx({ model, subsurface, project, timestamp }: I
     }
     const info = zoneInfo(zone);
     stratum(`zone ${zone}`, `${info?.name ?? `Zone ${zone}`} (uit sonderingen)`, "SOLID", mesh, hexRgb(info?.color ?? "#999999"), {
-      "ogs::source": { name: "Sonderingen, inverse-afstandsweging", method: "IDW (macht 2) per cel, Robertson-zone", cell_m: [g.dx, g.dy, g.dz] },
+      "openaec::geotechniek::stratumSource": { name: "Sonderingen, inverse-afstandsweging", method: "IDW (macht 2) per cel, Robertson-zone", cellSize: [g.dx, g.dy, g.dz] },
     });
   }
 
@@ -140,9 +151,9 @@ export function buildSubsurfaceIfcx({ model, subsurface, project, timestamp }: I
       const head = groundwater.heads[a.index - 1] ?? null;
       const khMs = ks.length ? ks.reduce((s, v) => s + v, 0) / ks.length / 86400 : null;
       stratum(`aquifer ${a.index}`, `${a.index}e watervoerend pakket`, "SOLID", mesh, [0.49, 0.83, 0.99], {
-        "ogs::ifc4x3::pset::Pset_GeotechnicalStratumCommon": { PiezometricHead: head },
-        "ogs::ifc4x3::pset::Pset_SolidStratumCapacity": { HydraulicConductivity: khMs },
-        "ogs::source": { name: "REGIS II (TNO)", units: a.units.join(", ") },
+        ...(head === null ? {} : { "bsi::ifc::prop::PiezometricHead": head }),
+        ...(khMs === null ? {} : { "bsi::ifc::prop::HydraulicConductivity": khMs }),
+        "openaec::geotechniek::stratumSource": { name: "REGIS II (TNO)", units: a.units },
       });
     }
   }
@@ -164,7 +175,7 @@ export function buildSubsurfaceIfcx({ model, subsurface, project, timestamp }: I
         mesh.box(x0, x1, y0, y1, z - geotop.dz / 2, z + geotop.dz / 2, (side) => side >= 4 ? nb[side] !== lk : true);
       }
       const info = LITHOCLASSES[lk];
-      stratum(`geotop ${lk}`, `${info?.name ?? `Lithoklasse ${lk}`} (GeoTOP)`, "SOLID", mesh, hexRgb(info?.color ?? "#999999"), { "ogs::source": { name: "GeoTOP (TNO)", lithoklasse: lk } });
+      stratum(`geotop ${lk}`, `${info?.name ?? `Lithoklasse ${lk}`} (GeoTOP)`, "SOLID", mesh, hexRgb(info?.color ?? "#999999"), { "openaec::geotechniek::stratumSource": { name: "GeoTOP (TNO)", lithoClass: lk } });
     }
   }
 
@@ -173,23 +184,23 @@ export function buildSubsurfaceIfcx({ model, subsurface, project, timestamp }: I
     const mesh = new Mesh(), z = groundwater.phreaticNap;
     mesh.quad([area.x0, area.y0, z], [area.x1, area.y0, z], [area.x1, area.y1, z], [area.x0, area.y1, z]);
     stratum("freatisch", "Freatisch grondwater", "WATER", mesh, [0.23, 0.51, 0.96], {
-      "ogs::ifc4x3::pset::Pset_GeotechnicalStratumCommon": { PiezometricHead: z },
-      "ogs::source": { name: groundwater.source === "metingen" ? "Afgeleid uit peilbuismetingen (BRO)" : "Handmatig vastgelegd" },
+      "bsi::ifc::prop::PiezometricHead": z,
+      "openaec::geotechniek::stratumSource": { name: groundwater.source === "metingen" ? "Afgeleid uit peilbuismetingen (BRO)" : "Handmatig vastgelegd" },
     });
   }
 
   // 5. Sonderingen als IfcBorehole, met de lagen als waarnemingen.
-  for (const c of model.columns) {
+  for (const [n, c] of model.columns.entries()) {
     const bh = id(`borehole ${c.id}`), { x, y } = toRd(model, c.east, c.north);
     siteChildren[c.id] = bh;
     const groundDepth = groundwater.phreaticNap === null ? null : c.groundNap - groundwater.phreaticNap;
-    data.push({ path: bh, attributes: { ...cls("IfcBorehole"), "bsi::ifc::prop::name": c.id, "ogs::ifc4x3::pset::Pset_BoreholeCommon": { GroundwaterDepth: groundDepth } } });
+    data.push({ path: bh, attributes: { ...cls("IfcBorehole"), "bsi::ifc::prop::Name": c.id, "openaec::cpt": { number: n + 1, sourceId: c.id, x: Math.round(x * 1000), y: Math.round(y * 1000) }, ...(groundDepth === null ? {} : { "bsi::ifc::prop::GroundwaterDepth": groundDepth }) } });
     data.push({ path: bh, attributes: { "usd::usdgeom::basiscurves": { curveVertexCounts: [2], points: [[x, y, c.groundNap], [x, y, c.endNap]] } } });
     const children: Record<string, string> = {};
-    c.layers.forEach((l, n) => {
-      const p = id(`layer ${c.id} ${n}`);
-      children[`laag ${n + 1}`] = p;
-      data.push({ path: p, attributes: { "ogs::cpt::layer": { CPT_ID: c.id, NAME: l.name, ZONE: l.zone, TOP_NAP: l.topNap, BASE_NAP: l.bottomNap } } });
+    c.layers.forEach((l, li) => {
+      const p = id(`layer ${c.id} ${li}`);
+      children[`laag ${li + 1}`] = p;
+      data.push({ path: p, attributes: { "openaec::geotechniek::soilLayer": { cpt: bh, zone: l.zone, soil: l.name, topLevel: l.topNap, bottomLevel: l.bottomNap } } });
       data.push({ path: p, attributes: { "usd::usdgeom::basiscurves": { curveVertexCounts: [2], points: [[x, y, l.topNap], [x, y, l.bottomNap]] } }, inherits: { material: material(hexRgb(l.color)) } });
     });
     if (Object.keys(children).length) data.push({ path: bh, children });
@@ -200,34 +211,20 @@ export function buildSubsurfaceIfcx({ model, subsurface, project, timestamp }: I
     if (w.screenTop === null || w.screenBottom === null) continue;
     const p = id(`well ${w.id}`);
     siteChildren[w.id] = p;
-    data.push({ path: p, attributes: { ...cls("IfcSensor"), "bsi::ifc::prop::name": w.id, "ogs::well": { BRO_ID: w.broId, TUBE: w.tube, AQUIFER: w.aquifer, GLD: w.gld, ...(w.stats ?? {}) } } });
+    data.push({ path: p, attributes: { ...cls("IfcSensor"), "bsi::ifc::prop::Name": w.id, "openaec::geotechniek::well": wellAttributes(w) } });
     data.push({ path: p, attributes: { "usd::usdgeom::basiscurves": { curveVertexCounts: [2], points: [[w.x, w.y, w.screenTop], [w.x, w.y, w.screenBottom]] } }, inherits: { material: material([0.11, 0.31, 0.85]) } });
   }
 
-  data.push({ path: siteId, attributes: { ...cls("IfcSite"), "bsi::ifc::prop::name": "Locatie" }, children: siteChildren });
+  data.push({ path: siteId, attributes: { ...cls("IfcSite"), "bsi::ifc::prop::Name": "Locatie" }, children: siteChildren });
   data.push({ path: modelId, children: strata });
 
-  const obj = (values: Record<string, { dataType: string }>) => ({ value: { dataType: "Object", objectRestrictions: { values } } });
   return {
     header: {
       id: `ogs-ondergrond-${(project.number || "project").replace(/[^\w-]+/g, "-")}@v1.ifcx`,
       ifcxVersion: "ifcx_alpha", dataVersion: "1.0.0", author: project.author || "Open Geotechniek Studio", timestamp: timestamp ?? new Date().toISOString(),
     },
-    imports: [
-      { uri: "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx" },
-      { uri: "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx" },
-      { uri: "https://ifcx.dev/@openusd.org/usd@v1.ifcx" },
-    ],
-    schemas: {
-      "bsi::ifc::prop::name": { value: { dataType: "String" } },
-      "ogs::ifc4x3::predefinedType": { value: { dataType: "String" } },
-      "ogs::ifc4x3::pset::Pset_GeotechnicalStratumCommon": obj({ PiezometricHead: { dataType: "Real" } }),
-      "ogs::ifc4x3::pset::Pset_SolidStratumCapacity": obj({ HydraulicConductivity: { dataType: "Real" } }),
-      "ogs::ifc4x3::pset::Pset_BoreholeCommon": obj({ GroundwaterDepth: { dataType: "Real" } }),
-      "ogs::source": { value: { dataType: "Object" } },
-      "ogs::cpt::layer": obj({ CPT_ID: { dataType: "String" }, NAME: { dataType: "String" }, ZONE: { dataType: "Integer" }, TOP_NAP: { dataType: "Real" }, BASE_NAP: { dataType: "Real" } }),
-      "ogs::well": { value: { dataType: "Object" } },
-    },
+    imports: IFCX_IMPORTS.map((uri) => ({ uri })),
+    schemas: schemasFor(data),
     data,
   };
 }
