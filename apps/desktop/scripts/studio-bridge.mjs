@@ -6,20 +6,35 @@
 //   node scripts/studio-bridge.mjs            (listens on 127.0.0.1:3021)
 //   GET  /status                              the pages connected
 //   POST /call   {"tool": "...", "arguments": {...}}   runs a tool in the page connected last
+//
+// Only the web version itself may connect: other websites open in the same browser are refused.
+// /status and /call are for programs on this computer, not for web pages. Does the web version run
+// at another address than port 3020, set OGS_BRIDGE_ORIGINS (addresses separated by commas).
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 
 const PORT = Number(process.env.OGS_BRIDGE_PORT ?? 3021);
+const ORIGINS = new Set((process.env.OGS_BRIDGE_ORIGINS ?? "http://localhost:3020,http://127.0.0.1:3020").split(",").map((o) => o.trim().replace(/\/$/, "")).filter(Boolean));
+const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
+const PAGE_PATHS = new Set(["/events", "/result"]);
 const pages = [];
 const waiting = new Map();
 const body = (request) => new Promise((resolve) => { const parts = []; request.on("data", (p) => parts.push(p)); request.on("end", () => resolve(Buffer.concat(parts).toString("utf8"))); });
 const json = (response, status, value) => { response.writeHead(status, { "Content-Type": "application/json" }); response.end(JSON.stringify(value)); };
 
 createServer(async (request, response) => {
-  response.setHeader("Access-Control-Allow-Origin", "*");
-  response.setHeader("Access-Control-Allow-Headers", "Content-Type");
-  if (request.method === "OPTIONS") { response.writeHead(204); return response.end(); }
   const path = (request.url ?? "").split("?")[0];
+  const origin = request.headers.origin;
+  // A browser always names the page's origin on these requests. The host check stops a website that
+  // lets its own domain name point to this computer.
+  const allowed = HOSTS.has(request.headers.host ?? "") && (PAGE_PATHS.has(path) ? ORIGINS.has(origin) : origin === undefined);
+  response.setHeader("Vary", "Origin");
+  if (!allowed) return json(response, 403, { error: "this address may not use the bridge" });
+  if (origin) {
+    response.setHeader("Access-Control-Allow-Origin", origin);
+    response.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  }
+  if (request.method === "OPTIONS") { response.writeHead(204); return response.end(); }
   if (request.method === "GET" && path === "/events") {
     response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" });
     response.write(": connected\n\n");
