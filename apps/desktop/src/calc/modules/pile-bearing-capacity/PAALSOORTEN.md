@@ -1,6 +1,6 @@
 # Paalsoorten in de draagvermogenmodule
 
-De invoer begint bij het paalsysteem (`pile-systems.ts`): prefab betonpaal, stalen buispaal met gesloten of open punt, schroefinjectiepaal, schroefpaal met verloren punt met blijvende of met getrokken buis, grondverdringende schroefpaal, vibropaal, avegaarpaal, DPA-paal (verbuisde avegaarpaal), boorpaal en de houten paal met of zonder betonopzetter. Een systeem verwijst naar een of meer tabelrijen uit de catalogus en bepaalt de vorm: de doorsnede, of de schachtmaat constant is of verloopt, de standaardmaten en de velden in het invoerscherm.
+De invoer begint bij het paalsysteem (`pile-systems.ts`): prefab betonpaal, stalen buispaal met gesloten of open punt, schroefinjectiepaal, schroefpaal met verloren punt met blijvende of met getrokken buis, grondverdringende schroefpaal, vibropaal, avegaarpaal, DPA-paal (verbuisde avegaarpaal), HSP-paal, boorpaal en de houten paal met of zonder betonopzetter. Een systeem verwijst naar een of meer tabelrijen uit de catalogus en bepaalt de vorm: de doorsnede, of de schachtmaat constant is of verloopt, de standaardmaten en de velden in het invoerscherm.
 
 | Paalsysteem | Tabelrijen (`pileTypeId`) | Schachtomtrek per niveau |
 |---|---|---|
@@ -14,11 +14,12 @@ De invoer begint bij het paalsysteem (`pile-systems.ts`): prefab betonpaal, stal
 | Vibropaal | `concrete-driven-casing-hammered`, `concrete-driven-casing-vibrated` | constant: π × schachtdiameter; de voetplaat telt alleen voor de punt |
 | Avegaarpaal | `concrete-auger` | constant: π × diameter |
 | DPA-paal | `concrete-auger-cased` | constant: π × diameter |
+| HSP-paal | `concrete-hsp` | constant: π × schachtdiameter |
 | Boorpaal | `concrete-bored` | constant: π × diameter |
 | Houten paal | `timber-uniform` | taps: lineair van kop naar punt |
 | Houten paal met betonopzetter | `timber-uniform` met `concreteExtension` | boven de las de opzetter (vierkant of rond), eronder het tapse hout |
 
-Opgeslagen invoer houdt de bestaande `pileTypeId`-waarden; het systeem wordt daaruit afgeleid (`pileSystemIdOf`). Bestaande projecten openen en rekenen daardoor ongewijzigd. De grondverdringende schroefpaal en de DPA-paal hebben geen eigen rij in tabel 7.c:2017 en rekenen alleen met projectfactoren. De editie 2025 staat in [PAALFACTOREN-2025.md](PAALFACTOREN-2025.md).
+Opgeslagen invoer houdt de bestaande `pileTypeId`-waarden; het systeem wordt daaruit afgeleid (`pileSystemIdOf`). Bestaande projecten openen en rekenen daardoor ongewijzigd. De grondverdringende schroefpaal, de DPA-paal en de HSP-paal hebben geen eigen rij in tabel 7.c:2017 en rekenen alleen met projectfactoren. De editie 2025 staat in [PAALFACTOREN-2025.md](PAALFACTOREN-2025.md). De grootste lengte per paaltype staat in [PAALLENGTES.md](PAALLENGTES.md).
 
 Negatieve kleef en positieve schachtwrijving rekenen per grondlaag met de lengtegemiddelde omtrek binnen die laag; resultaat en uitdraai tonen die omtrek per laag. Bij een constante doorsnede is dat de ene schachtomtrek en verandert er niets. Bij taps hout of een betonopzetter over meerdere grondlagen wijkt de negatieve kleef af van eerdere versies, die één gemiddelde omtrek over de hele kleefzone gebruikten.
 

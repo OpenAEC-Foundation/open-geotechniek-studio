@@ -68,7 +68,7 @@ describe('horizontale berekening uit een paaldraagvermogenberekening', () => {
 describe('dezelfde paalsystemen als het paaldraagvermogen', () => {
   it('elk systeem heeft zijn doorsneden; alleen hout is nog niet te kiezen', () => {
     expect(Object.keys(SYSTEM_KINDS).sort()).toEqual(PILE_SYSTEMS.map((s) => s.id).sort());
-    expect(PILE_SYSTEMS.filter((s) => !systemAvailable(s.id)).map((s) => s.id)).toEqual(['timber', 'timber-extension']);
+    expect(PILE_SYSTEMS.filter((s) => !systemAvailable(s.id)).map((s) => s.id)).toEqual(['hsp', 'timber', 'timber-extension']);
   });
   it('leidt het systeem van bestaande invoer af uit de doorsnede', () => {
     expect(systemOf(lateralExample)).toBe('prefab-concrete');

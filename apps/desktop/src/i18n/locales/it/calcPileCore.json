@@ -66,7 +66,10 @@
     "openTubePlug": "Tubo aperto con tappo: punta sull'anello d'acciaio ({{ring}} mm²) più η = {{factor}} × la sezione interna ({{inner}} mm²), in totale {{area}} mm². Il fattore η è una sua ipotesi: dimostri che il tappo si forma, cioè che l'attrito all'interno del tubo raggiunge almeno la resistenza di punta sulla sezione interna (NEN 9997-1 art. 7.6.2.3(d)). Il programma non calcola l'attrito interno.",
     "openTubeNoPlug": "Tubo aperto senza tappo: punta solo sull'anello d'acciaio ({{ring}} mm²); l'attrito all'interno del tubo non è considerato. Secondo NEN 9997-1 art. 7.6.2.3(d) può contare, limitato alla resistenza di punta con tappo solido; questo è quindi un limite inferiore.",
     "openTubeLarge": "Tubo maggiore di 500 mm: senza accorgimenti per la formazione del tappo la resistenza di punta è limitata al minore tra l'attrito interno contro il tappo e la resistenza di punta sulla sezione piena (NEN 9997-1 art. 7.6.2.1(13)). Giustifichi η su questo, oppure calcoli senza tappo.",
-    "openTubeCoarse": "Tubo aperto in sabbia grossa (d50 ≥ 600 μm) o ghiaia (d50 ≥ 2 mm): la resistenza alla punta per l'attrito laterale va ridotta all'80 % (sabbia) o al 70 % (ghiaia) prima del taglio; con vibroinfissione 70 % o 50 % (NEN 9997-1 art. 7.6.2.3(i)). Il programma non lo applica; verificare la granulometria."
+    "openTubeCoarse": "Tubo aperto in sabbia grossa (d50 ≥ 600 μm) o ghiaia (d50 ≥ 2 mm): la resistenza alla punta per l'attrito laterale va ridotta all'80 % (sabbia) o al 70 % (ghiaia) prima del taglio; con vibroinfissione 70 % o 50 % (NEN 9997-1 art. 7.6.2.3(i)). Il programma non lo applica; verificare la granulometria.",
+    "pileTooLong": "Palo troppo lungo: {{length}} m (L/D = {{ratio}}), mentre il limite per questo tipo di palo è {{max}} m. Scegliere una sezione maggiore, una punta più alta o un altro tipo di palo, oppure inserire la lunghezza ammessa dal fornitore.",
+    "pileLong": "Palo lungo: {{length}} m (L/D = {{ratio}}). Da {{from}} m consultare il fornitore; il limite è {{max}} m.",
+    "pileMaxLoad": "Il valore indicativo del carico di compressione per questo tipo di palo è al massimo {{max}} kN (valore di progetto), anche se il terreno porta di più."
   },
   "table": {
     "errors": {
@@ -92,7 +95,8 @@
       "kleefLevels": "sopra la zona d'attrito",
       "eaMissing": "EA mancante",
       "notComputable": "non calcolabile",
-      "factorsMissing": "nessun fattore del palo"
+      "factorsMissing": "nessun fattore del palo",
+      "pileTooLong": "palo troppo lungo"
     }
   },
   "report": {
@@ -188,6 +192,10 @@
       "name": "Palo tubolare in acciaio — punta aperta (tabella 2017)",
       "shortName": "Palo tubolare in acciaio — punta aperta",
       "conditions": "Tubo aperto senza piastra di base. Punta: anello d'acciaio, oppure con tappo l'anello più una parte della sezione interna da lei giustificata (art. 7.6.2.3(d) e 7.6.2.1(13)). Attrito laterale solo all'esterno; la rigidezza EA considera solo l'anello d'acciaio."
+    },
+    "concrete-hsp": {
+      "name": "Palo HSP — tubo provvisorio vibrato, gettato in opera",
+      "conditions": "Tubo provvisorio chiuso Ø180 mm, infisso con vibrazione ad alta frequenza ed estratto dopo il getto. Valori indicativi: lunghezza fino a 17 m, compressione di progetto fino a circa 250 kN, interasse di almeno 1,0 m; non come palo a trazione o inclinato. Nessuna riga propria nella tabella 7.c dell'edizione 2017: usare i fattori di classe del palo dell'autodichiarazione del sistema o di una prova di carico."
     }
   },
   "soil": {
@@ -209,6 +217,7 @@
     "bored": "Palo trivellato",
     "timber": "Palo in legno",
     "timber-extension": "Palo in legno con prolunga in calcestruzzo",
-    "steel-tube-open": "Palo tubolare in acciaio, punta aperta"
+    "steel-tube-open": "Palo tubolare in acciaio, punta aperta",
+    "hsp": "Palo HSP"
   }
 }

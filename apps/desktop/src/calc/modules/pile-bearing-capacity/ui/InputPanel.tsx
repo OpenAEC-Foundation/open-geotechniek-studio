@@ -1,9 +1,11 @@
+import { fmtNumber } from "../../../i18n";
 // apps/desktop/src/calc/modules/pile-bearing-capacity/ui/InputPanel.tsx
 //
 // Invoerscherm in rekenblad-stijl: per onderwerp een sectie met een
 // kopje, daaronder rijen met het label links en de invoer plus eenheid
 // rechts. Het paalsysteem kies je als tegel met een schetsje van de vorm;
 // daarna staan alleen de velden die bij dat systeem horen.
+import { checkPileLength } from "../pile-limits";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCptStore } from "../../../../store/useCptStore";
@@ -53,6 +55,8 @@ export function InputPanel({ input, onChange }: Props) {
     if (!onChange) return;
     onChange({ ...input, [key]: value });
   };
+  const length = checkPileLength(input);
+  const lengthVars = { length: fmtNumber(length.lengthM, 1), ratio: fmtNumber(length.slenderness, 0), max: length.maxM === undefined ? "" : fmtNumber(length.maxM, 1) };
   const num = (key: keyof PileInput) => (e: { target: { value: string } }) => set(key, +e.target.value as never);
   const updateLayer = (index: number, patch: Partial<SoilLayer>) => set("soilProfile", input.soilProfile.map((layer, i) => i === index ? { ...layer, ...patch } : layer));
   // Wissel binnen hout (rond of gezaagd): de betonopzetter blijft zoals hij was.
@@ -304,6 +308,12 @@ export function InputPanel({ input, onChange }: Props) {
       <Section title={t("levels.title", "Paalniveaus")}>
         <Row label={t("levels.pileTop", "Paalkop")} unit="m NAP"><NumField aria-label={t("levels.pileTopAria", "Paalkop [m NAP]")} step="0.01" value={mm(input.pileTopNap)} onChange={num("pileTopNap")} /></Row>
         <Row label={t("levels.pileToe", "Paalpunt")} unit="m NAP"><NumField aria-label={t("levels.pileToeAria", "Paalpunt [m NAP]")} step="0.01" value={mm(input.pileToeNap)} onChange={num("pileToeNap")} /></Row>
+        <Row label={t("levels.maxLength", "Maximale paallengte")} unit="m"><NumField aria-label={t("levels.maxLengthAria", "Maximale paallengte [m] (leeg = richtwaarde)")} min="1" step="0.5" placeholder={length.own || length.maxM === undefined ? "" : fmtNumber(length.maxM, 1)} value={input.maxLengthM ?? ""} onChange={(e) => set("maxLengthM", e.target.value === "" ? undefined : +e.target.value)} /></Row>
+        <Hint warn={length.status === "tooLong" || length.status === "attention"}>{length.maxM === undefined
+          ? t("levels.lengthNoLimit", "Paallengte {{length}} m, L/D = {{ratio}}. Geen richtwaarde voor dit paaltype.", lengthVars)
+          : length.status === "tooLong" ? t("levels.lengthTooLong", "Paallengte {{length}} m, L/D = {{ratio}}: langer dan de grens van {{max}} m.", lengthVars)
+          : length.status === "attention" ? t("levels.lengthAttention", "Paallengte {{length}} m, L/D = {{ratio}}: overleg met de leverancier. Grens {{max}} m.", lengthVars)
+          : t("levels.lengthOk", "Paallengte {{length}} m, L/D = {{ratio}}. Grens {{max}} m.", lengthVars)}</Hint>
         <Row label={t("levels.water", "Grondwater")} unit="m NAP"><NumField aria-label={t("levels.waterAria", "Grondwater [m NAP]")} step="0.01" value={mm(input.waterNap)} onChange={num("waterNap")} /></Row>
         <Row label={t("levels.excavation", "Ontgraving")} unit="m NAP"><NumField aria-label={t("levels.excavationAria", "Ontgraving [m NAP]")} step="0.01" value={mm(input.excavationNap)} onChange={num("excavationNap")} /></Row>
       </Section>

@@ -9,6 +9,7 @@ import type { Cpt } from '../../../types/cpt';
 import type { CalculationInstance } from '../../framework/types';
 import { computeSystems, defaultCapacityConfig, levelMin } from '../pile-bearing-capacity/capacity-table';
 import type { PileInput } from '../pile-bearing-capacity/types';
+import { checkPileLength, maxPileLoad } from '../pile-bearing-capacity/pile-limits';
 import type { AdviceInput } from './types';
 
 export interface PileOption {
@@ -34,6 +35,8 @@ export interface FoundationAdvice {
   options: PileOption[];
   /** Niveaus die vervielen omdat een sondering er geen uitkomst geeft: hoe vaak per sondering. */
   notComputed: { cptId: string; count: number }[];
+  /** Niveaus die vervielen omdat de paal langer is dan de grens van het paaltype: hoe vaak per maat. */
+  tooLong: { pileTypeId: string; sizeMm: number; maxLengthM: number; count: number }[];
 }
 
 const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
@@ -48,30 +51,35 @@ export function foundationAdvice(instance: CalculationInstance, all: Calculation
     : defaultCapacityConfig(instance.input as PileInput, [...cpts.keys()]).cptIds;
   if (!cptIds.length) throw new Error('Het funderingsadvies bevat geen sonderingen');
 
-  const options: PileOption[] = [], missing = new Map<string, number>();
+  const options: PileOption[] = [], missing = new Map<string, number>(), tooLong: FoundationAdvice['tooLong'] = [];
   for (const calc of piles) {
     const input = calc.input as PileInput;
     const config = { ...defaultCapacityConfig(input, cptIds), cptIds };
     for (const { pileTypeId, m } of computeSystems(input, cpts, config)) m.sizesMm.forEach((sizeMm, si) => {
-      let best = 0;
+      let best = 0, longer = 0;
+      const own = pileTypeId === input.pileTypeId ? input.maxLengthM : undefined;
+      const limit = checkPileLength({ pileTypeId, diameterMm: sizeMm, pileTopNap: input.pileTopNap, pileToeNap: input.pileToeNap, maxLengthM: own }).maxM;
+      const maxLoad = maxPileLoad(pileTypeId) ?? Infinity;
       // Niveaus lopen van boven naar beneden.
       m.toeNaps.forEach((toeNap, li) => {
         if (toeNap >= input.pileTopNap) return;
+        if (limit !== undefined && input.pileTopNap - toeNap > limit + 1e-6) { longer += 1; return; }
         const min = levelMin(m, si, li);
         for (const id of min.invalid) missing.set(id, (missing.get(id) ?? 0) + 1);
-        if (min.invalid.length || min.rcMinD === null || !Number.isFinite(min.rcMinD) || min.rcMinD <= best) return;
-        best = min.rcMinD;
+        if (min.invalid.length || min.rcMinD === null || !Number.isFinite(min.rcMinD) || Math.min(min.rcMinD, maxLoad) <= best) return;
+        best = Math.min(min.rcMinD, maxLoad);
         options.push({
           calculation: calc.name, pileTypeId, sizeMm,
           sideBMm: pileTypeId === input.pileTypeId && sizeMm === input.diameterMm ? input.sideBMm ?? sizeMm : sizeMm,
           headNap: input.pileTopNap, toeNap,
-          lengthM: round(input.pileTopNap - toeNap, 3), rcNetD: Math.floor(min.rcMinD * 10) / 10, governingCptId: min.cptId!,
+          lengthM: round(input.pileTopNap - toeNap, 3), rcNetD: Math.floor(best * 10) / 10, governingCptId: min.cptId!,
         });
       });
+      if (longer) tooLong.push({ pileTypeId, sizeMm, maxLengthM: round(limit!, 3), count: longer });
     });
   }
   return {
     advice: { id: instance.id, name: instance.name, reference: advice?.reference ?? '', version: advice?.version ?? '', status: advice?.status ?? '' },
-    cptIds, count: options.length, options, notComputed: [...missing].map(([cptId, count]) => ({ cptId, count })),
+    cptIds, count: options.length, options, notComputed: [...missing].map(([cptId, count]) => ({ cptId, count })), tooLong,
   };
 }

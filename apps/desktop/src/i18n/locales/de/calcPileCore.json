@@ -66,7 +66,10 @@
     "openTubePlug": "Offenes Rohr mit Pfropfen: Spitze über den Stahlring ({{ring}} mm²) plus η = {{factor}} × Innenquerschnitt ({{inner}} mm²), zusammen {{area}} mm². Der Pfropfenfaktor η ist Ihre Annahme: weisen Sie nach, dass sich der Pfropfen bildet, also dass die Reibung im Rohr mindestens den Spitzenwiderstand über den Innenquerschnitt erreicht (NEN 9997-1 Art. 7.6.2.3(d)). Die Innenreibung rechnet das Programm nicht.",
     "openTubeNoPlug": "Offenes Rohr ohne Pfropfen: Spitze nur über den Stahlring ({{ring}} mm²); die Reibung im Rohr ist nicht berücksichtigt. Nach NEN 9997-1 Art. 7.6.2.3(d) darf sie zählen, begrenzt auf den Spitzenwiderstand mit festem Pfropfen; dies ist also eine Untergrenze.",
     "openTubeLarge": "Rohr größer als 500 mm: ohne Vorkehrungen zur Pfropfenbildung ist der Spitzenwiderstand auf den kleineren Wert aus Innenreibung am Pfropfen und Spitzenwiderstand über den vollen Querschnitt begrenzt (NEN 9997-1 Art. 7.6.2.1(13)). Begründen Sie η darauf, oder rechnen Sie ohne Pfropfen.",
-    "openTubeCoarse": "Offenes Rohr in grobem Sand (d50 ≥ 600 μm) oder Kies (d50 ≥ 2 mm): der Spitzendruck für die Mantelreibung ist vor dem Abschneiden auf 80 % (Sand) bzw. 70 % (Kies) zu reduzieren; beim Einrütteln 70 % bzw. 50 % (NEN 9997-1 Art. 7.6.2.3(i)). Das Programm wendet dies nicht an; Korngröße prüfen."
+    "openTubeCoarse": "Offenes Rohr in grobem Sand (d50 ≥ 600 μm) oder Kies (d50 ≥ 2 mm): der Spitzendruck für die Mantelreibung ist vor dem Abschneiden auf 80 % (Sand) bzw. 70 % (Kies) zu reduzieren; beim Einrütteln 70 % bzw. 50 % (NEN 9997-1 Art. 7.6.2.3(i)). Das Programm wendet dies nicht an; Korngröße prüfen.",
+    "pileTooLong": "Pfahl zu lang: {{length}} m (L/D = {{ratio}}), die Grenze für diesen Pfahltyp beträgt {{max}} m. Wählen Sie ein größeres Maß, ein höheres Fußniveau oder einen anderen Pfahltyp, oder geben Sie die vom Lieferanten zugelassene Länge ein.",
+    "pileLong": "Langer Pfahl: {{length}} m (L/D = {{ratio}}). Ab {{from}} m ist Rücksprache mit dem Lieferanten nötig; die Grenze beträgt {{max}} m.",
+    "pileMaxLoad": "Der Richtwert für die Druckkraft auf diesen Pfahltyp beträgt höchstens {{max}} kN (Bemessungswert), auch wenn der Boden mehr trägt."
   },
   "table": {
     "errors": {
@@ -92,7 +95,8 @@
       "kleefLevels": "über Reibungszone",
       "eaMissing": "EA fehlt",
       "notComputable": "nicht berechenbar",
-      "factorsMissing": "keine Pfahlfaktoren"
+      "factorsMissing": "keine Pfahlfaktoren",
+      "pileTooLong": "Pfahl zu lang"
     }
   },
   "report": {
@@ -188,6 +192,10 @@
       "name": "Stahlrohrpfahl — offenes Ende (Tabelle 2017)",
       "shortName": "Stahlrohrpfahl — offenes Ende",
       "conditions": "Offenes Rohr ohne Fußplatte. Spitze: Stahlring, oder mit Pfropfen der Stahlring plus ein von Ihnen begründeter Teil des Innenquerschnitts (Art. 7.6.2.3(d) und 7.6.2.1(13)). Mantelreibung nur außen; die Steifigkeit EA rechnet nur mit dem Stahlring."
+    },
+    "concrete-hsp": {
+      "name": "HSP-Pfahl — eingerütteltes Hilfsrohr, Ortbeton",
+      "conditions": "Geschlossenes Hilfsrohr Ø180 mm, hochfrequent eingerüttelt und nach dem Betonieren gezogen. Richtwerte: bis 17 m lang, Bemessungswert Druck bis etwa 250 kN, Achsabstand mindestens 1,0 m; nicht als Zug- oder Schrägpfahl. Keine eigene Zeile in Tabelle 7.c der Ausgabe 2017: mit den Pfahlklassenfaktoren aus der Selbsterklärung des Pfahlsystems oder aus einer Probebelastung rechnen."
     }
   },
   "soil": {
@@ -209,6 +217,7 @@
     "bored": "Bohrpfahl",
     "timber": "Holzpfahl",
     "timber-extension": "Holzpfahl mit Betonaufsatz",
-    "steel-tube-open": "Stahlrohrpfahl, offenes Ende"
+    "steel-tube-open": "Stahlrohrpfahl, offenes Ende",
+    "hsp": "HSP-Pfahl"
   }
 }

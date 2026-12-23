@@ -66,7 +66,10 @@
     "openTubePlug": "Tube ouvert avec bouchon : pointe sur l'anneau d'acier ({{ring}} mm²) plus η = {{factor}} × la section intérieure ({{inner}} mm²), soit {{area}} mm². Le facteur η est votre hypothèse : montrez que le bouchon se forme, c'est-à-dire que le frottement à l'intérieur du tube atteint au moins la résistance de pointe sur la section intérieure (NEN 9997-1 art. 7.6.2.3(d)). Le programme ne calcule pas le frottement intérieur.",
     "openTubeNoPlug": "Tube ouvert sans bouchon : pointe sur l'anneau d'acier seul ({{ring}} mm²) ; le frottement à l'intérieur du tube n'est pas pris en compte. Selon NEN 9997-1 art. 7.6.2.3(d) il peut compter, limité à la résistance de pointe avec un bouchon solide ; c'est donc une borne inférieure.",
     "openTubeLarge": "Tube de plus de 500 mm : sans dispositions pour la formation d'un bouchon, la résistance de pointe est limitée à la plus petite valeur entre le frottement intérieur contre le bouchon et la résistance de pointe sur la section pleine (NEN 9997-1 art. 7.6.2.1(13)). Justifiez η sur cette base, ou calculez sans bouchon.",
-    "openTubeCoarse": "Tube ouvert dans du sable grossier (d50 ≥ 600 μm) ou du gravier (d50 ≥ 2 mm) : la résistance de cône pour le frottement latéral doit être réduite à 80 % (sable) ou 70 % (gravier) avant écrêtage ; en vibrofonçage 70 % ou 50 % (NEN 9997-1 art. 7.6.2.3(i)). Le programme ne l'applique pas ; vérifiez la granulométrie."
+    "openTubeCoarse": "Tube ouvert dans du sable grossier (d50 ≥ 600 μm) ou du gravier (d50 ≥ 2 mm) : la résistance de cône pour le frottement latéral doit être réduite à 80 % (sable) ou 70 % (gravier) avant écrêtage ; en vibrofonçage 70 % ou 50 % (NEN 9997-1 art. 7.6.2.3(i)). Le programme ne l'applique pas ; vérifiez la granulométrie.",
+    "pileTooLong": "Pieu trop long : {{length}} m (L/D = {{ratio}}), alors que la limite pour ce type de pieu est de {{max}} m. Choisissez une section plus grande, une pointe plus haute ou un autre type de pieu, ou saisissez la longueur admise par le fournisseur.",
+    "pileLong": "Pieu long : {{length}} m (L/D = {{ratio}}). À partir de {{from}} m, consultez le fournisseur ; la limite est de {{max}} m.",
+    "pileMaxLoad": "La valeur indicative de la charge de compression sur ce type de pieu est d'au plus {{max}} kN (valeur de calcul), même si le sol peut porter davantage."
   },
   "table": {
     "errors": {
@@ -92,7 +95,8 @@
       "kleefLevels": "au-dessus de la zone de frottement",
       "eaMissing": "EA manquant",
       "notComputable": "non calculable",
-      "factorsMissing": "pas de facteurs de pieu"
+      "factorsMissing": "pas de facteurs de pieu",
+      "pileTooLong": "pieu trop long"
     }
   },
   "report": {
@@ -188,6 +192,10 @@
       "name": "Pieu tubulaire en acier — pointe ouverte (tableau 2017)",
       "shortName": "Pieu tubulaire en acier — pointe ouverte",
       "conditions": "Tube ouvert sans plaque de pied. Pointe : anneau d'acier, ou avec bouchon l'anneau d'acier plus une part de la section intérieure que vous justifiez (art. 7.6.2.3(d) et 7.6.2.1(13)). Frottement latéral uniquement à l'extérieur ; la rigidité EA ne compte que l'anneau d'acier."
+    },
+    "concrete-hsp": {
+      "name": "Pieu HSP — tube provisoire vibré, coulé en place",
+      "conditions": "Tube provisoire fermé Ø180 mm, vibré à haute fréquence et retiré après bétonnage. Valeurs indicatives : jusqu'à 17 m de long, compression de calcul jusqu'à environ 250 kN, entraxe d'au moins 1,0 m ; pas en traction ni en pieu incliné. Pas de ligne propre dans le tableau 7.c de l'édition 2017 : utilisez les facteurs de classe de pieu de l'autodéclaration du système ou d'un essai de chargement."
     }
   },
   "soil": {
@@ -209,6 +217,7 @@
     "bored": "Pieu foré",
     "timber": "Pieu en bois",
     "timber-extension": "Pieu en bois avec rehausse en béton",
-    "steel-tube-open": "Pieu tubulaire en acier, pointe ouverte"
+    "steel-tube-open": "Pieu tubulaire en acier, pointe ouverte",
+    "hsp": "Pieu HSP"
   }
 }

@@ -66,7 +66,10 @@
     "openTubePlug": "Åbent rør med prop: spids over stålringen ({{ring}} mm²) plus η = {{factor}} × det indre tværsnit ({{inner}} mm²), i alt {{area}} mm². Propfaktoren η er din antagelse: vis at proppen dannes, dvs. at friktionen inde i røret mindst når spidsmodstanden over det indre tværsnit (NEN 9997-1 art. 7.6.2.3(d)). Programmet beregner ikke den indvendige friktion.",
     "openTubeNoPlug": "Åbent rør uden prop: spids kun over stålringen ({{ring}} mm²); friktionen inde i røret er ikke medregnet. Ifølge NEN 9997-1 art. 7.6.2.3(d) må den tælle, begrænset til spidsmodstanden med en fast prop; dette er derfor en nedre grænse.",
     "openTubeLarge": "Rør større end 500 mm: uden foranstaltninger til propdannelse er spidsmodstanden begrænset til den mindste af den indvendige friktion mod proppen og spidsmodstanden over det fulde tværsnit (NEN 9997-1 art. 7.6.2.1(13)). Begrund η herpå, eller regn uden prop.",
-    "openTubeCoarse": "Åbent rør i groft sand (d50 ≥ 600 μm) eller grus (d50 ≥ 2 mm): spidsmodstanden til overfladefriktion skal før afskæring reduceres til 80 % (sand) eller 70 % (grus); ved nedvibrering 70 % eller 50 % (NEN 9997-1 art. 7.6.2.3(i)). Programmet anvender ikke dette; kontroller kornstørrelsen."
+    "openTubeCoarse": "Åbent rør i groft sand (d50 ≥ 600 μm) eller grus (d50 ≥ 2 mm): spidsmodstanden til overfladefriktion skal før afskæring reduceres til 80 % (sand) eller 70 % (grus); ved nedvibrering 70 % eller 50 % (NEN 9997-1 art. 7.6.2.3(i)). Programmet anvender ikke dette; kontroller kornstørrelsen.",
+    "pileTooLong": "Pælen er for lang: {{length}} m (L/D = {{ratio}}), mens grænsen for denne pæletype er {{max}} m. Vælg en større dimension, en højere pælespids eller en anden pæletype, eller angiv den længde, leverandøren tillader.",
+    "pileLong": "Lang pæl: {{length}} m (L/D = {{ratio}}). Fra {{from}} m skal leverandøren kontaktes; grænsen er {{max}} m.",
+    "pileMaxLoad": "Den vejledende værdi for trykkraften på denne pæletype er højst {{max}} kN (regningsmæssig værdi), også selv om jorden kan bære mere."
   },
   "table": {
     "errors": {
@@ -92,7 +95,8 @@
       "kleefLevels": "over friktionszone",
       "eaMissing": "EA mangler",
       "notComputable": "kan ikke beregnes",
-      "factorsMissing": "ingen pælefaktorer"
+      "factorsMissing": "ingen pælefaktorer",
+      "pileTooLong": "pæl for lang"
     }
   },
   "report": {
@@ -188,6 +192,10 @@
       "name": "Stålrørspæl — åben spids (tabel 2017)",
       "shortName": "Stålrørspæl — åben spids",
       "conditions": "Åbent rør uden fodplade. Spids: stålring, eller med prop stålringen plus en del af det indre tværsnit, som du begrunder (art. 7.6.2.3(d) og 7.6.2.1(13)). Overfladefriktion kun udvendigt; stivheden EA regner kun med stålringen."
+    },
+    "concrete-hsp": {
+      "name": "HSP-pæl — nedvibreret hjælperør, støbt på stedet",
+      "conditions": "Lukket hjælperør Ø180 mm, nedvibreret med høj frekvens og trukket op efter støbning. Vejledende værdier: op til 17 m lang, regningsmæssigt tryk op til ca. 250 kN, centerafstand mindst 1,0 m; ikke som træk- eller skråpæl. Ingen egen række i tabel 7.c i 2017-udgaven: brug pæleklassefaktorerne fra pælesystemets egenerklæring eller fra en prøvebelastning."
     }
   },
   "soil": {
@@ -209,6 +217,7 @@
     "bored": "Boret pæl",
     "timber": "Træpæl",
     "timber-extension": "Træpæl med betonforlænger",
-    "steel-tube-open": "Stålrørspæl, åben spids"
+    "steel-tube-open": "Stålrørspæl, åben spids",
+    "hsp": "HSP-pæl"
   }
 }

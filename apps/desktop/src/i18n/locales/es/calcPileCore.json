@@ -66,7 +66,10 @@
     "openTubePlug": "Tubo abierto con tapón: punta sobre el anillo de acero ({{ring}} mm²) más η = {{factor}} × la sección interior ({{inner}} mm²), en total {{area}} mm². El factor η es su hipótesis: demuestre que se forma el tapón, es decir, que la fricción dentro del tubo alcanza al menos la resistencia de punta sobre la sección interior (NEN 9997-1 art. 7.6.2.3(d)). El programa no calcula la fricción interior.",
     "openTubeNoPlug": "Tubo abierto sin tapón: punta solo sobre el anillo de acero ({{ring}} mm²); no se incluye la fricción dentro del tubo. Según NEN 9997-1 art. 7.6.2.3(d) puede contar, limitada a la resistencia de punta con un tapón firme; esto es, por tanto, un límite inferior.",
     "openTubeLarge": "Tubo mayor de 500 mm: sin medidas para la formación del tapón, la resistencia de punta se limita al menor valor entre la fricción interior contra el tapón y la resistencia de punta sobre la sección completa (NEN 9997-1 art. 7.6.2.1(13)). Justifique η en ello, o calcule sin tapón.",
-    "openTubeCoarse": "Tubo abierto en arena gruesa (d50 ≥ 600 μm) o grava (d50 ≥ 2 mm): la resistencia de cono para la fricción del fuste debe reducirse al 80 % (arena) o 70 % (grava) antes del recorte; con vibrohinca 70 % o 50 % (NEN 9997-1 art. 7.6.2.3(i)). El programa no lo aplica; compruebe la granulometría."
+    "openTubeCoarse": "Tubo abierto en arena gruesa (d50 ≥ 600 μm) o grava (d50 ≥ 2 mm): la resistencia de cono para la fricción del fuste debe reducirse al 80 % (arena) o 70 % (grava) antes del recorte; con vibrohinca 70 % o 50 % (NEN 9997-1 art. 7.6.2.3(i)). El programa no lo aplica; compruebe la granulometría.",
+    "pileTooLong": "Pilote demasiado largo: {{length}} m (L/D = {{ratio}}), mientras que el límite para este tipo de pilote es {{max}} m. Elija una sección mayor, una punta más alta u otro tipo de pilote, o introduzca la longitud que admite el proveedor.",
+    "pileLong": "Pilote largo: {{length}} m (L/D = {{ratio}}). A partir de {{from}} m consulte al proveedor; el límite es {{max}} m.",
+    "pileMaxLoad": "El valor orientativo de la carga de compresión en este tipo de pilote es como máximo {{max}} kN (valor de cálculo), aunque el terreno soporte más."
   },
   "table": {
     "errors": {
@@ -92,7 +95,8 @@
       "kleefLevels": "sobre la zona de rozamiento",
       "eaMissing": "falta EA",
       "notComputable": "no calculable",
-      "factorsMissing": "sin factores de pilote"
+      "factorsMissing": "sin factores de pilote",
+      "pileTooLong": "pilote demasiado largo"
     }
   },
   "report": {
@@ -188,6 +192,10 @@
       "name": "Pilote tubular de acero — punta abierta (tabla 2017)",
       "shortName": "Pilote tubular de acero — punta abierta",
       "conditions": "Tubo abierto sin placa de base. Punta: anillo de acero, o con tapón el anillo más una parte de la sección interior que usted justifica (art. 7.6.2.3(d) y 7.6.2.1(13)). Fricción del fuste solo por fuera; la rigidez EA cuenta solo el anillo de acero."
+    },
+    "concrete-hsp": {
+      "name": "Pilote HSP — tubo auxiliar vibrado, hormigonado in situ",
+      "conditions": "Tubo auxiliar cerrado Ø180 mm, hincado por vibración de alta frecuencia y extraído tras el hormigonado. Valores orientativos: hasta 17 m de longitud, compresión de cálculo hasta unos 250 kN, separación entre ejes de al menos 1,0 m; no como pilote a tracción ni inclinado. Sin fila propia en la tabla 7.c de la edición 2017: use los factores de clase de pilote de la autodeclaración del sistema o de un ensayo de carga."
     }
   },
   "soil": {
@@ -209,6 +217,7 @@
     "bored": "Pilote perforado",
     "timber": "Pilote de madera",
     "timber-extension": "Pilote de madera con recrecido de hormigón",
-    "steel-tube-open": "Pilote tubular de acero, punta abierta"
+    "steel-tube-open": "Pilote tubular de acero, punta abierta",
+    "hsp": "Pilote HSP"
   }
 }

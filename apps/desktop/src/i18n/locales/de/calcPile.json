@@ -124,7 +124,13 @@
     "title": "Pfahlhöhen",
     "to": "Bis [m NAP]",
     "water": "Grundwasser",
-    "waterAria": "Grundwasser [m NAP]"
+    "waterAria": "Grundwasser [m NAP]",
+    "maxLength": "Maximale Pfahllänge",
+    "maxLengthAria": "Maximale Pfahllänge [m] (leer = Richtwert)",
+    "lengthOk": "Pfahllänge {{length}} m, L/D = {{ratio}}. Grenze {{max}} m.",
+    "lengthAttention": "Pfahllänge {{length}} m, L/D = {{ratio}}: Rücksprache mit dem Lieferanten. Grenze {{max}} m.",
+    "lengthTooLong": "Pfahllänge {{length}} m, L/D = {{ratio}}: länger als die Grenze von {{max}} m.",
+    "lengthNoLimit": "Pfahllänge {{length}} m, L/D = {{ratio}}. Kein Richtwert für diesen Pfahltyp."
   },
   "load": {
     "characteristic": "charakteristisch",

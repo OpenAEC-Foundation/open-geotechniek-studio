@@ -124,7 +124,13 @@
     "title": "Cotas del pilote",
     "to": "Hasta [m NAP]",
     "water": "Nivel freático",
-    "waterAria": "Nivel freático [m NAP]"
+    "waterAria": "Nivel freático [m NAP]",
+    "maxLength": "Longitud máxima del pilote",
+    "maxLengthAria": "Longitud máxima del pilote [m] (vacío = valor orientativo)",
+    "lengthOk": "Longitud del pilote {{length}} m, L/D = {{ratio}}. Límite {{max}} m.",
+    "lengthAttention": "Longitud del pilote {{length}} m, L/D = {{ratio}}: consulte al proveedor. Límite {{max}} m.",
+    "lengthTooLong": "Longitud del pilote {{length}} m, L/D = {{ratio}}: supera el límite de {{max}} m.",
+    "lengthNoLimit": "Longitud del pilote {{length}} m, L/D = {{ratio}}. Sin valor orientativo para este tipo de pilote."
   },
   "load": {
     "characteristic": "característica",

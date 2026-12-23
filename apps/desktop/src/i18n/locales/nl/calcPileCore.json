@@ -66,7 +66,10 @@
     "openTubePlug": "Open buis met prop: punt over de staalring ({{ring}} mm²) plus η = {{factor}} × de binnendoorsnede ({{inner}} mm²), samen {{area}} mm². De propfactor η is uw aanname: toon aan dat de prop zich vormt, dus dat de wrijving binnen in de buis ten minste de puntweerstand over de binnendoorsnede haalt (NEN 9997-1 art. 7.6.2.3(d)). De binnenwrijving rekent het programma niet.",
     "openTubeNoPlug": "Open buis zonder prop: punt alleen over de staalring ({{ring}} mm²); de wrijving binnen in de buis is niet meegenomen. Volgens NEN 9997-1 art. 7.6.2.3(d) mag die wel tellen, begrensd op de puntweerstand met een vaste prop; dit is dus een ondergrens.",
     "openTubeLarge": "Buis groter dan 500 mm: zonder voorzieningen voor propvorming is de puntweerstand begrensd op de kleinste van de binnenwrijving tegen de prop en de puntweerstand over de volle doorsnede (NEN 9997-1 art. 7.6.2.1(13)). Onderbouw η daarop, of reken zonder prop.",
-    "openTubeCoarse": "Open buis in grof zand (d50 ≥ 600 μm) of grind (d50 ≥ 2 mm): de conusweerstand voor de schachtwrijving moet vóór het afsnuiten worden verlaagd tot 80 % (zand) of 70 % (grind); bij intrillen 70 % of 50 % (NEN 9997-1 art. 7.6.2.3(i)). Het programma past dit niet toe; controleer de korrelgrootte."
+    "openTubeCoarse": "Open buis in grof zand (d50 ≥ 600 μm) of grind (d50 ≥ 2 mm): de conusweerstand voor de schachtwrijving moet vóór het afsnuiten worden verlaagd tot 80 % (zand) of 70 % (grind); bij intrillen 70 % of 50 % (NEN 9997-1 art. 7.6.2.3(i)). Het programma past dit niet toe; controleer de korrelgrootte.",
+    "pileTooLong": "Paal te lang: {{length}} m (L/D = {{ratio}}), terwijl {{max}} m de grens is voor dit paaltype. Kies een grotere maat, een hoger puntniveau of een ander paaltype, of vul de lengte in die de leverancier toestaat.",
+    "pileLong": "Lange paal: {{length}} m (L/D = {{ratio}}). Vanaf {{from}} m is overleg met de leverancier nodig; de grens is {{max}} m.",
+    "pileMaxLoad": "De richtwaarde voor de drukkracht op dit paaltype is hoogstens {{max}} kN (rekenwaarde), ook als de grond meer draagt."
   },
   "table": {
     "errors": {
@@ -92,7 +95,8 @@
       "kleefLevels": "boven kleefzone",
       "eaMissing": "EA ontbreekt",
       "notComputable": "niet berekenbaar",
-      "factorsMissing": "geen paalfactoren"
+      "factorsMissing": "geen paalfactoren",
+      "pileTooLong": "paal te lang"
     }
   },
   "report": {
@@ -188,6 +192,10 @@
       "name": "Stalen buispaal — open punt (tabel 2017)",
       "shortName": "Stalen buispaal — open punt",
       "conditions": "Open buis zonder voetplaat. Punt: staalring, of met prop de staalring plus een door u onderbouwd deel van de binnendoorsnede (art. 7.6.2.3(d) en 7.6.2.1(13)). Schachtwrijving alleen aan de buitenzijde; de stijfheid EA rekent alleen met de staalring."
+    },
+    "concrete-hsp": {
+      "name": "HSP-paal — ingetrilde hulpbuis, in de grond gevormd",
+      "conditions": "Gesloten hulpbuis Ø180 mm, hoogfrequent ingetrild en na het storten getrokken. Richtwaarden: tot 17 m lang, rekenwaarde druk tot circa 250 kN, hart-op-hart minstens 1,0 m; niet als trek- of schoorpaal. Geen eigen rij in tabel 7.c van de editie 2017: reken met de paalklassefactoren uit de zelfverklaring van het paalsysteem of uit een proefbelasting."
     }
   },
   "soil": {
@@ -209,6 +217,7 @@
     "bored": "Boorpaal",
     "timber": "Houten paal",
     "timber-extension": "Houten paal met betonopzetter",
-    "steel-tube-open": "Stalen buispaal, open punt"
+    "steel-tube-open": "Stalen buispaal, open punt",
+    "hsp": "HSP-paal"
   }
 }

@@ -14,7 +14,7 @@ import type { PileInput } from '../pile-bearing-capacity/types';
 import { computeLateral, type LateralInput } from '../laterally-loaded-pile/compute';
 import { renderCalc } from '../laterally-loaded-pile/report-pdf';
 import { adviceSummary, type AdviceSummary, type CptSummary } from './analysis';
-import { GENERAL, fmt, systemTexts } from './texts';
+import { GENERAL, fmt, lengthText, systemTexts } from './texts';
 import { drawSituationPdf } from './situation';
 import type { AdviceInput } from './types';
 import { reportPalette } from '../../../report/reportPalette';
@@ -99,6 +99,7 @@ export function buildAdviceReport(input: AdviceInput, ctx: ProjectContext): Uint
       kv(c, 'Paalsysteem', `${v.pileType}, ${v.isCircular ? 'Ø' : '□'}${v.sizeMm} mm${v.extension ? `, ${v.extension}` : ''}`);
       kv(c, 'Norm', v.standard);
       kv(c, 'Paalkop / paalpunt', `NAP ${fmt(v.topNap)} m / NAP ${fmt(v.toeNap)} m (sondering ${v.cptId ?? '-'})`);
+      kv(c, 'Paallengte', lengthText(v.length));
       if (v.ok) {
         kv(c, 'Netto draagvermogen', `Rc;net;d = ${nl(v.rcNetD, 0)} kN (negatieve kleef Fnk;d = ${nl(v.fnkD, 0)} kN)`);
         if (v.nEd > 0) kv(c, 'Toets', `NEd = ${nl(v.nEd, 0)} kN, u.c. = ${nl(v.uc, 2)}: ${v.uc <= 1 ? 'voldoet' : 'voldoet niet'}`);
@@ -207,6 +208,7 @@ function conclusions(s: AdviceSummary): string[] {
   const out: string[] = [];
   if (s.bearing) out.push(`De draagkrachtige laag ligt indicatief tussen NAP ${fmt(s.bearing.highest)} m en NAP ${fmt(s.bearing.lowest)} m.`);
   for (const v of s.vertical) {
+    if (v.length.status === 'tooLong') out.push(`${v.name}: de paal is met ${fmt(v.length.lengthM, 1)} m langer dan de grens van ${fmt(v.length.maxM!, 1)} m voor dit paaltype. Kies een grotere maat, een hoger puntniveau of een ander paaltype.`);
     if (!v.ok) { out.push(`${v.name}: niet berekend (${v.error}).`); continue; }
     out.push(`${v.name}: ${v.pileType} ${v.isCircular ? 'Ø' : '□'}${v.sizeMm} mm met de punt op NAP ${fmt(v.toeNap)} m geeft Rc;net;d = ${nl(v.rcNetD, 0)} kN${v.nEd > 0 ? ` (u.c. ${nl(v.uc, 2)}, ${v.uc <= 1 ? 'voldoet' : 'voldoet niet'})` : ''}.`);
     const best = v.choices.filter((ch) => ch.reached === v.tableCpts.length && ch.spreadM !== null).sort((a, b) => a.spreadM! - b.spreadM!)[0];

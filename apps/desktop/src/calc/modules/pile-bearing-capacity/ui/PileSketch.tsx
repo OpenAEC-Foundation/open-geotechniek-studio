@@ -35,6 +35,8 @@ const SKETCHES: Record<PileSystemId, ReactNode> = {
   auger: <><path d="M12 3h8v32h-8z" {...solid} />{flights(12, 20, 5, 31)}<path d="M12 35l4 3 4-3" {...line} /></>,
   // Avegaar binnen een boorbuis.
   "auger-cased": <><path d="M10 3v32M22 3v32" {...line} /><path d="M12.5 3h7v32h-7z" {...solid} strokeWidth={0.8} />{flights(12.5, 19.5, 5, 31)}<path d="M12.5 35l3.5 3 3.5-3" {...line} /></>,
+  // Slanke betonschacht binnen de getrokken hulpbuis.
+  hsp: <><path d="M13.5 3h5v33h-5z" {...solid} /><path d="M10.5 3v24M21.5 3v24" {...thin} strokeDasharray="2 2" /><path d="M12.5 36h7" {...line} /></>,
   // Brede geboorde schacht met vlakke voet.
   bored: <><path d="M9 3h14v33H9z" {...solid} /><path d="M9 9h14M9 15h14" {...thin} strokeDasharray="1.5 2.5" /></>,
   // Ronde houten paal, taps naar de punt.

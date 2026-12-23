@@ -124,7 +124,13 @@
     "title": "Paalniveaus",
     "to": "Tot [m NAP]",
     "water": "Grondwater",
-    "waterAria": "Grondwater [m NAP]"
+    "waterAria": "Grondwater [m NAP]",
+    "maxLength": "Maximale paallengte",
+    "maxLengthAria": "Maximale paallengte [m] (leeg = richtwaarde)",
+    "lengthOk": "Paallengte {{length}} m, L/D = {{ratio}}. Grens {{max}} m.",
+    "lengthAttention": "Paallengte {{length}} m, L/D = {{ratio}}: overleg met de leverancier. Grens {{max}} m.",
+    "lengthTooLong": "Paallengte {{length}} m, L/D = {{ratio}}: langer dan de grens van {{max}} m.",
+    "lengthNoLimit": "Paallengte {{length}} m, L/D = {{ratio}}. Geen richtwaarde voor dit paaltype."
   },
   "load": {
     "characteristic": "karakteristiek",

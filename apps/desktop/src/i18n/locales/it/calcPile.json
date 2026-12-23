@@ -124,7 +124,13 @@
     "title": "Quote del palo",
     "to": "A [m NAP]",
     "water": "Falda",
-    "waterAria": "Falda [m NAP]"
+    "waterAria": "Falda [m NAP]",
+    "maxLength": "Lunghezza massima del palo",
+    "maxLengthAria": "Lunghezza massima del palo [m] (vuoto = valore indicativo)",
+    "lengthOk": "Lunghezza del palo {{length}} m, L/D = {{ratio}}. Limite {{max}} m.",
+    "lengthAttention": "Lunghezza del palo {{length}} m, L/D = {{ratio}}: consultare il fornitore. Limite {{max}} m.",
+    "lengthTooLong": "Lunghezza del palo {{length}} m, L/D = {{ratio}}: supera il limite di {{max}} m.",
+    "lengthNoLimit": "Lunghezza del palo {{length}} m, L/D = {{ratio}}. Nessun valore indicativo per questo tipo di palo."
   },
   "load": {
     "characteristic": "caratteristico",
