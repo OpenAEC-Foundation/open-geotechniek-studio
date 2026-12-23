@@ -79,7 +79,7 @@ describe("paal per paalsysteem", () => {
     expect(part(grout, "core").schematic).toBe(true);
   });
   it("kent elk paalsysteem uit de catalogus een vorm toe die van kop tot punt loopt", () => {
-    for (const id of ["concrete-prefab-round", "steel-pipe-driven-closed", "concrete-screw-displacement", "concrete-screw-soil-displacing", "concrete-driven-casing-vibrated", "concrete-auger", "concrete-auger-cased", "concrete-bored", "timber-uniform", "timber-square"]) {
+    for (const id of ["concrete-prefab-round", "steel-pipe-driven-closed", "concrete-screw-displacement", "concrete-screw-soil-displacing", "concrete-driven-casing-vibrated", "concrete-auger", "concrete-auger-cased", "concrete-hsp", "concrete-bored", "timber-uniform", "timber-square"]) {
       const input = { ...base, pileTypeId: id, diameterMm: 300 };
       const parts = pileParts(input, getPileType(id), pileSystemIdOf(input));
       const body = parts.filter((p) => p.role !== "rebar" && p.role !== "blade" && p.role !== "core" && p.role !== "joint");

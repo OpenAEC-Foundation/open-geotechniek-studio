@@ -18,7 +18,7 @@ describe("paalsystemen", () => {
   it("biedt de systemen die een constructeur kiest, elk met bestaande tabelrijen", () => {
     expect(PILE_SYSTEMS.map((s) => s.id)).toEqual([
       "prefab-concrete", "steel-tube-closed", "steel-tube-open", "screw-injection", "screw-permanent-casing", "screw-lost-tip",
-      "screw-soil-displacing", "vibro", "auger", "auger-cased", "bored", "timber", "timber-extension",
+      "screw-soil-displacing", "vibro", "auger", "auger-cased", "hsp", "bored", "timber", "timber-extension",
     ]);
     for (const s of PILE_SYSTEMS) for (const id of s.typeIds) expect(getPileType(id), id).toBeDefined();
     // Elke tabelrij uit de catalogus hoort bij een systeem.
@@ -29,7 +29,7 @@ describe("paalsystemen", () => {
     const constant: Array<[PileSystemId, number]> = [
       ["prefab-concrete", 4], ["steel-tube-closed", Math.PI], ["steel-tube-open", Math.PI], ["screw-injection", Math.PI], ["screw-permanent-casing", Math.PI],
       ["screw-lost-tip", Math.PI], ["screw-soil-displacing", Math.PI], ["vibro", Math.PI], ["auger", Math.PI],
-      ["auger-cased", Math.PI], ["bored", Math.PI],
+      ["auger-cased", Math.PI], ["hsp", Math.PI], ["bored", Math.PI],
     ];
     it.each(constant)("%s: over de hele lengte dezelfde omtrek", (systemId, shape) => {
       const input = { ...applyPileSystem({ ...base, pileTypeId: "onbekend" }, systemId), diameterMm: 400 };

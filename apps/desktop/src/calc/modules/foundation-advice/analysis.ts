@@ -7,6 +7,7 @@ import { analyzeLayers } from '../../../utils/layerAnalysis';
 import { computePile } from '../pile-bearing-capacity/compute';
 import type { PileInput, PileResult } from '../pile-bearing-capacity/types';
 import { resolvePileType } from '../pile-bearing-capacity/catalog';
+import { checkPileLength, type LengthCheck } from '../pile-bearing-capacity/pile-limits';
 import { getStandard } from '../pile-bearing-capacity/standards';
 import { chooseLevels, computeCapacityMatrix, defaultCapacityConfig, type SizeChoice } from '../pile-bearing-capacity/capacity-table';
 import type { LateralInput } from '../laterally-loaded-pile/compute';
@@ -45,6 +46,8 @@ export interface VerticalSummary {
   cptId: string | null; topNap: number; toeNap: number; nEd: number;
   ok: boolean; error?: string; rcNetD: number; fnkD: number; uc: number; warnings: string[];
   extension?: string;
+  /** Paallengte tegen de grens van het paaltype. */
+  length: LengthCheck;
   choices: SizeChoice[]; target?: { minKn: number; maxKn: number }; tableCpts: string[];
 }
 export interface LateralSummaryRow { name: string; count: number; h: number; m: number; n: number; lengthM: number; sizeMm: number; ok: boolean; uc: number | null; yHeadMm: number; mMax: number; passes: boolean }
@@ -69,7 +72,7 @@ export function summarizeCalculations(calcs: CalculationInstance[], ctx: Project
         cptId: input.cptId, topNap: input.pileTopNap, toeNap: input.pileToeNap, nEd: input.nEd,
         ok: r.ok, error: r.error, rcNetD: r.summary.rcNetD, fnkD: r.negKleef.fnkD, uc: r.summary.unityCheck, warnings: r.warnings,
         extension: ext ? `betonopzetter ${ext.isCircular ? 'Ø' : ''}${ext.sizeMm}${ext.isCircular ? '' : `×${ext.sizeMm}`} mm tot de las op NAP ${ext.jointNap.toFixed(2)} m` : undefined,
-        choices, target, tableCpts,
+        length: checkPileLength(input), choices, target, tableCpts,
       });
     } else if (c.moduleId === 'laterally-loaded-pile') {
       const input = c.input as LateralInput;

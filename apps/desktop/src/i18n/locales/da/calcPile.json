@@ -124,7 +124,13 @@
     "title": "Pælekoter",
     "to": "Til [m NAP]",
     "water": "Grundvand",
-    "waterAria": "Grundvand [m NAP]"
+    "waterAria": "Grundvand [m NAP]",
+    "maxLength": "Største pælelængde",
+    "maxLengthAria": "Største pælelængde [m] (tom = vejledende værdi)",
+    "lengthOk": "Pælelængde {{length}} m, L/D = {{ratio}}. Grænse {{max}} m.",
+    "lengthAttention": "Pælelængde {{length}} m, L/D = {{ratio}}: kontakt leverandøren. Grænse {{max}} m.",
+    "lengthTooLong": "Pælelængde {{length}} m, L/D = {{ratio}}: længere end grænsen på {{max}} m.",
+    "lengthNoLimit": "Pælelængde {{length}} m, L/D = {{ratio}}. Ingen vejledende værdi for denne pæletype."
   },
   "load": {
     "characteristic": "karakteristisk",

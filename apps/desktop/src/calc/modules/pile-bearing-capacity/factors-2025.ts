@@ -49,6 +49,8 @@ export const FACTORS_2025: FactorTable2025 = {
   // Grondverdringende schroefpaal en verbuisde avegaarpaal (DPA)
   "concrete-screw-soil-displacing": {},
   "concrete-auger-cased": {},
+  // HSP-paal
+  "concrete-hsp": {},
   // Avegaarpaal en boorpaal
   "concrete-auger": {},
   "concrete-bored": {},

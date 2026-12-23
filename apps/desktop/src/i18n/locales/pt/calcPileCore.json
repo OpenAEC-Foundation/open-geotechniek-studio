@@ -66,7 +66,10 @@
     "openTubePlug": "Tubo aberto com tampão: ponta sobre o anel de aço ({{ring}} mm²) mais η = {{factor}} × a secção interior ({{inner}} mm²), no total {{area}} mm². O fator η é a sua hipótese: demonstre que o tampão se forma, ou seja, que o atrito dentro do tubo atinge pelo menos a resistência de ponta sobre a secção interior (NEN 9997-1 art. 7.6.2.3(d)). O programa não calcula o atrito interior.",
     "openTubeNoPlug": "Tubo aberto sem tampão: ponta só sobre o anel de aço ({{ring}} mm²); o atrito dentro do tubo não é considerado. Segundo a NEN 9997-1 art. 7.6.2.3(d) pode contar, limitado à resistência de ponta com tampão firme; isto é, portanto, um limite inferior.",
     "openTubeLarge": "Tubo maior que 500 mm: sem medidas para a formação do tampão, a resistência de ponta é limitada ao menor valor entre o atrito interior contra o tampão e a resistência de ponta sobre a secção cheia (NEN 9997-1 art. 7.6.2.1(13)). Justifique η com base nisso, ou calcule sem tampão.",
-    "openTubeCoarse": "Tubo aberto em areia grossa (d50 ≥ 600 μm) ou seixo (d50 ≥ 2 mm): a resistência de cone para o atrito lateral deve ser reduzida a 80 % (areia) ou 70 % (seixo) antes do corte; com vibração 70 % ou 50 % (NEN 9997-1 art. 7.6.2.3(i)). O programa não aplica isto; verifique a granulometria."
+    "openTubeCoarse": "Tubo aberto em areia grossa (d50 ≥ 600 μm) ou seixo (d50 ≥ 2 mm): a resistência de cone para o atrito lateral deve ser reduzida a 80 % (areia) ou 70 % (seixo) antes do corte; com vibração 70 % ou 50 % (NEN 9997-1 art. 7.6.2.3(i)). O programa não aplica isto; verifique a granulometria.",
+    "pileTooLong": "Estaca demasiado longa: {{length}} m (L/D = {{ratio}}), quando o limite para este tipo de estaca é {{max}} m. Escolha uma secção maior, uma ponta mais alta ou outro tipo de estaca, ou introduza o comprimento permitido pelo fornecedor.",
+    "pileLong": "Estaca longa: {{length}} m (L/D = {{ratio}}). A partir de {{from}} m consulte o fornecedor; o limite é {{max}} m.",
+    "pileMaxLoad": "O valor indicativo da carga de compressão neste tipo de estaca é no máximo {{max}} kN (valor de cálculo), mesmo que o solo suporte mais."
   },
   "table": {
     "errors": {
@@ -92,7 +95,8 @@
       "kleefLevels": "acima da zona de atrito",
       "eaMissing": "EA em falta",
       "notComputable": "não calculável",
-      "factorsMissing": "sem fatores de estaca"
+      "factorsMissing": "sem fatores de estaca",
+      "pileTooLong": "estaca demasiado longa"
     }
   },
   "report": {
@@ -188,6 +192,10 @@
       "name": "Estaca tubular de aço — ponta aberta (tabela 2017)",
       "shortName": "Estaca tubular de aço — ponta aberta",
       "conditions": "Tubo aberto sem placa de base. Ponta: anel de aço, ou com tampão o anel mais uma parte da secção interior que justifica (art. 7.6.2.3(d) e 7.6.2.1(13)). Atrito lateral só no exterior; a rigidez EA conta só o anel de aço."
+    },
+    "concrete-hsp": {
+      "name": "Estaca HSP — tubo auxiliar vibrado, betonada in situ",
+      "conditions": "Tubo auxiliar fechado Ø180 mm, cravado por vibração de alta frequência e retirado após a betonagem. Valores indicativos: até 17 m de comprimento, compressão de cálculo até cerca de 250 kN, distância entre eixos de pelo menos 1,0 m; não como estaca à tração nem inclinada. Sem linha própria na tabela 7.c da edição de 2017: use os fatores de classe de estaca da autodeclaração do sistema ou de um ensaio de carga."
     }
   },
   "soil": {
@@ -209,6 +217,7 @@
     "bored": "Estaca moldada",
     "timber": "Estaca de madeira",
     "timber-extension": "Estaca de madeira com prolongamento em betão",
-    "steel-tube-open": "Estaca tubular de aço, ponta aberta"
+    "steel-tube-open": "Estaca tubular de aço, ponta aberta",
+    "hsp": "Estaca HSP"
   }
 }

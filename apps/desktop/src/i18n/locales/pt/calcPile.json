@@ -124,7 +124,13 @@
     "title": "Cotas da estaca",
     "to": "Até [m NAP]",
     "water": "Nível freático",
-    "waterAria": "Nível freático [m NAP]"
+    "waterAria": "Nível freático [m NAP]",
+    "maxLength": "Comprimento máximo da estaca",
+    "maxLengthAria": "Comprimento máximo da estaca [m] (vazio = valor indicativo)",
+    "lengthOk": "Comprimento da estaca {{length}} m, L/D = {{ratio}}. Limite {{max}} m.",
+    "lengthAttention": "Comprimento da estaca {{length}} m, L/D = {{ratio}}: consulte o fornecedor. Limite {{max}} m.",
+    "lengthTooLong": "Comprimento da estaca {{length}} m, L/D = {{ratio}}: ultrapassa o limite de {{max}} m.",
+    "lengthNoLimit": "Comprimento da estaca {{length}} m, L/D = {{ratio}}. Sem valor indicativo para este tipo de estaca."
   },
   "load": {
     "characteristic": "característica",

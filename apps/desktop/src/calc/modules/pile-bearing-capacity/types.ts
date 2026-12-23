@@ -164,6 +164,8 @@ export interface PileInput {
   projectFactors?: ProjectPileFactors;
   pileTopNap: number;          // 0.34
   pileToeNap: number;          // -14.50
+  /** Eigen grens voor de paallengte [m]; ontbrekend = de richtwaarde van het paaltype (pile-limits.ts). */
+  maxLengthM?: number;
   waterNap: number;            // -0.16
   excavationNap: number;       // 0.84
   nEd: number;                 // 324 kN
@@ -281,7 +283,7 @@ export interface SummaryResult {
 }
 
 /** Taalonafhankelijke soort fout, voor de draagvermogentabel (de fouttekst zelf is vertaald). */
-export type PileErrorCode = "cptTooShort" | "kleefLevels" | "eaMissing" | "factorsMissing";
+export type PileErrorCode = "cptTooShort" | "kleefLevels" | "eaMissing" | "factorsMissing" | "pileTooLong";
 
 export interface PileResult {
   ok: boolean;

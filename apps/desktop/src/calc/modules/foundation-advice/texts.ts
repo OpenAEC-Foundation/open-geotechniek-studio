@@ -1,6 +1,7 @@
 // Vaste teksten van het funderingsadvies. Algemene hoofdstukken staan in elk
 // advies; de paalsysteemteksten volgen uit de gekozen paaltypen. De teksten
 // zijn conceptteksten: de adviseur controleert en vult ze aan.
+import type { LengthCheck } from '../pile-bearing-capacity/pile-limits';
 import type { AdviceInput } from './types';
 
 export const GENERAL = {
@@ -29,6 +30,14 @@ export const GENERAL = {
     'Zakkingsverschillen tussen paalgroepen, groepswerking en de invloed op belendingen zijn niet berekend, tenzij in dit advies vermeld.',
   ],
 };
+
+/** Paallengte met L/D en de grens, voor het rapport. */
+export function lengthText(l: LengthCheck): string {
+  const own = `${fmt(l.lengthM, 1)} m, L/D = ${fmt(l.slenderness, 0)}`;
+  if (l.maxM === undefined) return `${own}; geen richtwaarde voor de grootste lengte`;
+  const limit = `grens ${fmt(l.maxM, 1)} m${l.own ? ' (opgegeven)' : l.maxSlenderness ? ` (${l.maxSlenderness} x D)` : ''}`;
+  return `${own}; ${limit}: ${l.status === 'tooLong' ? 'te lang' : l.status === 'attention' ? `voldoet, overleg met de leverancier nodig vanaf ${fmt(l.attentionM!, 1)} m` : 'voldoet'}`;
+}
 
 /** Teksten per paalsysteem, op materiaal en type. */
 export function systemTexts(pileTypeId: string, material: string, hasExtension: boolean): { title: string; paragraphs: string[] } {
@@ -59,6 +68,16 @@ export function systemTexts(pileTypeId: string, material: string, hasExtension: 
       'Prefab betonpalen worden geheid. Dit veroorzaakt trillingen en geluid; beoordeel vooraf het risico op schade aan belendingen en houd de wettelijke geluidsgrenzen aan.',
       'Kalenderen van de palen (het meten van de zakking per klap) geeft een controle op het bereiken van de draagkrachtige laag.',
       'Ligt de draagkrachtige laag hoger dan voorzien, dan mag de paal niet verder worden doorgeheid dan nodig; bij een lagere laag is een langere paal of een andere oplossing nodig.',
+      'De paallengte is begrensd door transport en heiwerk: als richtwaarde 80 maal de schachtmaat, met overleg vanaf 70 maal. De leverancier bevestigt de leverbare lengte.',
+    ],
+  };
+  if (pileTypeId.includes('hsp')) return {
+    title: 'HSP-palen (in de grond gevormd)',
+    paragraphs: [
+      'Een gesloten stalen hulpbuis wordt hoogfrequent ingetrild, met beton gevuld en daarna getrokken. Beoordeel vooraf het risico van de trillingen voor belendingen.',
+      'Richtwaarden: tot 17 m lang en een rekenwaarde van de drukkracht tot circa 250 kN. De afstand tussen de palen en tot een belending is minstens circa 1,0 m; de werkhoogte minstens 6 m.',
+      'Zonder wapening over de volle lengte is de paal niet geschikt voor trek. Als schoorpaal is hij niet toepasbaar.',
+      'Overleg bij slappe lagen met de leverancier over de uitvoerbaarheid en rijd na het aanbrengen niet met zwaar materieel tussen de palen.',
     ],
   };
   if (pileTypeId.includes('auger')) return {

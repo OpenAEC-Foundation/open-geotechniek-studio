@@ -124,7 +124,13 @@
     "title": "Poziomy pala",
     "to": "Do [m NAP]",
     "water": "Woda gruntowa",
-    "waterAria": "Woda gruntowa [m NAP]"
+    "waterAria": "Woda gruntowa [m NAP]",
+    "maxLength": "Maksymalna długość pala",
+    "maxLengthAria": "Maksymalna długość pala [m] (puste = wartość orientacyjna)",
+    "lengthOk": "Długość pala {{length}} m, L/D = {{ratio}}. Granica {{max}} m.",
+    "lengthAttention": "Długość pala {{length}} m, L/D = {{ratio}}: skonsultuj się z dostawcą. Granica {{max}} m.",
+    "lengthTooLong": "Długość pala {{length}} m, L/D = {{ratio}}: przekracza granicę {{max}} m.",
+    "lengthNoLimit": "Długość pala {{length}} m, L/D = {{ratio}}. Brak wartości orientacyjnej dla tego typu pala."
   },
   "load": {
     "characteristic": "charakterystyczne",

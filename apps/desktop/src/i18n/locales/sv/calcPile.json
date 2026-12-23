@@ -124,7 +124,13 @@
     "title": "Pålnivåer",
     "to": "Till [m NAP]",
     "water": "Grundvatten",
-    "waterAria": "Grundvatten [m NAP]"
+    "waterAria": "Grundvatten [m NAP]",
+    "maxLength": "Största pållängd",
+    "maxLengthAria": "Största pållängd [m] (tomt = riktvärde)",
+    "lengthOk": "Pållängd {{length}} m, L/D = {{ratio}}. Gräns {{max}} m.",
+    "lengthAttention": "Pållängd {{length}} m, L/D = {{ratio}}: samråd med leverantören. Gräns {{max}} m.",
+    "lengthTooLong": "Pållängd {{length}} m, L/D = {{ratio}}: längre än gränsen på {{max}} m.",
+    "lengthNoLimit": "Pållängd {{length}} m, L/D = {{ratio}}. Inget riktvärde för denna påltyp."
   },
   "load": {
     "characteristic": "karakteristisk",

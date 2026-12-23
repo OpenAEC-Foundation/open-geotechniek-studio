@@ -124,7 +124,13 @@
     "title": "Niveaux du pieu",
     "to": "À [m NAP]",
     "water": "Nappe phréatique",
-    "waterAria": "Nappe phréatique [m NAP]"
+    "waterAria": "Nappe phréatique [m NAP]",
+    "maxLength": "Longueur maximale du pieu",
+    "maxLengthAria": "Longueur maximale du pieu [m] (vide = valeur indicative)",
+    "lengthOk": "Longueur du pieu {{length}} m, L/D = {{ratio}}. Limite {{max}} m.",
+    "lengthAttention": "Longueur du pieu {{length}} m, L/D = {{ratio}} : consultez le fournisseur. Limite {{max}} m.",
+    "lengthTooLong": "Longueur du pieu {{length}} m, L/D = {{ratio}} : dépasse la limite de {{max}} m.",
+    "lengthNoLimit": "Longueur du pieu {{length}} m, L/D = {{ratio}}. Pas de valeur indicative pour ce type de pieu."
   },
   "load": {
     "characteristic": "caractéristique",
