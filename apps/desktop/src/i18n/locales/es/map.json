@@ -100,6 +100,7 @@
     "fileName": "mapa"
   },
   "bro": {
+    "requestTimeout": "El servicio BRO no responde en {{seconds}} segundos. Inténtelo de nuevo.",
     "docChangedKeep": "El documento activo ha cambiado; se conserva la selección restante.",
     "docChanged": "El documento activo ha cambiado.",
     "added": "{{n}} CPT de BRO añadidos",
