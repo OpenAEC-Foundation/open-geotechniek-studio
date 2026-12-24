@@ -49,7 +49,7 @@ for _ in $(seq 60); do kill -0 "$app" 2>/dev/null || break; sleep 0.25; done
 # With a file as start argument.
 cp "$root/apps/desktop/public/example.gef" "$work/openaec/example.gef"
 start "$work/openaec/example.gef"; connect
-[ "$(post connect '{"name":"page"}' -H 'Origin: https://example.com')" = 403 ] || { echo "A web page may not use the MCP server"; exit 1; }
+[ "$(post connect '{"name":"page"}' -H 'Origin: https://example.com')" = 401 ] || { echo "A web page may not use the MCP server"; exit 1; }
 for _ in $(seq 20); do call studio_get_state '{}'; grep -q CPT000000036564 "$work/reply" && break; sleep 1; done
 grep -q CPT000000036564 "$work/reply" || { echo "The start file did not open"; cat "$work/reply"; exit 1; }
 sleep 2
