@@ -1,5 +1,5 @@
 // PDF-uitdraai damwand, met dezelfde kop, voet en opmaak als de andere rekenbladen.
-import { jsPDF } from "jspdf";
+import { reportDoc } from "../../../report/reportDoc";
 import type { ProjectContext } from "../../framework/types";
 import { M, TOTAL_PAGES_TOKEN, type Cursor, formula, kv, makeCursor, nl, paragraph, sectionTitle, table } from "../pile-bearing-capacity/parts/pile-report-pdf";
 import type { BlumCase } from "./blum";
@@ -124,7 +124,7 @@ export function buildWallReport(raw: WallInput, r: WallResult, ctx: ProjectConte
   if (!r.ok) throw new Error(r.error);
   const i = normalizeWallInput(raw), sheet = i.construction === "sheet-pile", posts = i.construction === "posts", anchored = hasAnchor(i), subject = sheet ? "Damwand" : "Beschoeiing";
   const meta = ctx.projectMeta, f = { ...DEFAULT_FACTORS, ...i.factors }, u = r.uls, s = r.sls, sc = u.scenario, a = i.anchor;
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const doc = reportDoc({ unit: "mm", format: "a4" });
   const c = makeCursor(doc, { number: meta.project_number || "-", description: meta.title || subject, norm: sheet ? NORM : NORM_REVETMENT, date: reportDate(meta.date), author: meta.author || "Open Geotechniek Studio", onderdeel: subject });
 
   sectionTitle(c, `${sheet ? "Damwand" : posts ? "Beschoeiing van palen met schotten," : "Beschoeiing van planken,"} ${r.section.label}, ${anchored ? (a.kind === "strut" ? "enkel gestempeld" : a.kind === "grout" ? "met groutankers" : "enkel verankerd") : "onverankerd"}`, sheet ? NORM : NORM_REVETMENT);

@@ -63,7 +63,7 @@ export function CapacityTable({input,cpts,onChange,onOpen,cptId=null,onFocusCpt}
   {!config.cptIds.length&&<p role="status">{t('table.selectCpt','Selecteer ten minste één sondering.')}</p>}
   {computed.m&&config.cptIds.length>0&&<>
    {!focused&&<GoverningOverview systems={overview} cpts={cpts} targetsKn={overviewTargets(config)} focus={id=>onFocusCpt?.(id)} />}
-   {!focused&&<PilePlanExportButton m={computed.m} cpts={cpts} />}
+   {!focused&&<PilePlanExportButton m={computed.m} cpts={cpts} input={input} onTension={id=>update({tensionCalcId:id})} />}
    {!focused&&<ChoiceTable m={computed.m} choices={computed.choices} sizeLabel={sizeLabel} open={open} focus={id=>onFocusCpt?.(id)} />}
    <Legend target={computed.m.target} />
    <div className={focused?'capacity-cpt-single':'capacity-cpt-list'}>
@@ -73,7 +73,7 @@ export function CapacityTable({input,cpts,onChange,onOpen,cptId=null,onFocusCpt}
  </section>;
 }
 
-function Settings({input,cpts,config,update}:{input:PileInput;cpts:Map<string,Cpt>;config:Required<CapacityTableConfig>;update:(p:Partial<CapacityTableConfig>)=>void}) {
+function Settings({input,cpts,config,update}:{input:PileInput;cpts:Map<string,Cpt>;config:ReturnType<typeof defaultCapacityConfig>;update:(p:Partial<CapacityTableConfig>)=>void}) {
  const names=[...new Set([...cpts.keys(),...config.cptIds])];
  const std=standardSizes(input.pileTypeId,input.presets);
  const sizesKey=config.sizesMm.join(' '),levelsKey=config.toeNaps.join(';');

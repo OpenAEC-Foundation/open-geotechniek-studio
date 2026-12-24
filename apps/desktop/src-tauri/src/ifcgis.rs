@@ -495,6 +495,11 @@ pub fn load(text: &str) -> Result<ProjectFile, CptError> {
     let raw: Value = serde_json::from_str(text)
         .map_err(|e| CptError::InvalidGef(format!("ifcgis parse: {e}")))?;
 
+    if embedded_project(&raw).is_none() {
+        if let Some(project) = crate::project_nodes::project(&raw) {
+            return serde_json::from_value(project).map_err(|e| CptError::InvalidGef(format!("ifcx project: {e}")));
+        }
+    }
     if looks_like_ifcx(&raw) {
         return from_ifcx_json(text);
     }

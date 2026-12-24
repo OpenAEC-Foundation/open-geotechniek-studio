@@ -21,7 +21,7 @@ import PdfCropDialog from "./PdfCropDialog";
 import OffertesDialog from "./OffertesDialog";
 import IfcxPreviewDialog from "./IfcxPreviewDialog";
 import "./SonderingstekeningView.css";
-import { useReportBrand } from "../../report/reportBrand";
+import { useReportBrand } from "../../report/useReportBrand";
 import {
   getPlaceSoort,
   resolveSoort,
@@ -76,13 +76,13 @@ const WGS84_TO_RD = proj4("WGS84", "EPSG:28992");
 const GROTE_KERK_DORDRECHT = { lat: 51.8136, lon: 4.66135, zoom: 17 } as const;
 
 /**
- * Sleutel van de laatst uitgevoerde sondering-auto-fit — bewust op
+ * Sleutels van de uitgevoerde sondering-auto-fits — bewust op
  * MODULE-niveau (niet useRef) zodat hij tab-switch-remounts overleeft.
  * Eerste opening van een sondering → auto-fit; daaropvolgende remounts
  * met dezelfde sondering/papier → de opgeslagen (evt. handmatig
  * aangepaste) viewport wint. Zie het auto-fit- en restore-effect.
  */
-let fittedTekeningKey: string | null = null;
+const fittedTekeningen = new Set<string>();
 
 /** Escape gebruikerstekst voor veilige injectie in een divIcon-HTML-string
  *  (opmerkingen kunnen &, <, > bevatten). */
@@ -215,6 +215,8 @@ interface OverlayDrop {
    *  current map centre. RD coords; converted to lat/lon for bounds. */
   centerLat?: number;
   centerLon?: number;
+  /** Draaiing in graden, met de klok mee. */
+  rotation?: number;
 }
 
 /**
@@ -971,11 +973,6 @@ export default function SonderingstekeningView() {
   const [multiSelection, setMultiSelection] = useState<MultiItem[]>([]);
   const multiSelectionRef = useRef<MultiItem[]>([]);
   useEffect(() => { multiSelectionRef.current = multiSelection; }, [multiSelection]);
-  // Rotatie (graden, klokwise) voor de actieve image/svg overlay.
-  // Wordt door de ribbon-rotate-knop opgehoogd en als CSS transform
-  // toegepast in een effect dat de Leaflet imageOverlay DOM-element
-  // bewerkt. Markers + rasters hebben hun eigen rotatie elders.
-  const [overlayRotation, setOverlayRotation] = useState(0);
   // Legacy state — kept off the render path. Base/overlay layer
   // selection is now driven entirely by the GisLayerPanel sidebar.
   /** Per-overlay enable flags for the PDOK overlay-tile layers. None
@@ -1154,6 +1151,8 @@ export default function SonderingstekeningView() {
       cpts: [],
     };
   }, [activeDocId, documents]);
+  // Een tekening uit een bestand vullen we niet zelf aan: bekijken wijzigt niets.
+  const drawingFromFile = documents.some((d) => d.id === activeDocId && d.kind === "project" && d.savedLayout?.tekening !== undefined);
 
   // ── Move-mode keyboard-shortcuts (M = MV in Revit, G in Blender) ─
   // Start een vrije verplaatsing van het geselecteerde object: cursor
@@ -1297,7 +1296,7 @@ export default function SonderingstekeningView() {
   // met 2 sonderingen dan moet zoom-fit van die sonderingen
   // overrulen op de standaard locatie".
   //
-  // De fit-guard leeft op MODULE-niveau (zie `fittedTekeningKey` boven de
+  // De fit-guard leeft op MODULE-niveau (zie `fittedTekeningen` boven de
   // component) zodat hij tab-switch-remounts overleeft: de eerste keer dat
   // een sondering opent zoomt de kaart erheen, maar wie daarna handmatig
   // pant/zoomt en even naar een andere tab gaat, krijgt bij terugkomst de
@@ -1322,8 +1321,8 @@ export default function SonderingstekeningView() {
     // elke render opnieuw fitten (handmatige pan/zoom blijft staan) maar wél
     // reageren op openen/wisselen + papierwissel.
     const key = `cpts:${activeDocId}:${paperSize}`;
-    if (fittedTekeningKey === key) return;
-    fittedTekeningKey = key;
+    if (fittedTekeningen.has(key)) return;
+    fittedTekeningen.add(key);
 
     // ── Centreer + kies de kleinste preset-schaal ──
     // Center op geografisch midden in RD-meters.
@@ -1363,7 +1362,7 @@ export default function SonderingstekeningView() {
 
   // Auto-seed title block from active doc the first time the project changes.
   useEffect(() => {
-    if (!project) return;
+    if (!project || drawingFromFile) return;
     setTitleBlock((tb) => ({
       ...tb,
       project: tb.project || project.title || "",
@@ -1386,7 +1385,7 @@ export default function SonderingstekeningView() {
   // maar nooit een handmatig ingevuld adres overschrijft.
   const addressSeedRef = useRef<string>("");
   useEffect(() => {
-    if (!mapView || mapView.lat === 0) return;
+    if (!mapView || mapView.lat === 0 || drawingFromFile) return;
     // Grof gerasterd centrum (≈100 m) zodat kleine pans niet telkens
     // opnieuw fetchen.
     const key = `${mapView.lat.toFixed(3)},${mapView.lon.toFixed(3)}`;
@@ -2519,31 +2518,21 @@ export default function SonderingstekeningView() {
         L.DomEvent.stopPropagation(e);
         setSelection({ kind: "overlay", id: overlay.id });
       });
+      // Leaflet zet de plaats in dezelfde transform; de draaiing komt daar steeds achter.
+      const place = ov as unknown as { _reset: () => void };
+      const reset = place._reset;
+      place._reset = function () {
+        reset.call(ov);
+        const el = ov.getElement();
+        if (!el || !overlay.rotation) return;
+        el.style.transformOrigin = "center center";
+        el.style.transform += ` rotate(${overlay.rotation}deg)`;
+      };
       ov.addTo(map);
       overlayLayerRef.current = ov;
     };
     img.src = overlay.src;
   }, [overlay, selection, overlayInForeground]);
-
-  // Reset overlay-rotatie wanneer de gebruiker een NIEUWE overlay
-  // importeert (anders zou de volgende image meteen op de oude hoek
-  // staan, wat verwarrend is).
-  useEffect(() => {
-    setOverlayRotation(0);
-  }, [overlay?.id]);
-
-  // Pas overlay-rotatie toe via CSS transform op het Leaflet <img>
-  // element. L.ImageOverlay heeft .getElement() dat het onderliggende
-  // DOM-element teruggeeft. We forceren transform-origin: center zodat
-  // de afbeelding om zijn middelpunt draait, niet om de bounds-hoek.
-  useEffect(() => {
-    const ov = overlayLayerRef.current;
-    if (!ov) return;
-    const el = ov.getElement();
-    if (!el) return;
-    el.style.transform = `rotate(${overlayRotation}deg)`;
-    el.style.transformOrigin = "center center";
-  }, [overlayRotation, overlay?.id]);
 
   // ── DEV-only: expose setOverlay + setSelection + useCptStore op
   // window zodat de Claude-Preview MCP een test-overlay/project kan
@@ -4358,7 +4347,7 @@ export default function SonderingstekeningView() {
     //   - raster: rotation-property optellen (modulo 360 voor netheid)
     //   - overlay (image/svg): we voegen rotation toe via een
     //     custom CSS-transform op de Leaflet imageOverlay element
-    //     en bewaren de hoek in een nieuwe state (overlayRotation).
+    //     en bewaren de hoek in een nieuwe state (overlay.rotation).
     //   - marker / coord-tag: nog niet rotatable (rond symbool of
     //     puur tekstlabel — rotatie heeft daar geen visuele zin)
     const onRotate = (e: Event) => {
@@ -4380,7 +4369,7 @@ export default function SonderingstekeningView() {
           ),
         );
       } else if (sel.kind === "overlay" && overlayLayerRef.current) {
-        setOverlayRotation((d) => ((d + deg) % 360 + 360) % 360);
+        setOverlay((ov) => ov && { ...ov, rotation: (((ov.rotation ?? 0) + deg) % 360 + 360) % 360 });
       } else {
         setToast(t("rotate.notRotatable", "Dit objecttype kun je niet roteren"));
         setTimeout(() => setToast(null), 2200);
@@ -4793,6 +4782,7 @@ export default function SonderingstekeningView() {
         lon1: l.lon1,
         lat2: l.lat2,
         lon2: l.lon2,
+        color: l.color,
       })),
       coordTags: coordTags.map((c) => ({
         id: c.id,
@@ -4816,8 +4806,10 @@ export default function SonderingstekeningView() {
             widthMeters: overlay.widthMeters ?? 100,
             centerLat: overlay.centerLat,
             centerLon: overlay.centerLon,
+            rotation: overlay.rotation,
           }
         : null,
+      logo: customLogo ?? undefined,
       titleBlock,
     };
     setLatestTekening(full, activeDocId);
@@ -4834,6 +4826,7 @@ export default function SonderingstekeningView() {
     vlakken,
     notes,
     overlay,
+    customLogo,
     titleBlock,
   ]);
 
@@ -4856,15 +4849,18 @@ export default function SonderingstekeningView() {
     // expliciete open was — dat bepaalt straks of we óók de opgeslagen
     // viewport terugzetten (zie de panTo-conditie verderop).
     if (!initialDrawingRestore.current) {
-      const explicit = consumePendingTekeningRestore();
+      const explicit = consumePendingTekeningRestore(activeDocId ?? undefined);
       initialDrawingRestore.current = { explicit: explicit != null, state: explicit ?? getLatestTekening(activeDocId ?? undefined) };
     }
     const { explicit, state: pending } = initialDrawingRestore.current;
     setDrawingRestored(true);
     if (!pending) return;
+    // De schaal uit een geopend bestand blijft staan: bekijken wijzigt niets.
+    if (explicit) fittedTekeningen.add(`cpts:${activeDocId}:${pending.paperSize}`);
     setPaperSize(pending.paperSize);
     setScale(pending.scale);
     setTitleBlock(pending.titleBlock);
+    setCustomLogo(pending.logo ?? null);
     setPlaced(
       pending.markers.map((m) => ({
         id: m.id,
@@ -4901,6 +4897,7 @@ export default function SonderingstekeningView() {
         lon1: l.lon1,
         lat2: l.lat2,
         lon2: l.lon2,
+        color: l.color,
       })),
     );
     setCoordTags(
@@ -4931,6 +4928,7 @@ export default function SonderingstekeningView() {
         widthMeters: pending.overlay.widthMeters,
         centerLat: pending.overlay.centerLat,
         centerLon: pending.overlay.centerLon,
+        rotation: pending.overlay.rotation,
       });
     } else {
       setOverlay(null);
@@ -4941,7 +4939,7 @@ export default function SonderingstekeningView() {
     //  • expliciete .ifcgis-open → altijd (de gebruiker opent díe tekening);
     //  • geen sondering open     → altijd (default/getekende positie);
     //  • sondering open, maar de auto-fit voor déze sondering is al eens
-    //    gedaan (fittedTekeningKey match) → óók herstellen: de gebruiker
+    //    gedaan (fittedTekeningen bevat hem) → óók herstellen: de gebruiker
     //    heeft de fit al gezien en mogelijk handmatig gepand/gezoomd —
     //    die framing mag een tab-switch overleven.
     // Alleen bij een VERSE sondering (key-mismatch) wint de auto-fit en
@@ -4958,7 +4956,7 @@ export default function SonderingstekeningView() {
     const restoredViewport = drawingViewport(pending.center, ds.lastMapView, explicit, soundingOpen);
     setMapView(restoredViewport);
     const alreadyFitted =
-      fittedTekeningKey === `cpts:${ds.activeDocId}:${pending.paperSize}`;
+      fittedTekeningen.has(`cpts:${ds.activeDocId}:${pending.paperSize}`);
     if (explicit || !soundingOpen || alreadyFitted) {
       // Zet de Leaflet-map naar het opgeslagen CENTRE, maar laat de
       // ZOOM aan het scale-setter effect over — dat berekent de exacte
@@ -5436,7 +5434,7 @@ export default function SonderingstekeningView() {
             insertion: [cx - w / 2 - origin[0], cy - h / 2 - origin[1]],
             world_width: w,
             world_height: h,
-            rotation: overlayRotation,
+            rotation: overlay.rotation ?? 0,
             px_w: 1000,
             px_h: Math.max(1, Math.round(1000 * aspect)),
           });
@@ -5485,7 +5483,7 @@ export default function SonderingstekeningView() {
     window.addEventListener("ogs:tekening-export-dwg", onExportDwg);
     return () =>
       window.removeEventListener("ogs:tekening-export-dwg", onExportDwg);
-  }, [placed, rasters, drawnLines, coordTags, vlakken, notes, overlay, overlayRotation]);
+  }, [placed, rasters, drawnLines, coordTags, vlakken, notes, overlay]);
 
   // ── Zoekscherm: vlieg naar gezocht adres of coördinaat ─────────
   // MapAddressSearch dispatcht `ogs:map-fly-to` (gedeeld met de Kaart-

@@ -7,7 +7,9 @@ import { looksLikeGefBore, parseGefBore } from "../types/gefBoreParser";
 import { belongsToCpt, withDissipationTest } from "../dissipatie/cptDissipation";
 import { looksLikeGefDissipation, parseGefDissipation } from "../dissipatie/gefDissipation";
 import type { DissipationTest } from "../dissipatie/types";
-import { parseProjectFile, isProjectFile, readJson } from "../types/projectFile";
+import { readProjectFile, isProjectFile, readJson, type Layout } from "../types/projectFile";
+import { pathsFrom, type NodePaths } from "../ifcx/projectNodes";
+import type { Opened } from "../openaec-kit/file";
 export { serializeActiveProject } from "./projectSerialization";
 import { create } from "zustand";
 import i18next from "i18next";
@@ -17,12 +19,13 @@ import type { Bore } from "../types/bore";
 import { parseBhrgtXml, looksLikeBoringXml } from "../types/bore";
 import {
   setPendingTekeningRestore,
+  forgetTekening,
   tekeningStateFromIfcgis,
   titleBlockFromIfcgis,
 } from "./tekeningState";
-import { useSubsurfaceStore } from "../components/soil3d/subsurface/store";
+import { readsSubsurface, useSubsurfaceStore } from "../components/soil3d/subsurface/store";
 import { useCalculationsStore } from "../calc/framework/store";
-import { fromIfcxArray } from "../calc/framework/persistence";
+import { fromIfcxArray, unreadCalculations } from "../calc/framework/persistence";
 
 // ─── Document model ──────────────────────────────────────────────
 //
@@ -64,6 +67,14 @@ export interface GwpDocument {
   rawXml?: string;
 }
 
+export interface ProjectFileState {
+  layout: Layout;
+  /** Het pad van elke node, zodat een ding bij elke opslag hetzelfde pad houdt. */
+  paths: NodePaths;
+  /** De tekst van het bestand, en wat de app er direct na het openen van maakte. */
+  opened?: Opened;
+}
+
 export interface ProjectDocument {
   kind: "project";
   id: string;
@@ -71,7 +82,12 @@ export interface ProjectDocument {
   path?: string;
   meta: ProjectMeta;
   /** Loaded layout sections retained even before opening the drawing view. */
-  savedLayout?: { tekening?: unknown; title_block?: unknown; gis?: unknown; deliverable?: unknown };
+  savedLayout?: Record<string, unknown>;
+  /** Projectvelden en berekeningen uit het bestand die deze versie niet kent; gaan bij het opslaan weer mee. */
+  unknownMeta?: Record<string, unknown>;
+  unreadCalculations?: unknown[];
+  /** Het bestand van het project (zie projectSave.ts). Hoort bij het bestand, niet bij de inhoud. */
+  file?: ProjectFileState;
   cpts: Map<string, Cpt>;
   /** Boringen die bij dit project horen (BHR-GT XML, geparsed client-
    *  side). Net als `cpts` keyed by id zodat dedup + remove eenvoudig
@@ -692,7 +708,7 @@ export function scheduleIfcGenerate(doc: AppDocument): void {
         // Dynamisch geladen: de export trekt het rekenkader mee.
         const { documentIfcxText } = await import("../ifcx/documentIfcx");
         const cpts = doc.kind === "cpt" ? [doc.cpt] : Array.from(doc.cpts.values());
-        const content = documentIfcxText({ id: docId, meta, cpts });
+        const content = documentIfcxText({ id: docId, meta, cpts, calculations: useCalculationsStore.getState().getList(docId) });
         const result: GeneratedIfcResult = { content, format, filename: `${doc.title}.ifcx`,
           generated_at: new Date().toISOString(), byte_count: new TextEncoder().encode(content).length, full_path: "" };
         // Only commit if the doc is still around.
@@ -915,6 +931,20 @@ export function attachDissipationTest(test: DissipationTest, preferDocId: string
 }
 
 /**
+ * Een andere sondering met een naam die het project al kent krijgt een volgnummer, zodat geen van beide verdwijnt.
+ * Dezelfde sondering (op minder dan een meter) vervangt de vorige, zoals bij opnieuw inlezen.
+ */
+function keptApart(cpts: Map<string, Cpt>, cpt: Cpt): Cpt {
+  const elsewhere = (other?: Cpt) => {
+    const a = other?.position, b = cpt.position;
+    return !!a && !!b && Math.hypot(a.x_rd - b.x_rd, a.y_rd - b.y_rd) > 1;
+  };
+  let id = cpt.id;
+  for (let n = 2; elsewhere(cpts.get(id)); n++) id = `${cpt.id} (${n})`;
+  return id === cpt.id ? cpt : { ...cpt, id };
+}
+
+/**
  * Zet een al opgebouwde sondering in het actieve project, of opent haar als
  * losse tab als er geen project actief is. Gebruikt door het inlezen van
  * bestanden.
@@ -951,6 +981,7 @@ export function placeCpt(cpt: Cpt, filename: string, targetDocId: string | null 
     const target = s.documents.find((d) => d.id === active.id);
     if (!target || target.kind !== "project") return s;
     const next = new Map(target.cpts);
+    cpt = keptApart(target.cpts, cpt);
     next.set(cpt.id, cpt);
     const documents = s.documents.map((d) => {
       if (d.id !== target.id || d.kind !== "project") return d;
@@ -1079,8 +1110,7 @@ export function removeBoreFromActiveProject(id: string): void {
 
 /** Open native project files through the same validated content loader used by the browser. */
 export async function openProjectIfcgis(path: string, opts: { replaceDocId?: string } = {}): Promise<void> {
-  const { readTextFile } = await import("@tauri-apps/plugin-fs");
-  return openProjectFromContent(await readTextFile(path), path.split(/[\\/]/).pop() ?? path, path, opts);
+  return openProjectFromContent(await invoke<string>("document_read", { path }), path.split(/[\\/]/).pop() ?? path, path, opts);
 }
 
 /**
@@ -1088,7 +1118,7 @@ export async function openProjectIfcgis(path: string, opts: { replaceDocId?: str
  * (zelfde tab, zelfde id) in plaats van in een nieuwe tab.
  */
 export async function openProjectFromContent(content: string, filename: string, path?: string, opts: { replaceDocId?: string } = {}): Promise<void> {
-  const result = parseProjectFile(content);
+  const { project: result, layout, paths } = readProjectFile(content);
   const { IS_TAURI } = await import("../utils/platform");
   if (IS_TAURI) {
     // Register CPT snapshots so native calculations and exports can resolve their IDs.
@@ -1105,6 +1135,10 @@ export async function openProjectFromContent(content: string, filename: string, 
     date: result.project.date ?? "",
     ...(result.project.report_texts ? { report_texts: result.project.report_texts } : {}),
   };
+  const { title: _title, client: _client, location: _location, project_number: _number, author: _author, date: _date, report_texts: _texts, ...unknownMeta } = result.project as Record<string, unknown>;
+  const { project: _project, cpts: _cpts, bores: _bores, calculations, subsurface, ...savedLayout } = result as unknown as Record<string, unknown>;
+  // Een ondergrondblok van een nieuwere versie blijft zoals het is.
+  if (subsurface && !readsSubsurface(subsurface)) savedLayout.subsurface = subsurface;
   const cptList: Cpt[] = Array.isArray(result.cpts) ? result.cpts : [];
   const boreList: Bore[] = result.bores ?? [];
   let createdDoc: ProjectDocument | null = null;
@@ -1120,7 +1154,9 @@ export async function openProjectFromContent(content: string, filename: string, 
       title: projectMeta.title || filename,
       path,
       meta: projectMeta,
-      savedLayout: { tekening: result.tekening, title_block: result.title_block, gis: result.gis, deliverable: result.deliverable },
+      savedLayout,
+      unknownMeta,
+      unreadCalculations: unreadCalculations(calculations),
       cpts,
       bores,
       activeCptId: cptList[0]?.id ?? null,
@@ -1140,12 +1176,22 @@ export async function openProjectFromContent(content: string, filename: string, 
     // zodat de Berekeningen-tab ze ziet zodra de gebruiker hem opent.
     // `fromIfcxArray` is tolerant — onbekende velden worden genegeerd
     // en een ontbrekend `calculations`-veld levert simpelweg [] op.
-    if (result.calculations && Array.isArray(result.calculations)) {
+    if (Array.isArray(calculations)) {
       const docId: string = (createdDoc as ProjectDocument).id;
-      useCalculationsStore.getState().loadFromIfcx(docId, fromIfcxArray(result.calculations));
+      useCalculationsStore.getState().loadFromIfcx(docId, fromIfcxArray(calculations));
     }
-    const subsurface = (result as { subsurface?: unknown }).subsurface;
-    if (subsurface) useSubsurfaceStore.getState().load((createdDoc as ProjectDocument).id, subsurface);
+    if (subsurface && readsSubsurface(subsurface)) useSubsurfaceStore.getState().load((createdDoc as ProjectDocument).id, subsurface);
+  }
+  const docId = (createdDoc as ProjectDocument | null)!.id;
+  forgetTekening(docId);
+  if (layout) {
+    const { projectDocument, projectPayload, projectText } = await import("./projectSerialization");
+    const doc = projectDocument(docId);
+    // Een ouder bestand heeft nog geen paden: dezelfde inhoud krijgt steeds dezelfde.
+    const known = paths ?? pathsFrom(projectPayload(doc), `${projectMeta.title}|${projectMeta.project_number}|${projectMeta.date}`);
+    const file: ProjectFileState = { layout, paths: known, opened: { path: path ?? filename, text: content, base: projectText(doc, layout, known) } };
+    useCptStore.setState((s) => ({ documents: s.documents.map((d) => (d.id === docId && d.kind === "project" ? { ...d, file } : d)) }));
+    if (!IS_TAURI) void import("../openaec-kit/file").then(({ readySaver }) => readySaver()).catch(() => {});
   }
   // Tekening + title-block in de singleton zetten zodat
   // SonderingstekeningView ze bij mount kan herstellen.
@@ -1173,7 +1219,7 @@ export async function openProjectFromContent(content: string, filename: string, 
     };
     const titleBlock = titleBlockFromIfcgis(result.title_block);
     if (titleBlock) tekState.titleBlock = titleBlock;
-    setPendingTekeningRestore(tekState);
+    setPendingTekeningRestore(tekState, docId);
   }
 }
 
@@ -1211,14 +1257,14 @@ export function newProjectDocument(): void {
 }
 
 /** Apply a successful save to its original document, including an inactive tab. */
-export function markProjectSaved(docId: string, name: string, path?: string, expectedTitle?: string): void {
+export function markProjectSaved(docId: string, name: string, file: ProjectFileState, path?: string, expectedTitle?: string): void {
   let updated: ProjectDocument | undefined;
   useCptStore.setState(s => {
     const doc = s.documents.find(d => d.id === docId);
     if (!doc || doc.kind !== "project") return s;
     const canRename = expectedTitle === undefined || doc.meta.title === expectedTitle;
     const title = canRename ? name : doc.title;
-    updated = { ...doc, title, meta: canRename ? { ...doc.meta, title: name } : doc.meta, ...(path ? { path } : {}) };
+    updated = { ...doc, title, meta: canRename ? { ...doc.meta, title: name } : doc.meta, file, ...(path ? { path } : {}) };
     const documents = s.documents.map(d => d.id === docId ? updated! : d);
     const pdfCache = new Map(s.pdfCache); pdfCache.delete(docId);
     const ifcCache = new Map(s.ifcCache); ifcCache.delete(docId);
@@ -1266,7 +1312,10 @@ export async function openPathByExtension(path: string, opts: { reload?: boolean
     await openProjectIfcgis(path);
     return true;
   }
-  if (lower.endsWith(".gef") || lower.endsWith(".xml") || lower.endsWith(".ifcgeo")) {
+  if (lower.endsWith(".ifcgeo")) {
+    return openContentByFilename(await invoke<string>("document_read", { path }), path.split(/[\\/]/).pop() ?? path, path);
+  }
+  if (lower.endsWith(".gef") || lower.endsWith(".xml")) {
     const {text:content,diagnostics} = await readSourceFile(path);
     const filename = path.split(/[\\/]/).pop() ?? path;
     return openContentByFilename(content, filename, path, diagnostics);
@@ -1378,7 +1427,8 @@ export async function mergeIntoNewProject(
     // Build the project document containing both CPTs (existing first).
     const cpts = new Map<string, Cpt>();
     cpts.set(existingCpt.id, existingCpt);
-    cpts.set(newCpt.id, newCpt);
+    const added = keptApart(cpts, newCpt);
+    cpts.set(added.id, added);
     const meta: ProjectMeta = {
       ...DEFAULT_PROJECT_META,
       title: i18next.t("common:newProjectWithCpts", { defaultValue: "Nieuw project ({{count}} sonderingen)", count: cpts.size }),
@@ -1391,7 +1441,7 @@ export async function mergeIntoNewProject(
       meta,
       cpts,
       bores: new Map(),
-      activeCptId: newCpt.id,
+      activeCptId: added.id,
     };
     createdDoc = projectDoc;
 

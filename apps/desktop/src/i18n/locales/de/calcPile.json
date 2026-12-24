@@ -210,13 +210,18 @@
   "pilePlan": {
     "button": "Für Pile Plan Studio exportieren (CSV)",
     "filter": "CSV für Pile Plan Studio",
-    "hint": "Zwei Dateien: sonderingen.csv (ID, X, Y in RD, Millimeter) und funderingsadvies.csv (CPT-ID, Pfahlfuß in m NAP, Abmessung in mm, Rc;net;d in kN) des Haupttyps.",
+    "group": "Der Zugwiderstand gilt für eine Pfahlgruppe mit einem Raster von {{x}} × {{y}} m, nicht für einen Einzelpfahl.",
+    "hint": "Zwei Dateien: sonderingen.csv (ID, X, Y in RD, Millimeter, Quell-ID) und funderingsadvies.csv (CPT-ID, Pfahlfuß in m NAP, Abmessung in mm, Rc;net;d in kN) des Haupttyps.",
     "ids": "Sondierungs-IDs in beiden Dateien: {{list}}",
     "missing": "{{n}} Kombinationen ohne berechneten Widerstand (leere FRD-Zelle, nicht null)",
     "more": "und {{n}} weitere",
     "noPosition": "Ohne RD-Position, nicht exportiert: {{list}}",
+    "noTension": "keiner, nur Druck",
     "noneWithPosition": "Keine der Sondierungen hat eine RD-Position; es wurde nichts exportiert.",
     "onlyFirst": "Nur sonderingen.csv wurde geschrieben; funderingsadvies.csv wurde abgebrochen.",
+    "tension": "Zugwiderstand Rt;d aus",
+    "tensionTypes": "Druck ist für {{pile}} berechnet, Zug für {{tension}}. Prüfen Sie, ob es derselbe Pfahl ist.",
+    "tensionWritten": "Mit berechnetem Zugwiderstand: {{n}}.",
     "written": "Geschrieben: {{cpts}} Sondierungen und {{rows}} Widerstände. X und Y sind in RD in Millimetern."
   },
   "profile": {

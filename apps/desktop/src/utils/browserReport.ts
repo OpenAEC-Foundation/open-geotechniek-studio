@@ -4,7 +4,7 @@ import { paginateCpt } from "./reportPagination";
 import { drawCover, drawBackCover } from "./browserReportBrand";
 import { drawOverviewMap } from "./browserReportMap";
 import { drawReportChart } from "./browserReportChart";
-import { jsPDF } from "jspdf";
+import { reportDoc } from "../report/reportDoc";
 import type { Cpt, ProjectMeta } from "../types/cpt";
 import { DEFAULT_SECTIONS, type ReportSections } from "../store/reportSectionsState";
 import { zones } from "./browserCore";
@@ -12,19 +12,18 @@ import { drawTestReport, drawTextChapters, type ReportFlow } from "./browserRepo
 import { reportTextChapters } from "./reportTexts";
 import { drawDissipationPages } from "../dissipatie/report";
 import { drawMagnetometerPages } from "../magnetometer/magnetometerReport";
-import { activeBores } from "../boorstaat/boreStore";
 import { drawBoorstaatPage } from "../boorstaat/boorstaatPdf";
 /** Local vector report. Includes native axis geometry and an RD grid fallback when map services are unavailable. */
 export async function generateBrowserReport(cpts: Cpt[], project: ProjectMeta, sections: ReportSections = DEFAULT_SECTIONS): Promise<Uint8Array> {
-    // Boorstaten: de boringen van het actieve document, tenzij de aanroeper ze meegeeft.
-    const bores = sections.boreLogs === false ? [] : sections.bores ?? activeBores();
+    // Boorstaten: de boringen die de aanroeper meegeeft.
+    const bores = sections.boreLogs === false ? [] : sections.bores ?? [];
     if (!cpts.length && !bores.length)
         throw new Error("Geen sonderingen geopend.");
     // Teksten staan standaard aan, maar tellen pas als onderdeel wanneer er ook tekst is.
     const textChapters = sections.texts === false ? [] : reportTextChapters(sections.reportTexts ?? project.report_texts);
     if (!textChapters.length && !bores.length && !Object.keys(DEFAULT_SECTIONS).some((key) => key !== "texts" && key !== "boreLogs" && sections[key as keyof ReportSections] === true))
         throw new Error("Selecteer ten minste één rapportonderdeel.");
-    const doc = new jsPDF({ unit: "mm", format: "a4", compress: false });
+    const doc = reportDoc({ unit: "mm", format: "a4", compress: false });
     doc.setProperties({ title: project.title, author: project.author });
     let pages = 0, y = 30;
     const chartPages = new Set<number>();

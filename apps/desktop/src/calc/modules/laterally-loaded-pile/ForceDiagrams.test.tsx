@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ForceDiagrams, extremes, niceTicks } from './ForceDiagrams';
+import { ForceDiagrams } from './ForceDiagrams';
+import { extremes, niceTicks } from './diagram-data';
 import { computeLateral, lateralExample } from './compute';
 import { visibleSprings } from './LateralExplorer';
 import { springStride } from './PileScene3D';

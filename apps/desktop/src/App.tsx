@@ -9,7 +9,7 @@ import StatusBar from "./components/StatusBar";
 import { useStudioMcp } from "./mcp/useStudioMcp";
 import { useStudioBridge } from "./mcp/useStudioBridge";
 import Backstage from "./components/backstage/Backstage";
-import SettingsDialog, { applyTheme } from "./components/settings/SettingsDialog";
+import SettingsDialog, { applyTheme, OPEN_SETTINGS_EVENT } from "./components/settings/SettingsDialog";
 import FeedbackDialog from "./components/feedback/FeedbackDialog";
 import WelcomeScreen from "./components/welcome/WelcomeScreen";
 import { StartSidebar } from "./components/welcome/StartSidebar";
@@ -123,7 +123,7 @@ function App() {
   // view terecht. De StartSidebar is bedoeld als eerste-keer-hint voor
   // de desktop-versie ("klik hier om een bestand te openen"), wat in
   // de browser misleidend zou zijn want File→Open werkt daar anders.
-  // Huisstijl van de rapporten: standaard, eigen of uit de SuperCloud.
+  // Huisstijl van de rapporten: standaard, eigen of van het bedrijf.
   useEffect(() => { void initBrand(); }, []);
   const [startSidebarVisible, setStartSidebarVisible] = useState<boolean | null>(null);
   useEffect(() => {
@@ -154,7 +154,7 @@ function App() {
 
   // Drag-and-drop: receive native OS file drops and route them to the
   // appropriate doc-loader by file extension. GEF/XML → CptDocument tab,
-  // .ifcgis → ProjectDocument tab.
+  // .ifcx → ProjectDocument tab.
   //
   // Twee implementaties: in Tauri (desktop-window) gebruiken we
   // getCurrentWebview().onDragDropEvent — die levert echte
@@ -266,9 +266,7 @@ function App() {
           alert(
             i18next.t("app:drop.browserOpenFailed", {
               defaultValue:
-                "Kon {{name}} niet openen in browser-modus:\n{{message}}\n\n" +
-                "Tip: BHR-GT XML + GMW XML + GEF werken in de browser. " +
-                "Voor BRO CPT-XML en projectbestanden heb je de desktop-versie nodig.",
+                "Kon {{name}} niet openen in browser-modus:\n{{message}}",
               name: f.name,
               message: msg,
             }),
@@ -330,6 +328,11 @@ function App() {
     window.addEventListener("ogs:open-project-settings", onOpen);
     return () => window.removeEventListener("ogs:open-project-settings", onOpen);
   }, []);
+  useEffect(() => {
+    const onOpen = () => setSettingsOpen(true);
+    window.addEventListener(OPEN_SETTINGS_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SETTINGS_EVENT, onOpen);
+  }, []);
 
   // Publish the currently active view both as a DOM attribute (so panels
   // can read it synchronously) and as a custom event. GisLayerPanel uses
@@ -346,7 +349,7 @@ function App() {
 
   // ── Open-with handler ────────────────────────────────────────────
   // Tauri emits `ogs:open-file` for every CLI-passed file path on
-  // launch (registered .gef / .ifcgis / .ifcgeo file associations).
+  // launch (registered .gef / .ifcx / .ifcgeo file associations).
   // Route each path through the same loader the drag-drop + Backstage
   // use, so behaviour is identical regardless of how the user opened it.
   useEffect(() => {
@@ -473,7 +476,7 @@ function App() {
               <polyline points="17 8 12 3 7 8"/>
               <line x1="12" y1="3" x2="12" y2="15"/>
             </svg>
-            <p>{t("app:drop.hint", "Laat los om te openen — GEF, BRO-XML of .ifcgeo")}</p>
+            <p>{t("app:drop.hint", "Laat los om te openen — GEF, BRO-XML of .ifcx")}</p>
           </div>
         </div>
       )}

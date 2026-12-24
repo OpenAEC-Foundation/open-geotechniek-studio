@@ -40,25 +40,45 @@ interface FileSystemWritableFileStream {
   close(): Promise<void>;
 }
 
+/** Waar de gebruiker in de browser naartoe opslaat. */
+export interface BrowserTarget {
+  name: string;
+  write(blob: Blob): Promise<void>;
+}
+
+/** Laat de gebruiker een bestand kiezen; zonder keuzevenster wordt het een download. Geeft null bij annuleren. */
+export async function chooseBrowserTarget(suggestedName: string, mimeAccept?: MimeAcceptMap): Promise<BrowserTarget | null> {
+  if (IS_PLATFORM) return { name: suggestedName, write: async (blob) => downloadBlobAsFile(blob, suggestedName) };
+  const handle = await pickHandle(suggestedName, mimeAccept);
+  if (handle === null) return null;
+  if (!handle) return { name: suggestedName, write: async (blob) => downloadBlobAsFile(blob, suggestedName) };
+  return {
+    name: handle.name || suggestedName,
+    write: async (blob) => { const file = await handle.createWritable(); await file.write(blob); await file.close(); },
+  };
+}
+
 export async function saveBlobAsFile(
   blob: Blob | ((filename: string) => Blob),
   suggestedName: string,
   mimeAccept?: MimeAcceptMap,
 ): Promise<string | null> {
-  const contents = (filename: string) => typeof blob === "function" ? blob(filename) : blob;
-  if (IS_PLATFORM) {
-    downloadBlobAsFile(contents(suggestedName), suggestedName);
-    return suggestedName;
-  }
+  const target = await chooseBrowserTarget(suggestedName, mimeAccept);
+  if (!target) return null;
+  await target.write(typeof blob === "function" ? blob(target.name) : blob);
+  return target.name;
+}
+
+/** Het gekozen bestand, null bij annuleren, undefined als de browser geen keuzevenster heeft. */
+async function pickHandle(suggestedName: string, mimeAccept?: MimeAcceptMap): Promise<FileSystemFileHandle | null | undefined> {
   if (hasFileSystemAccess()) {
     const picker = (
       window as unknown as {
         showSaveFilePicker: (opts: ShowSaveOptions) => Promise<FileSystemFileHandle>;
       }
     ).showSaveFilePicker;
-    let handle: FileSystemFileHandle | undefined;
     try {
-      handle = await picker({
+      return await picker({
         suggestedName,
         types: mimeAccept
           ? [{ description: "Open Geotechniek Studio", accept: mimeAccept }]
@@ -71,16 +91,8 @@ export async function saveBlobAsFile(
       if (name === "AbortError") return null;
       console.warn("showSaveFilePicker failed, fallback to <a download>:", err);
     }
-    if (handle) {
-      const writable = await handle.createWritable();
-      const filename = handle.name || suggestedName;
-      await writable.write(contents(filename));
-      await writable.close();
-      return filename;
-    }
   }
-  downloadBlobAsFile(contents(suggestedName), suggestedName);
-  return suggestedName;
+  return undefined;
 }
 
 /** Deterministic browser download, also supported by embedded browser hosts. */
@@ -101,19 +113,6 @@ export function downloadBlobAsFile(blob: Blob, suggestedName: string): void {
     URL.revokeObjectURL(url);
     if (a.parentNode) a.parentNode.removeChild(a);
   }, 1000);
-}
-
-/** Convenience: serialiseer een object naar JSON-blob en sla op. */
-export async function saveJsonAsFile<T>(
-  data: T | ((filename: string) => T),
-  suggestedName: string,
-): Promise<string | null> {
-  return saveBlobAsFile(filename => {
-    const value = typeof data === "function" ? (data as (filename: string) => T)(filename) : data;
-    return new Blob([JSON.stringify(value, null, 2)], { type: "application/json" });
-  }, suggestedName, {
-    "application/json": [".ifcgeo", ".json"],
-  });
 }
 
 /** Convenience: serialiseer plain text en sla op. */

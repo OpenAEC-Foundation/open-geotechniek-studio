@@ -1,0 +1,310 @@
+//! Everything an OpenAEC tool does is a command (docs/opdrachten.md): `file.save`, `report.addSection`, `viewer.fit`.
+//! A tool has one module with all its commands. The screen, the command line, an AI assistant and the API are four ways
+//! in; they all call the same `execute(id, params)` and hold no logic themselves.
+//!
+//! This crate is what every tool shares around its module:
+//!
+//! - [`Command`]: what a command is called, what it does and which parameters it takes, with [`check`] for a call;
+//! - [`Host`]: whatever carries out commands: the open app, or a session without a window;
+//! - [`link`]: the open app lets programs of the same user in, through a file in its settings folder;
+//! - [`route::Live`]: sends a call to the open app, and decides what happens when the app is closed;
+//! - [`mcp`]: the server for an AI assistant; [`api`]: the one for other programs; [`cli`]: the command line.
+//!
+//! The way it works follows ArtCraft (github.com/storytold), so an assistant drives every tool the same way.
+#[cfg(feature = "link")]
+pub mod api;
+#[cfg(feature = "link")]
+pub mod cli;
+#[cfg(feature = "link")]
+pub mod connect;
+pub mod folders;
+#[cfg(feature = "link")]
+pub mod link;
+#[cfg(feature = "link")]
+pub mod mcp;
+pub mod rank;
+#[cfg(feature = "link")]
+pub mod route;
+
+pub use folders::Folders;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Map, Value};
+
+/// One command of a tool.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Command {
+    /// `group.name`, the same in every form of the tool and for good: scripts use it.
+    pub id: String,
+    /// What it does, in English, for the person or the assistant that picks it.
+    pub description: String,
+    /// The parameters as a JSON Schema object.
+    pub params: Value,
+    /// It works on the screen, so it needs the open app.
+    pub needs_app: bool,
+    /// It changes the document or writes a file.
+    pub changes: bool,
+    /// Other English words that people use for it, such as `holiday` for `calendar.update`. Only the search reads them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keywords: Vec<String>,
+}
+
+impl Command {
+    pub fn new(id: &str, description: &str) -> Self {
+        Self { id: id.into(), description: description.into(), params: json!({ "type": "object", "properties": {}, "additionalProperties": false }), needs_app: false, changes: false, keywords: Vec::new() }
+    }
+
+    /// A parameter with its JSON Schema.
+    pub fn param(mut self, name: &str, schema: Value) -> Self {
+        self.params["properties"][name] = schema;
+        self
+    }
+
+    /// A parameter that has to be there.
+    pub fn required(mut self, name: &str, schema: Value) -> Self {
+        self = self.param(name, schema);
+        match self.params["required"].as_array_mut() {
+            Some(names) => names.push(name.into()),
+            None => self.params["required"] = json!([name]),
+        }
+        self
+    }
+
+    pub fn needs_app(mut self) -> Self {
+        self.needs_app = true;
+        self
+    }
+
+    pub fn changes(mut self) -> Self {
+        self.changes = true;
+        self
+    }
+
+    pub fn keywords(mut self, words: &[&str]) -> Self {
+        self.keywords = words.iter().map(|word| word.to_string()).collect();
+        self
+    }
+}
+
+/// The command `id` of a list, or an error that names the ones that look like it.
+pub fn find<'a>(commands: &'a [Command], id: &str) -> Result<&'a Command, String> {
+    commands.iter().find(|c| c.id == id).ok_or_else(|| {
+        let group = id.split('.').next().unwrap_or("");
+        let near: Vec<&str> = commands.iter().map(|c| c.id.as_str()).filter(|c| c.split('.').next() == Some(group)).collect();
+        if near.is_empty() { format!("Unknown command {id}. Searching for commands without words gives all their names.") } else { format!("Unknown command {id}. There are: {}.", near.join(", ")) }
+    })
+}
+
+/// Check a call before it runs: the parameters are the ones the command knows, and of the right kind. A name that is
+/// not a parameter is an error, not something to skip: whoever calls believes it does something.
+pub fn check(command: &Command, params: &Value) -> Result<(), String> {
+    let empty = Map::new();
+    let given = match params {
+        Value::Null => &empty,
+        Value::Object(given) => given,
+        _ => return Err(format!("{}: the parameters are a JSON object.", command.id)),
+    };
+    members(&command.params, given, true).map_err(|why| format!("{}: {why}", command.id))
+}
+
+/// Whether an object has the parts it has to have, and no others. In a value a schema that names no parts, or leaves
+/// `additionalProperties` open, lets anything through; the parameters themselves are always closed.
+fn members(schema: &Value, given: &Map<String, Value>, closed: bool) -> Result<(), String> {
+    let empty = Map::new();
+    let known = schema["properties"].as_object().unwrap_or(&empty);
+    for name in schema["required"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+        if given.get(name).is_none_or(Value::is_null) {
+            return Err(format!("{name} is required."));
+        }
+    }
+    for (name, value) in given {
+        let Some(schema) = known.get(name) else {
+            if !closed {
+                continue;
+            }
+            let names: Vec<&str> = known.keys().map(String::as_str).collect();
+            return Err(format!("{name} is not a parameter. {}", if names.is_empty() { "It takes none.".into() } else { format!("It takes: {}.", names.join(", ")) }));
+        };
+        if !value.is_null() {
+            fits(schema, value).map_err(|why| if why.ends_with('.') { format!("{name}: {why}") } else { format!("{name} {why}.") })?;
+        }
+    }
+    Ok(())
+}
+
+/// The commands that match these words, best first ([`rank`]); without words all of them.
+pub fn list<'a>(commands: &'a [Command], search: &str) -> Vec<&'a Command> {
+    if search.trim().is_empty() {
+        return commands.iter().collect();
+    }
+    let entries: Vec<_> = commands.iter().map(|c| rank::Entry { id: &c.id, description: &c.description, keywords: &c.keywords }).collect();
+    rank::rank(&entries, search).into_iter().map(|(i, _)| &commands[i]).collect()
+}
+
+/// How many commands a search gives when the caller does not say.
+pub const FOUND: usize = 20;
+
+/// The answer to an assistant that looks for a command. All it gets stays in its context, so without words it is only
+/// the name of every command, and with words at most `max` commands with their parameters, best first; `total` says how
+/// many there are when some were left out. When nothing matches it gets the groups, to look further.
+pub fn search(commands: &[Command], words: Option<&str>, max: Option<usize>) -> Value {
+    let words = words.unwrap_or("").trim();
+    if words.is_empty() {
+        return json!({ "names": commands.iter().map(|c| &c.id).collect::<Vec<_>>() });
+    }
+    let found = list(commands, words);
+    if found.is_empty() {
+        let groups: std::collections::BTreeSet<_> = commands.iter().filter_map(|c| c.id.split('.').next()).collect();
+        return json!({ "commands": [], "groups": groups });
+    }
+    // The keywords did their work.
+    let shown: Vec<Command> = found.iter().take(max.unwrap_or(FOUND)).map(|c| Command { keywords: Vec::new(), ..(*c).clone() }).collect();
+    if shown.len() < found.len() { json!({ "commands": shown, "total": found.len() }) } else { json!({ "commands": shown }) }
+}
+
+/// The most commands in one call.
+pub const BATCH: usize = 500;
+
+/// Why [`run`] stopped.
+#[derive(Debug, PartialEq)]
+pub struct Stopped {
+    pub error: String,
+    /// The results of the commands before the one that failed; `None` when the call was wrong and nothing ran.
+    pub done: Option<Vec<Value>>,
+}
+
+/// Run a list of `{command, params}`, one after the other. It is checked as a whole before the first one runs, and stops
+/// at the first one that fails.
+pub fn run(commands: &[Command], host: &mut dyn Host, calls: &Value) -> Result<Vec<Value>, Stopped> {
+    let wrong = |error: String| Stopped { error, done: None };
+    let calls = calls.as_array().filter(|c| !c.is_empty()).ok_or_else(|| wrong("commands is required: a list of {command, params}.".into()))?;
+    if calls.len() > BATCH {
+        return Err(wrong(format!("At most {BATCH} commands in one call.")));
+    }
+    let id = |call: &Value| call["command"].as_str().unwrap_or("").to_string();
+    let known = |call: &Value| match call.as_object().and_then(|call| call.keys().find(|key| !matches!(key.as_str(), "command" | "params"))) {
+        Some(key) => Err(format!("{key} is not known here; there are command and params.")),
+        None => Ok(()),
+    };
+    for (i, call) in calls.iter().enumerate() {
+        known(call).and_then(|()| find(commands, &id(call))).and_then(|c| check(c, &call["params"])).map_err(|e| wrong(format!("Nothing was run. Command {}: {e}", i + 1)))?;
+    }
+    let mut done = Vec::new();
+    for (i, call) in calls.iter().enumerate() {
+        match host.execute(&id(call), &call["params"]) {
+            Ok(result) => done.push(result),
+            Err(e) => return Err(Stopped { error: format!("Command {} of {} failed: {e}", i + 1, calls.len()), done: Some(done) }),
+        }
+    }
+    Ok(done)
+}
+
+/// Whether a value fits the part of JSON Schema that commands use.
+fn fits(schema: &Value, value: &Value) -> Result<(), String> {
+    if let Some(ways) = schema["anyOf"].as_array() {
+        let why: Vec<_> = ways.iter().map(|way| fits(way, value)).collect();
+        if !why.iter().any(Result::is_ok) {
+            why.into_iter().next().unwrap_or(Ok(()))?;
+        }
+    }
+    if let Some(choices) = schema["enum"].as_array() {
+        if !choices.contains(value) {
+            return Err(format!("is one of {}", Value::from(choices.clone())));
+        }
+    }
+    let right = match schema["type"].as_str() {
+        Some("string") => value.is_string(),
+        Some("integer") => value.is_i64() || value.is_u64(),
+        Some("number") => value.is_number(),
+        Some("boolean") => value.is_boolean(),
+        Some("array") => value.is_array(),
+        Some("object") => value.is_object(),
+        _ => true,
+    };
+    if !right {
+        return Err(format!("is a {}", schema["type"].as_str().unwrap_or("value")));
+    }
+    let under = |limit: &str| schema[limit].as_f64().zip(value.as_f64());
+    if under("minimum").is_some_and(|(least, v)| v < least) {
+        return Err(format!("is at least {}", schema["minimum"]));
+    }
+    if under("maximum").is_some_and(|(most, v)| v > most) {
+        return Err(format!("is at most {}", schema["maximum"]));
+    }
+    if let (Some(items), Some(values)) = (schema.get("items"), value.as_array()) {
+        values.iter().try_for_each(|v| fits(items, v))?;
+    }
+    match value.as_object() {
+        Some(given) => members(schema, given, schema["additionalProperties"] == false),
+        None => Ok(()),
+    }
+}
+
+/// Whatever carries out the commands of a tool: the open app ([`link::Window`]) or a session without a window.
+pub trait Host {
+    fn execute(&mut self, id: &str, params: &Value) -> Result<Value, String>;
+    /// The document with its unsaved work and what can be taken back, for the app to go on with ([`link::CONTINUE`]).
+    /// None when there is no way to hand it over.
+    fn kept(&self) -> Option<Value> {
+        None
+    }
+    /// Nobody asks anything for a moment.
+    fn idle(&mut self) {}
+}
+
+/// The settings folder of an app, the same one `openaec-ui` uses: `%APPDATA%\OpenAEC\<app>`,
+/// `~/Library/Application Support/OpenAEC/<app>` or `~/.config/openaec/<app>`.
+pub fn settings_dir(app: &str) -> Option<std::path::PathBuf> {
+    let var = |name: &str| std::env::var_os(name).map(std::path::PathBuf::from);
+    let base = if cfg!(windows) {
+        var("APPDATA").map(|d| d.join("OpenAEC"))
+    } else if cfg!(target_os = "macos") {
+        var("HOME").map(|h| h.join("Library/Application Support/OpenAEC"))
+    } else {
+        var("XDG_CONFIG_HOME").or_else(|| var("HOME").map(|h| h.join(".config"))).map(|d| d.join("openaec"))
+    };
+    base.map(|d| d.join(app))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_wrong_call_says_what_is_wrong() {
+        let commands = [
+            Command::new("report.moveSection", "Move a chapter.").required("index", json!({ "type": "integer", "minimum": 0 })).param("to", json!({ "type": "string", "enum": ["up", "down"] })).changes(),
+            Command::new("report.generate", "Make the report.").needs_app(),
+        ];
+        assert_eq!(find(&commands, "report.move").unwrap_err(), "Unknown command report.move. There are: report.moveSection, report.generate.");
+        assert!(find(&commands, "nope").unwrap_err().contains("gives all their names"));
+        let command = find(&commands, "report.moveSection").unwrap();
+        for (params, error) in [
+            (json!({}), "index is required"),
+            (json!({ "index": null }), "index is required"),
+            (json!({ "index": "1" }), "index is a integer"),
+            (json!({ "index": -1 }), "at least 0"),
+            (json!({ "index": 1, "to": "left" }), "is one of [\"up\",\"down\"]"),
+            (json!({ "index": 1, "too": "up" }), "too is not a parameter. It takes: "),
+            (json!([1]), "JSON object"),
+        ] {
+            let wrong = check(command, &params).unwrap_err();
+            assert!(wrong.starts_with("report.moveSection: ") && wrong.contains(error), "{wrong}");
+        }
+        assert_eq!(check(command, &json!({ "index": 1, "to": "up" })), Ok(()));
+        // What is wrong deeper in a value is said just as well.
+        let heating = json!({ "type": "object", "properties": { "generator": { "type": "string", "enum": ["pump", "boiler"] } }, "required": ["generator"], "additionalProperties": false });
+        let command = Command::new("energy.update", "Change it.").param("heating", heating.clone()).param("rooms", json!({ "type": "array", "items": heating })).param("free", json!({ "type": "object" })).param("way", json!({ "anyOf": [{ "type": "number" }, { "enum": ["auto"] }] }));
+        for (params, error) in [
+            (json!({ "heating": { "generator": "steam" } }), "energy.update: heating: generator is one of [\"pump\",\"boiler\"]."),
+            (json!({ "heating": { "generator": "pump", "x": 1 } }), "energy.update: heating: x is not a parameter. It takes: generator."),
+            (json!({ "way": "x" }), "energy.update: way is a number."),
+            (json!({ "rooms": [{ "generator": "pump" }, {}] }), "energy.update: rooms: generator is required."),
+        ] {
+            assert_eq!(check(&command, &params).unwrap_err(), error);
+        }
+        assert_eq!(check(&command, &json!({ "heating": { "generator": "pump" }, "free": { "a": 1 }, "way": "auto" })), Ok(()));
+        assert_eq!(check(&commands[1], &Value::Null), Ok(()));
+        assert!(check(&commands[1], &json!({ "a": 1 })).unwrap_err().ends_with("It takes none."));
+    }
+}

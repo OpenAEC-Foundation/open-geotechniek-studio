@@ -65,6 +65,11 @@ export interface CalcModule<TInput = unknown, TResult = unknown> {
   reportFileName?: (input: TInput) => string;
 }
 
+/** Wat een rekenmodule zonder scherm doet: rekenen, de uitkomst in het kort en het rapport. De opdrachtregel, een AI en
+ *  het scherm gebruiken dezelfde kern; `module.tsx` zet er de panelen bij. */
+export type CalcCore<TInput = unknown, TResult = unknown> = Pick<CalcModule<TInput, TResult>,
+  "id" | "name" | "subtitle" | "category" | "norm" | "status" | "defaultInput" | "compute" | "statusLine" | "checks" | "buildReport" | "reportFileName">;
+
 /** Eén uitkomst onder het invoerscherm. */
 export interface CalcCheck {
   label: string;
@@ -84,6 +89,8 @@ export interface CalculationInstance {
   updatedAt: string;             // ISO 8601
   cptRefs?: string[];
   boreRefs?: string[];
+  /** Velden uit het bestand die deze versie niet kent; gaan bij het opslaan weer mee. */
+  unknownFields?: Record<string, unknown>;
 }
 
 /** Eigenschappen van een tabelweergave; `focus` is één onderdeel (sondering, paal). */

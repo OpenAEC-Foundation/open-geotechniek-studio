@@ -4,13 +4,13 @@ import { useTranslation } from "react-i18next";
 import type { PanelProps } from "../../framework/types";
 import { Hint, More, NumField, NumberInput, Row, Section } from "../../framework/views/SheetForm";
 import { useCptStore } from "../../../store/useCptStore";
-import { numberLocale } from "../../i18n";
 import { SHEET_PILE_GRADES, sheetPileCatalog } from "../../library/sheetPiles";
 import { SOIL_TYPES, getSoilType } from "../spread-foundation/catalog";
 import type { BlumCase } from "./blum";
 import { CorrosionFaceInput } from "../../shared/CorrosionFace";
 import { CorrosionVerification } from "../../shared/CorrosionVerification";
 import { DEFAULT_CORROSION, DEFAULT_FACTORS, FACTOR_SETS, GAMMA_WATER, TENDON_GRADES, TIMBER_CLASSES, normalizeWallInput, revetmentExample, wallExample, wallLayersFromCpt, type WallCheck, type WallCorrosion, type WallFactors, type WallInput, type WallLayer, type WallOk, type WallResult, type WallRun } from "./compute";
+import { fmt } from "./format";
 import { ProfileDetail } from "./ProfileDetail";
 import { SectionDrawing } from "./SectionDrawing";
 import { WallScene3D } from "./WallScene3D";
@@ -18,7 +18,7 @@ import { wallScene } from "./scene";
 import "./styles.css";
 
 type Props = PanelProps<WallInput, WallResult>;
-export const fmt = (v: number, d = 1) => (Number.isFinite(v) ? v.toLocaleString(numberLocale(), { minimumFractionDigits: d, maximumFractionDigits: d }) : "—");
+export { fmt };
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
 /** Veld, symbool of Nederlandse naam, eenheid; een naam wordt vertaald onder input.factor.<veld>. */

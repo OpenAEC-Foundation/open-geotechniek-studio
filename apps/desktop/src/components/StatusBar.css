@@ -89,3 +89,12 @@
 .studio-mcp-connected { color: var(--oa-success); }
 .studio-mcp-busy { color: var(--oa-warning); }
 .studio-mcp-error { color: var(--oa-error); }
+
+.status-brand {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}

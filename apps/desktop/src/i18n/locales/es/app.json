@@ -7,8 +7,8 @@
   },
   "drop": {
     "openFailed": "No se pudo abrir {{name}}: {{message}}",
-    "hint": "Suelte para abrir — GEF, BRO XML o .ifcgeo",
-    "browserOpenFailed": "No se pudo abrir {{name}} en el modo navegador:\n{{message}}\n\nConsejo: BHR-GT XML, GMW XML y GEF funcionan en el navegador. Para BRO CPT XML y archivos de proyecto necesita la versión de escritorio."
+    "hint": "Suelte para abrir — GEF, BRO XML o .ifcx",
+    "browserOpenFailed": "No se pudo abrir {{name}} en el modo navegador:\n{{message}}"
   },
   "errorBoundary": {
     "title": "⚠ Fallo de renderizado de React — ErrorBoundary de nivel superior",
@@ -18,7 +18,8 @@
     "componentStack": "Pila de componentes"
   },
   "backstage": {
-    "noProject": "No hay ningún proyecto activo — abra o cree un proyecto .ifcgeo.",
+    "noProject": "No hay ningún proyecto activo: abra o cree un proyecto.",
+    "savedMerged": "Guardado. Otra persona también modificó este archivo; sus cambios se han conservado. Vuelva a abrir el archivo para verlos.",
     "projectFilter": "Archivo de Open Geotechniek Studio",
     "saveFailed": "Error al guardar: {{error}}",
     "geoObjectFilter": "Objeto geotécnico (.ifcgeo)",
@@ -26,7 +27,7 @@
     "snapshotSaveFailed": "Error al guardar la instantánea: {{error}}",
     "gefExportStopped": "Exportación GEF detenida: {{error}}",
     "broBrowserUnavailable": "La generación de una nueva entrega a BRO solo está disponible mediante la exportación heredada de escritorio. Use GEF o una instantánea JSON para una exportación fiel al origen.",
-    "browserOpenFailed": "No se pudo abrir {{name}} en el modo navegador:\n{{message}}\n\nConsejo: BHR-GT XML, GMW XML, GEF y BRO CPT XML sí funcionan en el navegador. Para archivos de proyecto .ifcgeo/.ifcgis necesita la versión de escritorio.",
+    "browserOpenFailed": "No se pudo abrir {{name}} en el modo navegador:\n{{message}}",
     "openFailed": "No se pudo abrir {{name}}: {{message}}",
     "minutesAgo": "hace {{n}} min",
     "hoursAgo": "hace {{n}} h",
@@ -68,6 +69,9 @@
     "none": "No se encontraron versiones"
   },
   "store": {
+    "newerSubsurface": "Este archivo tiene datos del subsuelo de una versión más reciente. Actualice la aplicación para modificarlos.",
+    "foreignContent": "Este archivo contiene datos de otro software que no caben en este formato. Guárdelo como .ifcx.",
+    "notSaved": "No se ha guardado nada.",
     "noProject": "No hay ningún proyecto activo.",
     "noProjectForBro": "No hay ningún proyecto activo — no se puede añadir el CPT de BRO.",
     "dissipationWithoutCpt": "{{file}} es un ensayo de disipación del CPT {{parent}}. Abra primero ese CPT o el proyecto que lo contiene y luego añada el ensayo de disipación.",

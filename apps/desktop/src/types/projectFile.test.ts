@@ -48,7 +48,7 @@ describe("projectbestanden", () => {
     newProjectDocument();
     await addCptToActiveProject(gef, "sondering.gef");
     const serialized = await serializeActiveProject();
-    await openContentByFilename(serialized, "roundtrip.ifcgeo");
+    await openContentByFilename(serialized, "roundtrip.ifcx");
     expect(useCptStore.getState().documents).toHaveLength(2);
     expect([...useCptStore.getState().cpts.values()]).toEqual([cpt]);
   });
@@ -57,8 +57,8 @@ describe("projectbestanden", () => {
     const report_texts = { introduction: "In opdracht van de klant zijn 3 sonderingen uitgevoerd.\nTweede alinea.", groundwater: "Grondwater op 1,20 m beneden maaiveld." };
     useCptStore.getState().setProjectMeta({ report_texts });
     const serialized = await serializeActiveProject();
-    expect(JSON.parse(serialized).project.report_texts).toEqual(report_texts);
-    await openContentByFilename(serialized, "teksten.ifcgeo");
+    expect(parseProjectFile(serialized).project.report_texts).toEqual(report_texts);
+    await openContentByFilename(serialized, "teksten.ifcx");
     const state = useCptStore.getState();
     expect(state.documents).toHaveLength(2);
     expect(state.projectMeta.report_texts).toEqual(report_texts);
@@ -75,7 +75,7 @@ describe("projectbestanden", () => {
     const capacityTable={cptIds:['S1','S2'],toeNaps:[-14,-15.5]};
     useCalculationsStore.getState().addCalculation(useCptStore.getState().activeDocId!,'pile-bearing-capacity','Tabel',{capacityTable});
     const serialized=await serializeActiveProject();
-    await openContentByFilename(serialized,'tabel.ifcgeo');
+    await openContentByFilename(serialized,'tabel.ifcx');
     expect(useCalculationsStore.getState().getList(useCptStore.getState().activeDocId!)[0].input).toEqual({capacityTable});
   });
   it("opent een losse CPT-snapshot zonder projectwrapper", async () => {
@@ -88,7 +88,7 @@ describe("projectbestanden", () => {
     await openContentByFilename(JSON.stringify({ ...payload, ...layout }), "layout.ifcgeo");
     expect(JSON.parse(await serializeActiveProject())).toMatchObject(layout);
     newProjectDocument();
-    expect(JSON.parse(await serializeActiveProject()).tekening).toBeUndefined();
+    expect(parseProjectFile(await serializeActiveProject()).tekening).toBeUndefined();
   });
   it("weigert beschadigde meetdata vóór wijziging van de documentstore", async () => {
     const invalid = JSON.stringify({ ...payload, cpts: [{ points: [] }] });

@@ -50,9 +50,8 @@ i18next.on("languageChanged", (lng) => {
 // Load saved language from Tauri store on startup. Niet in tests: die
 // draaien vast in het Nederlands (zie test-setup.ts), de brontaal.
 if (import.meta.env.MODE !== "test") {
-  getSetting("language", "auto").then((lang) => {
-    changeLanguage(lang);
-  });
+  // Een gedeelde Linux-omgeving geeft de taal van de gebruiker; die gaat voor.
+  getSetting("language", "auto").then((lang) => changeLanguage(lang)).then(() => import("../utils/managed")).then((m) => m.startManaged());
 }
 
 export function changeLanguage(lang: string) {

@@ -1,11 +1,14 @@
 mod commands;
 mod ifcgis;
+mod project_nodes;
 mod mcp;
 mod pdf;
 mod rest;
 mod state;
+mod managed;
 mod studio_mcp;
 mod studio_mcp_tauri;
+pub mod tool;
 
 use pdf::brand::BrandConfig;
 use pdf::engine::ReportEngine;
@@ -156,6 +159,12 @@ fn parse_port_arg() -> u16 {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // `--cli`: the command line is a program next to the app. `--mcp` is still the older server of this app.
+    if std::env::args().nth(1).as_deref() == Some("--cli") {
+        if let Some(code) = openaec_command::cli::hand_over(tool::APP) {
+            std::process::exit(code);
+        }
+    }
     if std::env::args().any(|a| a == "--mcp-studio") {
         studio_mcp::run_stdio();
         return;
@@ -190,6 +199,7 @@ pub fn run() {
             lower.ends_with(".gef")
                 || lower.ends_with(".ifcgis")
                 || lower.ends_with(".ifcgeo")
+                || lower.ends_with(".ifcx")
                 || lower.ends_with(".xml")
         })
         .collect();
@@ -215,6 +225,7 @@ pub fn run() {
                 if lower.ends_with(".gef")
                     || lower.ends_with(".ifcgis")
                     || lower.ends_with(".ifcgeo")
+                    || lower.ends_with(".ifcx")
                     || lower.ends_with(".xml")
                 {
                     let _ = app.emit("ogs:open-file", arg.clone());
@@ -229,6 +240,7 @@ pub fn run() {
         .manage(app_state)
         .manage(CptAppState::default())
         .manage(studio_mcp::StudioMcpBridge::default())
+        .manage(managed::Closing::default())
         .setup(move |app| {
             {
                 use tauri::Manager;
@@ -236,6 +248,10 @@ pub fn run() {
                     app.handle().clone(),
                     app.state::<studio_mcp::StudioMcpBridge>().inner().clone(),
                 );
+            }
+            {
+                use tauri::Manager;
+                managed::save_on_terminate(app.handle().clone(), app.state::<managed::Closing>().inner().clone());
             }
             if !cli_files.is_empty() {
                 use tauri::Emitter;
@@ -258,8 +274,15 @@ pub fn run() {
             commands::cloud::cloud_status,
             commands::cloud::cloud_login,
             commands::cloud::cloud_logout,
+            commands::huisstijl::huisstijl_status,
+            commands::huisstijl::huisstijl_trade_names,
+            commands::huisstijl::huisstijl_fetch,
+            commands::huisstijl::huisstijl_open_folder,
+            commands::huisstijl::huisstijl_clear,
             commands::cloud::cloud_method,
             commands::cloud::cloud_file,
+            managed::managed_environment,
+            managed::closing_done,
             studio_mcp_tauri::get_studio_mcp_status,
             studio_mcp_tauri::studio_mcp_ready,
             studio_mcp_tauri::complete_studio_mcp_request,
@@ -287,11 +310,8 @@ pub fn run() {
             commands::export::export_csv,
             commands::export::export_geojson,
             commands::dwg_export::export_dwg,
-            commands::project::save_project_ifcgis,
-            commands::project::open_project_ifcgis,
-            commands::project::save_project_ifcgis_full,
-            commands::project::open_project_ifcgis_full,
-            commands::project::preview_project_ifcx,
+            commands::document::document_read,
+            commands::document::document_save,
             commands::ifc::generate_ifc,
             commands::ifc::list_generated_ifc,
             commands::ifc::read_generated_ifc,

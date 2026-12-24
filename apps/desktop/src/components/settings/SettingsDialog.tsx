@@ -41,6 +41,10 @@ export function applyTheme(theme?: string) {
   return resolved;
 }
 
+/** Open de instellingen op een tabblad, vanaf elke plek in de app. */
+export const OPEN_SETTINGS_EVENT = "ogs:open-settings";
+export const openSettings = (tab: (typeof TAB_IDS)[number]) => window.dispatchEvent(new CustomEvent(OPEN_SETTINGS_EVENT, { detail: tab }));
+
 interface SettingsDialogProps {
   open: boolean;
   onClose: () => void;
@@ -57,6 +61,11 @@ export default function SettingsDialog({
   const { t } = useTranslation("settings");
   const { t: tCommon } = useTranslation("common");
   const [activeTab, setActiveTab] = useState("general");
+  useEffect(() => {
+    const show = (e: Event) => setActiveTab((e as CustomEvent<string>).detail);
+    window.addEventListener(OPEN_SETTINGS_EVENT, show);
+    return () => window.removeEventListener(OPEN_SETTINGS_EVENT, show);
+  }, []);
 
   // Draft state — only committed on Save
   const [draftTheme, setDraftTheme] = useState(theme);

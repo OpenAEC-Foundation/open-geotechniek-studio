@@ -7,8 +7,8 @@
   },
   "drop": {
     "openFailed": "{{name}} konnte nicht geöffnet werden: {{message}}",
-    "hint": "Loslassen zum Öffnen — GEF, BRO-XML oder .ifcgeo",
-    "browserOpenFailed": "{{name}} konnte im Browsermodus nicht geöffnet werden:\n{{message}}\n\nTipp: BHR-GT-XML, GMW-XML und GEF funktionieren im Browser. Für BRO-Sondierungs-XML und Projektdateien benötigen Sie die Desktop-Version."
+    "hint": "Loslassen zum Öffnen — GEF, BRO-XML oder .ifcx",
+    "browserOpenFailed": "{{name}} konnte im Browsermodus nicht geöffnet werden:\n{{message}}"
   },
   "errorBoundary": {
     "title": "⚠ React-Render-Absturz — ErrorBoundary der obersten Ebene",
@@ -18,7 +18,8 @@
     "componentStack": "Komponenten-Stack"
   },
   "backstage": {
-    "noProject": "Kein aktives Projekt — öffnen oder erstellen Sie ein .ifcgeo-Projekt.",
+    "noProject": "Kein aktives Projekt — öffnen oder erstellen Sie ein Projekt.",
+    "savedMerged": "Gespeichert. Jemand anderes hat diese Datei ebenfalls geändert; diese Änderungen bleiben erhalten. Öffnen Sie die Datei erneut, um sie zu sehen.",
     "projectFilter": "Open Geotechniek Studio-Datei",
     "saveFailed": "Speichern fehlgeschlagen: {{error}}",
     "geoObjectFilter": "Geotechnisches Objekt (.ifcgeo)",
@@ -26,7 +27,7 @@
     "snapshotSaveFailed": "Speichern des Snapshots fehlgeschlagen: {{error}}",
     "gefExportStopped": "GEF-Export abgebrochen: {{error}}",
     "broBrowserUnavailable": "Das Erzeugen einer neuen BRO-Lieferung ist nur über den bisherigen Desktop-Export verfügbar. Verwenden Sie GEF oder einen JSON-Snapshot für einen quelltreuen Export.",
-    "browserOpenFailed": "{{name}} konnte im Browsermodus nicht geöffnet werden:\n{{message}}\n\nTipp: BHR-GT-XML, GMW-XML, GEF und BRO-Sondierungs-XML funktionieren im Browser. Für .ifcgeo/.ifcgis-Projektdateien benötigen Sie die Desktop-Version.",
+    "browserOpenFailed": "{{name}} konnte im Browsermodus nicht geöffnet werden:\n{{message}}",
     "openFailed": "{{name}} konnte nicht geöffnet werden: {{message}}",
     "minutesAgo": "vor {{n}} Min.",
     "hoursAgo": "vor {{n}} Std.",
@@ -68,6 +69,9 @@
     "none": "Keine Versionen gefunden"
   },
   "store": {
+    "newerSubsurface": "Diese Datei enthält Untergrunddaten einer neueren Version. Aktualisieren Sie die App, um sie zu ändern.",
+    "foreignContent": "Diese Datei enthält Daten anderer Software, die nicht in dieses Format passen. Speichern Sie sie als .ifcx.",
+    "notSaved": "Es wurde nichts gespeichert.",
     "noProject": "Kein aktives Projekt.",
     "noProjectForBro": "Kein aktives Projekt — die BRO-Sondierung kann nicht hinzugefügt werden.",
     "dissipationWithoutCpt": "{{file}} ist ein Dissipationsversuch zur Sondierung {{parent}}. Öffnen Sie zuerst diese Sondierung oder das Projekt, in dem sie enthalten ist, und fügen Sie dann den Dissipationsversuch hinzu.",

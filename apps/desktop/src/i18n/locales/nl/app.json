@@ -7,8 +7,8 @@
   },
   "drop": {
     "openFailed": "Kon {{name}} niet openen: {{message}}",
-    "hint": "Laat los om te openen — GEF, BRO-XML of .ifcgeo",
-    "browserOpenFailed": "Kon {{name}} niet openen in browser-modus:\n{{message}}\n\nTip: BHR-GT XML + GMW XML + GEF werken in de browser. Voor BRO CPT-XML en projectbestanden heb je de desktop-versie nodig."
+    "hint": "Laat los om te openen — GEF, BRO-XML of .ifcx",
+    "browserOpenFailed": "Kon {{name}} niet openen in browser-modus:\n{{message}}"
   },
   "errorBoundary": {
     "title": "⚠ React render-crash — toplevel ErrorBoundary",
@@ -18,7 +18,8 @@
     "componentStack": "Component-stack"
   },
   "backstage": {
-    "noProject": "Geen project actief — open of maak een .ifcgeo project.",
+    "noProject": "Geen project actief — open of maak een project.",
+    "savedMerged": "Opgeslagen. Iemand anders wijzigde dit bestand ook; die wijzigingen zijn bewaard. Open het bestand opnieuw om ze te zien.",
     "projectFilter": "Open Geotechniek Studio bestand",
     "saveFailed": "Opslaan mislukt: {{error}}",
     "geoObjectFilter": "Geotechniek-object (.ifcgeo)",
@@ -26,7 +27,7 @@
     "snapshotSaveFailed": "Snapshot opslaan mislukt: {{error}}",
     "gefExportStopped": "GEF-export gestopt: {{error}}",
     "broBrowserUnavailable": "Een nieuwe BRO-levering genereren is alleen beschikbaar via de legacy desktop-export. Gebruik GEF of een JSON-snapshot voor een bronvaste export.",
-    "browserOpenFailed": "Kon {{name}} niet openen in browser-modus:\n{{message}}\n\nTip: BHR-GT XML + GMW XML + GEF + BRO CPT-XML werken wél in de browser. Voor .ifcgeo/.ifcgis projectbestanden heb je de desktop-versie nodig.",
+    "browserOpenFailed": "Kon {{name}} niet openen in browser-modus:\n{{message}}",
     "openFailed": "Kon {{name}} niet openen: {{message}}",
     "minutesAgo": "{{n}} min geleden",
     "hoursAgo": "{{n}} u geleden",
@@ -68,6 +69,9 @@
     "none": "Geen releases gevonden"
   },
   "store": {
+    "newerSubsurface": "Dit bestand heeft ondergrondgegevens van een nieuwere versie. Werk de app bij om ze te wijzigen.",
+    "foreignContent": "Dit bestand bevat gegevens van andere software. Die passen niet in dit formaat; sla op als .ifcx.",
+    "notSaved": "Er is niets opgeslagen.",
     "noProject": "Geen project actief.",
     "noProjectForBro": "Geen project actief — kan BRO-sondering niet toevoegen.",
     "dissipationWithoutCpt": "{{file}} is een dissipatietest bij sondering {{parent}}. Open eerst die sondering of het project waar hij in zit, en voeg de dissipatietest daarna toe.",

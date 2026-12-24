@@ -40,7 +40,7 @@ There is no built-in updater yet: install a new version over the old one. Your p
 ## Why use it?
 
 - **Free and open.** MIT licence. No licence fees, no account, no lock-in.
-- **Open formats.** GEF and BRO-XML in, GEF, CSV and GeoJSON out; a whole project is one `.ifcgeo` file (IFCX JSON) that you can read yourself.
+- **Open formats.** GEF and BRO-XML in, GEF, CSV and GeoJSON out; a whole project is one `.ifcx` file (IFC5 JSON) that you can read yourself.
 - **BRO and PDOK on the map.** Load the CPTs and boreholes in an area with one click, on aerial photos, buildings, parcels and elevation.
 - **Reports you can hand over.** Cover, coordinate table, overview map and one page per CPT, in the OpenAEC house style.
 - **Calculations you can check.** Every pile calculation shows its formula, the filled-in values and the outcome, next to the input.
@@ -102,17 +102,52 @@ The supported pile systems and their limits are in [PAALSOORTEN.md](apps/desktop
 |--------|------|---------------|
 | **GEF** (`.gef`) | Yes | Yes, GEF-CPT 1.1.2 |
 | **BRO-XML** CPT and BHR-GT | Yes | No |
-| **Project** (`.ifcgeo`, IFCX JSON) | Yes | Yes |
+| **Project** (`.ifcx`) | Yes | Yes |
 | **IFCX** | Yes | Yes, experimental snapshot |
 | **IFC4x3** (STEP) | Yes, to inspect | No: the old export was not schema-valid and is switched off |
 | **CSV**, **GeoJSON** | No | Yes |
 | **PDF** | No | Yes: CPT report, site plan, pile reports |
 
-A project file keeps the CPTs, the import messages, the site plan and the calculations. Older `.ifcgis` and `.ifcx` projects still open.
+A project file keeps the CPTs, the import messages, the site plan and the calculations, each as a node of its own. What other software put in the file stays when you save, and so do changes someone else saved in the meantime. Older `.ifcgeo` and `.ifcgis` projects still open and keep their format; **Save as** turns them into `.ifcx`.
 
 ## MCP
 
 The desktop app has an MCP server for an AI assistant. `open-geo-studio --mcp-studio` controls the open Studio window: open files, edit project data, add and change pile calculations, read the capacity table, open a view and write a PDF report. A status indicator in the bottom right shows when a client is connected and what it is doing. The server runs only on your own computer, uses absolute file paths and never opens a file dialog. `open-geo-studio --mcp` runs a separate headless mode. See [docs/API.md](docs/API.md).
+
+## Shared Linux environment
+
+The Linux app also runs in a shared, streamed environment such as OpenAEC Linux in the
+SuperCloud. One image holds all tools there, so this app has no Docker image of its own: the
+AppImage of each release is unpacked with `--appimage-extract` and started with `AppRun [file]`.
+It needs no FUSE, GPU, tray, keyring or notification service. Every release is started this way
+before it is published; the release notes give its memory use at rest.
+
+| Variable | Meaning |
+|---|---|
+| `OPENAEC_BEHEERD=1` | The environment looks after versions. The app itself never checks for updates |
+| `OPENAEC_MAP` | Folder of the user; the file dialogs start here |
+| `OPENAEC_TAAL` | Language, such as `nl` or `en` |
+| `OPENAEC_MCP_POORT`, `OPENAEC_MCP_GEHEIM` | Fixed port on `127.0.0.1` and secret (16 characters or more) of the MCP bridge. Requests from a web page are refused |
+
+On `SIGTERM` the app writes every changed project to `Herstel` in `OPENAEC_MAP` and stops. The
+files the user opened stay as they are.
+
+The app sends no usage statistics. It connects only for what the user asks for: BRO and PDOK
+(CPTs, boreholes, maps, addresses), the map backgrounds, the subsurface models, the feedback form
+and, after signing in, the company environment.
+
+## Command line
+
+`geo-cli` is installed next to the app and does its work without a window: read GEF and BRO-XML, add and change calculations, and write reports and `.ifcx`. A script, an AI assistant and another program use the same commands; `geo-cli commands` lists them.
+
+```
+geo-cli commands
+geo-cli run --in project.ifcx --cmd 'calculation.add={"module":"tension-pile"}' --cmd 'report.export={"path":"C:/work/report.pdf"}' --out project.ifcx --overwrite
+geo-cli mcp --headless --read-root C:/work --write-root C:/work
+geo-cli serve
+```
+
+`mcp` and `serve` only read and write in the folders you name. They work on a file, not on the open window: for that there is `--mcp-studio` above. The overview map in a report shows the RD grid without an aerial photo, because the module has no network access.
 
 ## Testing and reliability
 

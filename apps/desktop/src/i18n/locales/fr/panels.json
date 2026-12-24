@@ -60,12 +60,11 @@
     "copy": "Copier le JSON",
     "failed": "Impossible de créer un aperçu :",
     "generating": "Génération de l'IFCX…",
-    "hint": "Voici exactement le contenu écrit dans le fichier <0>.ifcgis</0> lors de l'enregistrement du projet — un JSON au format IFC5-alpha (IFCX) avec les entités IfcProject, IfcSite et IfcBorehole et des références croisées via <1>path</1>.",
+    "hint": "Voici ce que l'application écrit dans le fichier pour ce projet. Chaque sondage CPT, forage, calcul et objet du dessin est un nœud distinct. Ce qu'un autre logiciel a mis dans le fichier est conservé à l'enregistrement et n'est pas affiché ici.",
     "noDoc": "Aucun document actif — ouvrez ou créez un projet pour voir un aperçu IFCX.",
     "projectOnly": "L'aperçu IFCX ne fonctionne que pour les documents de projet. Pour des CPT ou forages individuels, utilisez l'onglet IFC.",
     "size": "{{bytes}} octets IFCX (IFC5 alpha)",
-    "tip": "Astuce : la conversion IFCX nécessite la fonction <0>to_ifcx_json</0> côté Rust (ifcgis-0.4+). Redémarrez l'application Tauri de développement si vous venez de faire un nouveau build de cpt-core.",
-    "title": "Aperçu IFCX — ce qui va dans le fichier .ifcgis"
+    "title": "Aperçu IFCX du projet"
   },
   "layerAnalysis": {
     "invalidDepth": "Point source {{n}} : profondeur non valide ou décroissante, non utilisée pour l'interprétation des couches.",
@@ -210,8 +209,8 @@
     "close": "Fermer",
     "cptMeta": "{{points}} points · {{depth}} m de profondeur",
     "newProject": "Nouveau projet",
-    "noProject": "Aucun projet actif — ouvrez ou créez un projet <0>.ifcgis</0>.",
-    "noProjectHint": "L'onglet actif est un CPT isolé. Les infos projet (titre, client, emplacement, liste des CPT) se trouvent dans un projet — créez-en un ou ouvrez un fichier <0>.ifcgis</0> existant."
+    "noProject": "Aucun projet actif — ouvrez ou créez un projet <0>.ifcx</0>.",
+    "noProjectHint": "L'onglet actif est un CPT isolé. Les infos projet (titre, client, emplacement, liste des CPT) se trouvent dans un projet — créez-en un ou ouvrez un fichier <0>.ifcx</0> existant."
   },
   "reportPreview": {
     "chartScale": "Échelle du graphique",

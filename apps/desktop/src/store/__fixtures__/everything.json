@@ -1,0 +1,595 @@
+{
+ "crs": {
+  "epsg": 28992,
+  "name": "Amersfoort / RD New"
+ },
+ "gis": {
+  "epsg": 28992,
+  "name": "Amersfoort / RD New",
+  "center": {
+   "lat": 52.1,
+   "lon": 4.6,
+   "zoom": 19
+  },
+  "layers": [
+   {
+    "id": "brt",
+    "label": "Topografie (BRT)",
+    "group": "base",
+    "kind": "wmts",
+    "url": "https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png",
+    "enabled": true,
+    "opacity": 1,
+    "attribution": "© PDOK / Kadaster"
+   },
+   {
+    "id": "luchtfoto-actueel",
+    "label": "Luchtfoto (actueel)",
+    "group": "base",
+    "kind": "wmts",
+    "url": "https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_ortho25/EPSG:3857/{z}/{x}/{y}.jpeg",
+    "enabled": false,
+    "opacity": 1,
+    "attribution": "© PDOK / Beeldmateriaal NL"
+   },
+   {
+    "id": "luchtfoto-2025",
+    "label": "Luchtfoto 2025",
+    "group": "base",
+    "kind": "wmts",
+    "url": "https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/2025_ortho25/EPSG:3857/{z}/{x}/{y}.jpeg",
+    "enabled": false,
+    "opacity": 1,
+    "attribution": "© PDOK / Beeldmateriaal NL"
+   },
+   {
+    "id": "luchtfoto-2024",
+    "label": "Luchtfoto 2024",
+    "group": "base",
+    "kind": "wmts",
+    "url": "https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/2024_ortho25/EPSG:3857/{z}/{x}/{y}.jpeg",
+    "enabled": false,
+    "opacity": 1,
+    "attribution": "© PDOK / Beeldmateriaal NL"
+   },
+   {
+    "id": "luchtfoto-2023",
+    "label": "Luchtfoto 2023",
+    "group": "base",
+    "kind": "wmts",
+    "url": "https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/2023_ortho25/EPSG:3857/{z}/{x}/{y}.jpeg",
+    "enabled": false,
+    "opacity": 1,
+    "attribution": "© PDOK / Beeldmateriaal NL"
+   },
+   {
+    "id": "luchtfoto-2022",
+    "label": "Luchtfoto 2022",
+    "group": "base",
+    "kind": "wmts",
+    "url": "https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/2022_ortho25/EPSG:3857/{z}/{x}/{y}.jpeg",
+    "enabled": false,
+    "opacity": 1,
+    "attribution": "© PDOK / Beeldmateriaal NL"
+   },
+   {
+    "id": "luchtfoto-2021",
+    "label": "Luchtfoto 2021",
+    "group": "base",
+    "kind": "wmts",
+    "url": "https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/2021_ortho25/EPSG:3857/{z}/{x}/{y}.jpeg",
+    "enabled": false,
+    "opacity": 1,
+    "attribution": "© PDOK / Beeldmateriaal NL"
+   },
+   {
+    "id": "luchtfoto-2020",
+    "label": "Luchtfoto 2020",
+    "group": "base",
+    "kind": "wmts",
+    "url": "https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/2020_ortho25/EPSG:3857/{z}/{x}/{y}.jpeg",
+    "enabled": false,
+    "opacity": 1,
+    "attribution": "© PDOK / Beeldmateriaal NL"
+   },
+   {
+    "id": "luchtfoto-2019",
+    "label": "Luchtfoto 2019",
+    "group": "base",
+    "kind": "wmts",
+    "url": "https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/2019_ortho25/EPSG:3857/{z}/{x}/{y}.jpeg",
+    "enabled": false,
+    "opacity": 1,
+    "attribution": "© PDOK / Beeldmateriaal NL"
+   },
+   {
+    "id": "luchtfoto-2018",
+    "label": "Luchtfoto 2018",
+    "group": "base",
+    "kind": "wmts",
+    "url": "https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/2018_ortho25/EPSG:3857/{z}/{x}/{y}.jpeg",
+    "enabled": false,
+    "opacity": 1,
+    "attribution": "© PDOK / Beeldmateriaal NL"
+   },
+   {
+    "id": "luchtfoto-2017",
+    "label": "Luchtfoto 2017",
+    "group": "base",
+    "kind": "wmts",
+    "url": "https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/2017_ortho25/EPSG:3857/{z}/{x}/{y}.jpeg",
+    "enabled": false,
+    "opacity": 1,
+    "attribution": "© PDOK / Beeldmateriaal NL"
+   },
+   {
+    "id": "luchtfoto-2016",
+    "label": "Luchtfoto 2016",
+    "group": "base",
+    "kind": "wmts",
+    "url": "https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/2016_ortho25/EPSG:3857/{z}/{x}/{y}.jpeg",
+    "enabled": false,
+    "opacity": 1,
+    "attribution": "© PDOK / Beeldmateriaal NL"
+   },
+   {
+    "id": "adressen",
+    "label": "Adressen + straten",
+    "group": "overlay",
+    "kind": "wfs",
+    "url": "https://service.pdok.nl/kadaster/kadastralekaart/wfs/v5_0",
+    "layer_name": "kadastralekaart:OpenbareRuimteNaam,kadastralekaart:Nummeraanduidingreeks",
+    "enabled": false,
+    "opacity": 1,
+    "attribution": "© PDOK / Kadaster"
+   },
+   {
+    "id": "ahn",
+    "label": "AHN hoogtekaart",
+    "group": "overlay",
+    "kind": "wmts",
+    "url": "https://service.pdok.nl/rws/ahn/wmts/v1_0/dtm_05m/EPSG:3857/{z}/{x}/{y}.png",
+    "enabled": false,
+    "opacity": 0.7,
+    "attribution": "© PDOK / Rijkswaterstaat"
+   },
+   {
+    "id": "kadaster",
+    "label": "Kadastrale grenzen",
+    "group": "overlay",
+    "kind": "wfs",
+    "url": "https://service.pdok.nl/kadaster/kadastralekaart/wfs/v5_0",
+    "layer_name": "kadastralekaart:Perceel",
+    "enabled": false,
+    "opacity": 1,
+    "attribution": "© PDOK / Kadaster"
+   },
+   {
+    "id": "bag",
+    "label": "BAG (gebouwen)",
+    "group": "overlay",
+    "kind": "wfs",
+    "url": "https://service.pdok.nl/lv/bag/wfs/v2_0",
+    "layer_name": "bag:pand",
+    "enabled": false,
+    "opacity": 1,
+    "attribution": "© PDOK / Kadaster"
+   },
+   {
+    "id": "bgt",
+    "label": "BGT topografie",
+    "group": "overlay",
+    "kind": "wmts",
+    "url": "https://service.pdok.nl/lv/bgt/wmts/v1_0/standaardvisualisatie/EPSG:3857/{z}/{x}/{y}.png",
+    "enabled": false,
+    "opacity": 1,
+    "attribution": "© PDOK / Geonovum"
+   },
+   {
+    "id": "bestemmingsplan",
+    "label": "Bestemmingsplan",
+    "group": "overlay",
+    "kind": "wms",
+    "url": "https://service.pdok.nl/kadaster/plu/wms/v1_0",
+    "layer_name": "enkelbestemming",
+    "enabled": false,
+    "opacity": 0.6,
+    "attribution": "© PDOK / Kadaster"
+   },
+   {
+    "id": "bro-sonderingen",
+    "label": "BRO Sonderingen",
+    "group": "data",
+    "kind": "wfs",
+    "url": "https://api.bro.nl/sr/cpt/v1/characteristics/searches",
+    "enabled": true,
+    "opacity": 1,
+    "attribution": "© BRO / TNO Geologische Dienst"
+   },
+   {
+    "id": "bro-boringen",
+    "label": "BRO Boringen",
+    "group": "data",
+    "kind": "wfs",
+    "url": "https://api.bro.nl/sr/bhr/v2/characteristics/searches",
+    "enabled": false,
+    "opacity": 1,
+    "attribution": "© BRO / TNO Geologische Dienst"
+   },
+   {
+    "id": "bro-grondwaterputten",
+    "label": "BRO Grondwaterputten",
+    "group": "data",
+    "kind": "wfs",
+    "url": "https://api.pdok.nl/tno/bro-grondwatermonitoring-in-samenhang-karakteristieken/ogc/v1/collections/gm_gmw/items",
+    "enabled": false,
+    "opacity": 1,
+    "attribution": "© BRO / TNO Geologische Dienst"
+   },
+   {
+    "id": "project-sonderingen",
+    "label": "Project sonderingen",
+    "group": "data",
+    "kind": "tile",
+    "url": "internal://project-sonderingen",
+    "enabled": true,
+    "opacity": 1
+   }
+  ]
+ },
+ "project": {
+  "type": "OpenGeoProject",
+  "title": "Alles",
+  "client": "Klant",
+  "location": "Utrecht",
+  "project_number": "P1",
+  "author": "AB",
+  "date": "2026-11-02",
+  "report_texts": {
+   "introduction": "Een\n[1,2]",
+   "levelling": "GPS",
+   "groundwater": "-1,2 m"
+  }
+ },
+ "cpts": [
+  {
+   "id": "S01",
+   "position": {
+    "x_rd": 120000.123,
+    "y_rd": 450000.5,
+    "z_nap": -0.42
+   },
+   "metadata": {
+    "source_file": "S01.gef",
+    "date": "2026-11-01",
+    "ground_level_nap": -0.42,
+    "extra": {
+     "PROJECTNAME": "Hal [1,2]"
+    },
+    "measurements": [
+     {
+      "name": "x",
+      "value": null,
+      "unit": "m"
+     }
+    ]
+   },
+   "points": [
+    {
+     "depth": 0.02,
+     "depth_nap": -0.44,
+     "pre_excavated": true,
+     "parameters": {
+      "1": 0.02,
+      "2": null
+     }
+    },
+    {
+     "depth": 0.04,
+     "depth_nap": -0.46,
+     "qc": 1.23456789012,
+     "fs": 0.01,
+     "rf": 0.81,
+     "u2": -0.002,
+     "inclination": 0.1,
+     "parameters": {
+      "1": 0.04,
+      "99": 42
+     }
+    },
+    {
+     "depth": 0.04,
+     "qc": 2
+    },
+    {
+     "depth": 0.06,
+     "qc": 0,
+     "fs": 0
+    }
+   ],
+   "dissipation_tests": [
+    {
+     "id": "d1",
+     "depth": 5,
+     "points": [
+      {
+       "time_s": 1,
+       "u2": 0.2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "S02",
+   "position": {
+    "x_rd": 120000.123,
+    "y_rd": 450000.5,
+    "z_nap": -0.42
+   },
+   "metadata": {
+    "source_file": "S01.gef",
+    "date": "2026-11-01",
+    "ground_level_nap": -0.42,
+    "extra": {
+     "PROJECTNAME": "Hal [1,2]"
+    },
+    "measurements": [
+     {
+      "name": "x",
+      "value": null,
+      "unit": "m"
+     }
+    ]
+   },
+   "points": [
+    {
+     "depth": 0.02,
+     "depth_nap": -0.44,
+     "pre_excavated": true,
+     "parameters": {
+      "1": 0.02,
+      "2": null
+     }
+    },
+    {
+     "depth": 0.04,
+     "depth_nap": -0.46,
+     "qc": 1.23456789012,
+     "fs": 0.01,
+     "rf": 0.81,
+     "u2": -0.002,
+     "inclination": 0.1,
+     "parameters": {
+      "1": 0.04,
+      "99": 42
+     }
+    },
+    {
+     "depth": 0.04,
+     "qc": 2
+    },
+    {
+     "depth": 0.06,
+     "qc": 0,
+     "fs": 0
+    }
+   ],
+   "dissipation_tests": [
+    {
+     "id": "d1",
+     "depth": 5,
+     "points": [
+      {
+       "time_s": 1,
+       "u2": 0.2
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "bores": [
+  {
+   "id": "B01",
+   "position": {
+    "x_rd": 120010,
+    "y_rd": 450010
+   },
+   "final_depth": 3,
+   "layers": [
+    {
+     "top_depth": 0,
+     "base_depth": 3,
+     "soil_name": "zand",
+     "secondary": [
+      {
+       "label": "Kalk",
+       "value": "ja"
+      }
+     ]
+    }
+   ],
+   "metadata": {
+    "source_file": "B01.xml"
+   }
+  }
+ ],
+ "tekening": {
+  "paper_size": "A2",
+  "scale": 250,
+  "center": {
+   "lat": 52.1,
+   "lon": 4.6,
+   "zoom": 19
+  },
+  "markers": [
+   {
+    "id": "S1",
+    "kind": "sondering",
+    "lat": 52.1,
+    "lon": 4.6,
+    "soort": "DKMP"
+   },
+   {
+    "id": "B1",
+    "kind": "bore",
+    "lat": 52.2,
+    "lon": 4.7
+   }
+  ],
+  "rasters": [
+   {
+    "id": "R1",
+    "center_lat": 52.1,
+    "center_lon": 4.6,
+    "rows": 2,
+    "cols": 3,
+    "spacing_x": 10,
+    "spacing_y": 12,
+    "rotation": 5,
+    "hide_in_export": true,
+    "label_prefix": "S",
+    "label_start": 4,
+    "max_spacing": 25
+   }
+  ],
+  "lines": [
+   {
+    "id": "l1",
+    "kind": "dimension",
+    "lat1": 1,
+    "lon1": 2,
+    "lat2": 3,
+    "lon2": 4,
+    "color": "#1F4FA8"
+   }
+  ],
+  "coord_tags": [
+   {
+    "id": "c1",
+    "lat": 1,
+    "lon": 2,
+    "label": "A"
+   }
+  ],
+  "vlakken": [
+   {
+    "id": "v1",
+    "points": [
+     {
+      "lat": 1,
+      "lon": 2
+     },
+     {
+      "lat": 2,
+      "lon": 2
+     },
+     {
+      "lat": 2,
+      "lon": 3
+     }
+    ],
+    "fill_color": "#ff0000",
+    "stroke_color": "#000000"
+   }
+  ],
+  "notes": [
+   {
+    "id": "n1",
+    "lat": 1,
+    "lon": 2,
+    "text": "Let op: [1, 2,3] \"kabel\""
+   }
+  ],
+  "overlay": {
+   "id": "o1",
+   "name": "plattegrond.png",
+   "kind": "image",
+   "src": "data:image/png;base64,AAAA",
+   "width_meters": 40,
+   "center_lat": 52,
+   "center_lon": 4,
+   "rotation": 90
+  },
+  "logo": "data:image/png;base64,BBBB"
+ },
+ "title_block": {
+  "project": "Hal",
+  "project_number": "P1",
+  "address": "Kade 1",
+  "drawing_number": "T1",
+  "scale": "1:250",
+  "date": "2026-11-02",
+  "drawn_by": "AB",
+  "checked_by": "CD",
+  "version": "B"
+ },
+ "calculations": [
+  {
+   "id": "calc-0",
+   "module_id": "pile-bearing-capacity",
+   "name": "Blad pile-bearing-capacity",
+   "input": {
+    "cptId": "S01",
+    "list": [
+     1,
+     2,
+     null
+    ],
+    "nested": {
+     "a": "b"
+    }
+   },
+   "created_at": "2026-11-02T10:00:00Z",
+   "updated_at": "2026-11-02T10:00:00Z"
+  },
+  {
+   "id": "calc-1",
+   "module_id": "foundation-advice",
+   "name": "Blad foundation-advice",
+   "input": {
+    "cptId": "S01",
+    "list": [
+     1,
+     2,
+     null
+    ],
+    "nested": {
+     "a": "b"
+    }
+   },
+   "created_at": "2026-11-02T10:00:00Z",
+   "updated_at": "2026-11-02T10:00:00Z"
+  }
+ ],
+ "subsurface": {
+  "schema": "ogs.subsurface/1",
+  "area": null,
+  "regis": {
+   "cells": [
+    1,
+    2
+   ]
+  },
+  "geotop": {
+   "zones": [
+    3
+   ]
+  },
+  "wells": [
+   {
+    "broId": "GMW1"
+   }
+  ],
+  "groundwater": {
+   "phreaticNap": -1.2,
+   "heads": [
+    null,
+    -2
+   ],
+   "source": "handmatig"
+  },
+  "fetched": {}
+ }
+}

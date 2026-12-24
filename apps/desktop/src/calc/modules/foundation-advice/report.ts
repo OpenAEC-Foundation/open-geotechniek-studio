@@ -1,7 +1,7 @@
 // PDF van het funderingsadvies: voorblad, inhoudsopgave, hoofdstukken en
 // bijlagen (sonderingen en berekeningen). Kop en voet gelijk aan de
 // paalrapporten; het voorblad in de huisstijl van het rapport.
-import { jsPDF } from 'jspdf';
+import { reportDoc } from '../../../report/reportDoc';
 import type { ProjectContext } from '../../framework/types';
 import { drawCover } from '../../../utils/browserReportBrand';
 import {
@@ -18,9 +18,7 @@ import { GENERAL, fmt, lengthText, systemTexts } from './texts';
 import { drawSituationPdf } from './situation';
 import type { AdviceInput } from './types';
 import { reportPalette } from '../../../report/reportPalette';
-import { buildSoilModel, zoneInfo } from '../../../components/soil3d/soilModel';
-import { pileToes, renderSoilModelImage } from '../../../components/soil3d/scene';
-import { DEFAULT_SOIL3D, useSoil3DStore } from '../../../components/soil3d/useSoil3DStore';
+import { zoneInfo } from '../../../components/soil3d/soilModel';
 
 interface TocEntry { label: string; page: number; level: 1 | 2 }
 
@@ -28,7 +26,7 @@ const reportDate = (iso: string | undefined) => (iso || new Date().toISOString()
 
 export function buildAdviceReport(input: AdviceInput, ctx: ProjectContext): Uint8Array {
   const s = adviceSummary(input, ctx), meta = ctx.projectMeta;
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const doc = reportDoc({ unit: 'mm', format: 'a4' });
   drawCover(doc, null, meta, undefined, 'Funderingsadvies');
   doc.addPage();
   const c = makeCursor(doc, {
@@ -287,24 +285,8 @@ function soilModelSection(c: Cursor, sub: (t: string) => void, input: AdviceInpu
   c.y += 6;
 }
 
-let imageCache: { key: string; value: ReturnType<typeof renderImages> } | null = null;
-
-function soilModelImages(input: AdviceInput, ctx: ProjectContext, s: AdviceSummary) {
-  const cpts = s.cpts.map((x) => ctx.cpts.get(x.id)).filter((x): x is NonNullable<typeof x> => !!x);
-  if (!cpts.length) return null;
-  const view = useSoil3DStore.getState();
-  const toes = pileToes((ctx.calculations ?? []).filter((x) => !input.calcIds || input.calcIds.includes(x.id)));
-  const key = JSON.stringify([cpts.map((x) => [x.id, x.points.length, x.metadata.ground_level_nap]), input.bearingQcMpa, input.bearingMinThicknessM, view.exaggeration, view.hiddenZones, view.cptDiameter, toes]);
-  if (imageCache?.key !== key) imageCache = { key, value: renderImages(cpts, input, toes, view.exaggeration, view.hiddenZones, view.cptDiameter) };
-  return imageCache.value;
-}
-
-function renderImages(cpts: import('../../../types/cpt').Cpt[], input: AdviceInput, toes: ReturnType<typeof pileToes>, exaggeration: number, hiddenZones: number[], cptDiameter: number | null) {
-  const model = buildSoilModel(cpts, { bearingQcMpa: input.bearingQcMpa, bearingMinThicknessM: input.bearingMinThicknessM });
-  const base = { ...DEFAULT_SOIL3D, exaggeration, hiddenZones, cptDiameter, opacity: 1 };
-  const whole = renderSoilModelImage(model, { ...base, showQc: false, showBearing: false, showPileToes: false }, toes);
-  const g = model.grid, half = g.east0 + (g.nx * g.dx) / 2;
-  const cut = renderSoilModelImage(model, base, toes, 1600, 1000, { e0: -1e5, e1: half, n0: -1e5, n1: 1e5, z0: -1e4, z1: 1e4 });
-  if (!whole || !cut) return null;
-  return { whole, cut, exaggeration, cell: model.grid.dx, zones: model.zonesPresent.filter((z) => !hiddenZones.includes(z)) };
-}
+export interface SoilModelImages { whole: string; cut: string; exaggeration: number; cell: number; zones: number[] }
+type DrawSoilModel = (input: AdviceInput, ctx: ProjectContext, s: AdviceSummary) => SoilModelImages | null;
+/** Zonder scherm is er geen 3D-weergave; het rapport laat de twee figuren dan weg. */
+let soilModelImages: DrawSoilModel = () => null;
+export const drawSoilModelWith = (draw: DrawSoilModel) => void (soilModelImages = draw);

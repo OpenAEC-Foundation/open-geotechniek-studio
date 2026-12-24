@@ -22,7 +22,11 @@
     "github": "GitHub",
     "license": "License",
     "stichting": "Stichting OpenAEC Foundation (NL)",
-    "copyright": "© 2026 OpenAEC Foundation. Code: MIT. Content: CC BY-SA 4.0."
+    "copyright": "© 2026 OpenAEC Foundation. Code: MIT. Content: CC BY-SA 4.0.",
+    "schema": "IFCX schema {{version}}",
+    "fileSchema": "{{name}}: made with schema {{version}}",
+    "fileNoSchema": "{{name}}: no schema version",
+    "fileSchemaDiffers": "The file header names a different version."
   },
   "importPanel": {
     "title": "Import",
@@ -56,7 +60,7 @@
     "clearAll": "Clear all",
     "justNow": "Just now",
     "openTitle": "Open",
-    "openAnyHint": "CPT (GEF / BRO-XML) or project/CPT (.ifcgeo) — each file opens in its own tab",
+    "openAnyHint": "CPT (GEF / BRO-XML) or project/CPT (.ifcx) — each file opens in its own tab",
     "noRecent": "No recent files",
     "remove": "Remove"
   }

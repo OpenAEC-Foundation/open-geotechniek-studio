@@ -6,7 +6,7 @@
 // inloggen geladen met `loadOrganizationBrand`. Ontbrekende velden vallen
 // terug op de standaard, zodat een half ingevulde huisstijl nooit een kaal
 // voorblad geeft.
-import { create } from "zustand";
+import { createStore } from "zustand/vanilla";
 
 export type Rgb = [number, number, number];
 
@@ -31,6 +31,8 @@ export interface ReportBrand {
   pageImage?: string;
   /** Contactregel onder op het voorblad (adres, telefoon, e-mail, KvK). */
   contact?: string;
+  /** Lettertype van de lopende tekst (TrueType als data-URL); ontbrekend = de standaardletter. */
+  fonts?: { normal: string; bold?: string };
   /** Labels rechts op het voorblad, maximaal drie. */
   badges: string[];
 }
@@ -59,7 +61,8 @@ interface BrandState {
   reset: () => void;
 }
 
-export const useReportBrand = create<BrandState>((set) => ({
+/** De huisstijl die nu geldt. Het scherm leest hem met `useReportBrand`. */
+export const reportBrand = createStore<BrandState>((set) => ({
   brand: DEFAULT_BRAND,
   source: "standaard",
   error: null,
@@ -71,6 +74,7 @@ const filled = (v: unknown): v is string => typeof v === "string" && v.trim().le
 
 /** Vult ontbrekende of ongeldige velden aan met de standaard. */
 const isRgb = (c: unknown): c is Rgb => Array.isArray(c) && c.length === 3 && c.every((v) => Number.isInteger(v) && v >= 0 && v <= 255);
+const isFont = (v: unknown): v is string => filled(v) && v.startsWith("data:font/ttf;base64,");
 const isImage = (v: unknown): v is string => filled(v) && /^data:image\/(png|jpe?g);base64,/.test(v);
 
 export function mergeBrand(patch: Partial<ReportBrand>): ReportBrand {
@@ -81,6 +85,7 @@ export function mergeBrand(patch: Partial<ReportBrand>): ReportBrand {
     logoOnDarkDataUrl: isImage(patch.logoOnDarkDataUrl) ? patch.logoOnDarkDataUrl : undefined,
     contact: filled(patch.contact) ? patch.contact.trim() : undefined,
     coverImage: isImage(patch.coverImage) ? patch.coverImage : undefined,
+    fonts: isFont(patch.fonts?.normal) ? { normal: patch.fonts.normal, bold: isFont(patch.fonts.bold) ? patch.fonts.bold : undefined } : undefined,
     pageImage: isImage(patch.pageImage) ? patch.pageImage : undefined,
     organization: filled(patch.organization) ? patch.organization.trim() : DEFAULT_BRAND.organization,
     tagline: typeof patch.tagline === "string" ? patch.tagline.trim() : DEFAULT_BRAND.tagline,
@@ -100,12 +105,12 @@ export async function loadOrganizationBrand(): Promise<boolean> {
   const source = registered;
   try {
     const patch = await source.load();
-    useReportBrand.getState().setBrand(patch, source.id);
+    reportBrand.getState().setBrand(patch, source.id);
     return true;
   } catch (err) {
-    useReportBrand.setState({ error: `Huisstijl van ${source.label} niet geladen: ${err instanceof Error ? err.message : String(err)}` });
+    reportBrand.setState({ error: `Huisstijl van ${source.label} niet geladen: ${err instanceof Error ? err.message : String(err)}` });
     return false;
   }
 }
 
-export const currentBrand = () => useReportBrand.getState().brand;
+export const currentBrand = () => reportBrand.getState().brand;

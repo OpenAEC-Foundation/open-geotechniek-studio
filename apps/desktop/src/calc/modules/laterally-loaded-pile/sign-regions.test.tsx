@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ForceDiagrams, signRegions } from './ForceDiagrams';
+import { signRegions } from './diagram-data';
+import { ForceDiagrams } from './ForceDiagrams';
 import { computeLateral, lateralExample } from './compute';
 import { mobilisationMix, springCss, springLength, springPath } from './spring-visual';
 import type { BeamResult } from './beam';

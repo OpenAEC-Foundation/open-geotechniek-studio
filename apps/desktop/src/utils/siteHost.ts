@@ -2,6 +2,7 @@
 import i18next from "i18next";
 import { decodeSource } from "./sourceEncoding";
 import type { BrowserPickedFile } from "./browserFilePicker";
+import type { BrowserTarget } from "./browserSave";
 
 export interface DocsRef { id: string; name: string; version: string | number }
 export interface DocsDocument extends DocsRef { readOnly: boolean }
@@ -43,28 +44,42 @@ export async function readDocsFile(host: SiteHost, id: string): Promise<BrowserP
   return { name: f.name, ...decodeSource(bytes), docs: { id: f.id, name: f.name, version: f.version, readOnly: f.readOnly } };
 }
 
-/** A normal Save addresses the opened id and version; Save As always creates a copy. */
+/**
+ * Where the project goes in Docs, or null when the user cancels. A normal Save addresses the opened id and version;
+ * Save As always creates a copy.
+ */
+export function docsTarget(docId: string, suggestedName: string, saveAs = false): BrowserTarget | null {
+  const host = siteHost();
+  if (!host) throw new Error(i18next.t("common:docs.unavailable"));
+  const current = docsDocument(docId);
+  if (current?.readOnly && !saveAs) throw new Error(i18next.t("common:docs.readOnly"));
+  const existing = !saveAs && current && /\.(ifcgeo|ifcgis|ifcx)$/i.test(current.name) ? current : undefined;
+  const name = existing?.name ?? window.prompt(i18next.t("common:docs.nameInDocs"), suggestedName);
+  if (!name) return null;
+  if (!/\.(ifcgeo|ifcgis|ifcx)$/i.test(name)) throw new Error(i18next.t("common:docs.projectExtension"));
+  return {
+    name,
+    write: async (blob) => {
+      const ref = await host.save(new Uint8Array(await blob.arrayBuffer()), existing
+        ? { id: existing.id, expectedVersion: existing.version }
+        : { name });
+      // An empty id is a download, not a document in Docs.
+      bindDocsDocument(docId, { ...ref, readOnly: false }, host);
+    },
+  };
+}
+
+/** Save one file as it is; a project goes through saveProject, with docsTarget as its place. */
 export async function saveDocsDocument(
   docId: string, blob: Blob | ((name: string) => Blob), suggestedName: string, saveAs = false,
 ): Promise<string | null> {
-  const host = siteHost();
-  if (!host) throw new Error(i18next.t("common:docs.unavailable"));
   if (saving.has(docId)) return null;
-  const current = docsDocument(docId);
-  if (current?.readOnly && !saveAs) throw new Error(i18next.t("common:docs.readOnly"));
   saving.add(docId);
   try {
-    const existing = !saveAs && current && /\.(ifcgeo|ifcgis|ifcx)$/i.test(current.name) ? current : undefined;
-    const name = existing?.name ?? window.prompt(i18next.t("common:docs.nameInDocs"), suggestedName);
-    if (!name) return null;
-    if (!/\.(ifcgeo|ifcgis|ifcx)$/i.test(name)) throw new Error(i18next.t("common:docs.projectExtension"));
-    const contents = typeof blob === "function" ? blob(name) : blob;
-    const ref = await host.save(new Uint8Array(await contents.arrayBuffer()), existing
-      ? { id: existing.id, expectedVersion: existing.version }
-      : { name });
-    // An empty id is a download, not a document in Docs.
-    bindDocsDocument(docId, { ...ref, readOnly: false }, host);
-    return ref.name;
+    const target = docsTarget(docId, suggestedName, saveAs);
+    if (!target) return null;
+    await target.write(typeof blob === "function" ? blob(target.name) : blob);
+    return docsDocument(docId)?.name ?? target.name;
   } finally { saving.delete(docId); }
 }
 

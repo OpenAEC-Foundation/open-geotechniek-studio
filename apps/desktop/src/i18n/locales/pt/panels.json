@@ -60,12 +60,11 @@
     "copy": "Copiar JSON",
     "failed": "Não foi possível criar uma pré-visualização:",
     "generating": "A gerar IFCX…",
-    "hint": "Este é exatamente o conteúdo escrito no ficheiro <0>.ifcgis</0> quando guarda o projeto — JSON com a estrutura IFC5-alpha (IFCX), com entidades IfcProject, IfcSite e IfcBorehole e referências cruzadas através de <1>path</1>.",
+    "hint": "Isto é o que a aplicação escreve no ficheiro para este projeto. Cada CPT, sondagem, cálculo e objeto do desenho é um nó próprio. O que outro software colocou no ficheiro é mantido ao guardar e não é mostrado aqui.",
     "noDoc": "Nenhum documento ativo — abra ou crie um projeto para ver uma pré-visualização IFCX.",
     "projectOnly": "A pré-visualização IFCX só funciona para documentos de projeto. Para CPT ou sondagens individuais, use o separador IFC.",
     "size": "{{bytes}} bytes IFCX (IFC5 alpha)",
-    "tip": "Dica: a conversão IFCX requer a função <0>to_ifcx_json</0> do lado Rust (ifcgis-0.4+). Reinicie a aplicação Tauri de desenvolvimento se acabou de fazer uma nova compilação do cpt-core.",
-    "title": "Pré-visualização IFCX — o que vai para o ficheiro .ifcgis"
+    "title": "Pré-visualização IFCX do projeto"
   },
   "layerAnalysis": {
     "invalidDepth": "Ponto de origem {{n}}: profundidade inválida ou decrescente não usada na interpretação das camadas.",
@@ -210,8 +209,8 @@
     "close": "Fechar",
     "cptMeta": "{{points}} pontos · {{depth}} m de profundidade",
     "newProject": "Novo projeto",
-    "noProject": "Nenhum projeto ativo — abra ou crie um projeto <0>.ifcgis</0>.",
-    "noProjectHint": "O separador ativo é um CPT individual. As informações do projeto (título, cliente, localização, lista de CPT) existem dentro de um projeto — crie um ou abra um ficheiro <0>.ifcgis</0> existente."
+    "noProject": "Nenhum projeto ativo — abra ou crie um projeto <0>.ifcx</0>.",
+    "noProjectHint": "O separador ativo é um CPT individual. As informações do projeto (título, cliente, localização, lista de CPT) existem dentro de um projeto — crie um ou abra um ficheiro <0>.ifcx</0> existente."
   },
   "reportPreview": {
     "chartScale": "Escala do gráfico",

@@ -60,12 +60,11 @@
     "copy": "Copy JSON",
     "failed": "Could not create a preview:",
     "generating": "Generating IFCX…",
-    "hint": "This is exactly the content written to the <0>.ifcgis</0> file when you save the project — IFC5-alpha (IFCX) shaped JSON with IfcProject, IfcSite and IfcBorehole entities and cross-references via <1>path</1>.",
+    "hint": "This is what the app writes to the file for this project. Every CPT, borehole, calculation and drawing object is a node of its own. What other software put in the file is kept when saving and is not shown here.",
     "noDoc": "No active document — open or create a project to see an IFCX preview.",
     "projectOnly": "The IFCX preview only works for project documents. For individual CPTs or boreholes, use the IFC tab.",
     "size": "{{bytes}} bytes IFCX (IFC5 alpha)",
-    "tip": "Tip: the IFCX conversion requires the <0>to_ifcx_json</0> function on the Rust side (ifcgis-0.4+). Restart the Tauri dev app if you have just made a new cpt-core build.",
-    "title": "IFCX preview — what goes into the .ifcgis file"
+    "title": "IFCX preview of the project"
   },
   "layerAnalysis": {
     "invalidDepth": "Source point {{n}}: invalid or decreasing depth not used for the layer interpretation.",
@@ -210,8 +209,8 @@
     "close": "Close",
     "cptMeta": "{{points}} points · {{depth}} m depth",
     "newProject": "New project",
-    "noProject": "No active project — open or create a <0>.ifcgis</0> project.",
-    "noProjectHint": "The current active tab is a single CPT. Project info (title, client, location, CPT list) lives inside a project — create one or open an existing <0>.ifcgis</0> file."
+    "noProject": "No active project — open or create a <0>.ifcx</0> project.",
+    "noProjectHint": "The current active tab is a single CPT. Project info (title, client, location, CPT list) lives inside a project — create one or open an existing <0>.ifcx</0> file."
   },
   "reportPreview": {
     "chartScale": "Chart scale",

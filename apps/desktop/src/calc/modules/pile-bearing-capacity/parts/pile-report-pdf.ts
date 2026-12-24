@@ -14,7 +14,8 @@
 // Revisie / Blad N van M / Projectnummer / Datum / Projectomschrijving /
 // Onderdeel) en een footer met eigen branding. Output: jsPDF → Uint8Array.
 
-import { jsPDF } from "jspdf";
+import { reportDoc } from "../../../../report/reportDoc";
+import type { jsPDF } from "jspdf";
 import { currentBrand, DEFAULT_BRAND } from "../../../../report/reportBrand";
 import { reportPalette } from "../../../../report/reportPalette";
 import { richText, richWidth, richWrap } from "../../../../report/reportText";
@@ -1034,7 +1035,7 @@ export function generatePileReport(inputs: PileReportInputs): Uint8Array {
   const historical = usesHistoricalProcedure(first?.input.standard);
   if (historical && inputs.sonderingen.length !== 1) throw new Error("Historische paalgroepanalyse is nog niet geverifieerd");
   if (historical) inputs = { ...inputs, project: { ...inputs.project, norm: getStandard(first.input.standard)!.label } };
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const doc = reportDoc({ unit: "mm", format: "a4" });
   const c = makeCursor(doc, inputs.project);
   const compact = inputs.detail === "compact";
 

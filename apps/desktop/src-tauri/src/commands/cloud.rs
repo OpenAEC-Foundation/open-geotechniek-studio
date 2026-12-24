@@ -1,14 +1,13 @@
-//! Inloggen met het OpenAEC-account en lezen van de huisstijl uit de klantomgeving (SuperCloud).
+//! Inloggen met het OpenAEC-account. De huisstijl uit de klantomgeving (SuperCloud) leest `huisstijl.rs`.
 //!
 //! OAuth 2 authorization code met PKCE tegen de cloud, als publieke client `tools` met een loopback-adres
 //! (zelfde client, poort en scopes als de andere OpenAEC-tools). Met het toegangstoken (RS256-JWT, een kwartier
-//! geldig) leest de app alleen de huisstijl-methodes van een klantomgeving: `Authorization: Bearer <jwt>`, GET, op
-//! `/api/method/<methode>`. Tokens staan in de app-datamap; de app vernieuwt ze ruim voor het verlopen.
+//! geldig) leest de app alleen de huisstijl van een klantomgeving. Tokens staan in de app-datamap; de app vernieuwt ze ruim voor het verlopen.
 
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -27,8 +26,6 @@ const TOKEN: &str = "/api/method/frappe.integrations.oauth2.get_token";
 const AUTORISEER: &str = "/api/method/frappe.integrations.oauth2.authorize";
 /// Zoveel seconden voor het verlopen wordt het token al vernieuwd.
 const MARGE: u64 = 180;
-/// Alleen deze leesmethodes vraagt de app op een klantomgeving op.
-const METHODES: [&str; 3] = ["openaec_beheer.huisstijl.get", "openaec_beheer.huisstijl.handelsnamen", "openaec_beheer.huisstijl.bestand"];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct Tokens {
@@ -186,7 +183,7 @@ async fn token_verzoek(velden: &[(&str, &str)], oud_refresh: Option<&str>) -> Re
 }
 
 /// Een geldig toegangstoken; vernieuwt het als het binnen de marge verloopt.
-async fn geldig_token(app: &AppHandle) -> Result<String, String> {
+pub(crate) async fn geldig_token(app: &AppHandle) -> Result<String, String> {
     let tokens = lees_tokens(app).ok_or_else(|| "niet ingelogd bij OpenAEC".to_string())?;
     if nu() + MARGE < tokens.verloopt {
         return Ok(tokens.access_token);
@@ -249,64 +246,6 @@ pub fn cloud_logout(app: AppHandle) -> Result<(), String> {
         std::fs::remove_file(pad).map_err(|e| e.to_string())?;
     }
     Ok(())
-}
-
-/// Roept een leesmethode van de huisstijl aan op een klantomgeving en geeft `message` terug.
-#[tauri::command]
-pub async fn cloud_method(app: AppHandle, host: String, methode: String, query: Vec<(String, String)>) -> Result<serde_json::Value, String> {
-    if !METHODES.contains(&methode.as_str()) {
-        return Err(format!("methode niet toegestaan: {methode}"));
-    }
-    let host = controleer_host(&host)?;
-    let token = geldig_token(&app).await?;
-    let antwoord = reqwest::Client::new()
-        .get(format!("https://{host}/api/method/{methode}"))
-        .query(&query)
-        .bearer_auth(token)
-        .timeout(Duration::from_secs(20))
-        .send()
-        .await
-        .map_err(|e| format!("{host} niet bereikbaar: {e}"))?;
-    let status = antwoord.status();
-    if !status.is_success() {
-        return Err(match status.as_u16() {
-            401 => format!("{host} accepteert het token niet (geen account op deze omgeving, of de cloud is tijdelijk onbereikbaar)"),
-            403 => format!("geen toegang tot de huisstijl op {host}"),
-            _ => format!("{host} gaf {status}"),
-        });
-    }
-    let json: serde_json::Value = antwoord.json().await.map_err(|e| e.to_string())?;
-    Ok(json.get("message").cloned().unwrap_or(json))
-}
-
-/// Haalt een bestand van de huisstijl op (een logo onder `/files/` of een getekend adres) als data-URL.
-#[tauri::command]
-pub async fn cloud_file(app: AppHandle, host: String, pad: String) -> Result<String, String> {
-    let host = controleer_host(&host)?;
-    let toegestaan = (pad.starts_with("/files/") && !pad.contains(".."))
-        || pad.starts_with("/api/method/openaec_beheer.huisstijl.bestand?");
-    if !toegestaan {
-        return Err(format!("bestand niet toegestaan: {pad}"));
-    }
-    let mut verzoek = reqwest::Client::new().get(format!("https://{host}{pad}")).timeout(Duration::from_secs(30));
-    if pad.starts_with("/api/") {
-        verzoek = verzoek.bearer_auth(geldig_token(&app).await?);
-    }
-    let antwoord = verzoek.send().await.map_err(|e| format!("{host} niet bereikbaar: {e}"))?;
-    if !antwoord.status().is_success() {
-        return Err(format!("bestand {pad} gaf {}", antwoord.status()));
-    }
-    let soort = antwoord
-        .headers()
-        .get(reqwest::header::CONTENT_TYPE)
-        .and_then(|v| v.to_str().ok())
-        .map(|s| s.split(';').next().unwrap_or(s).trim().to_string())
-        .unwrap_or_else(|| "application/octet-stream".to_string());
-    let bytes = antwoord.bytes().await.map_err(|e| e.to_string())?;
-    if bytes.len() > 10 * 1024 * 1024 {
-        return Err("bestand is groter dan 10 MB".to_string());
-    }
-    Ok(format!("data:{soort};base64,{}", STANDARD.encode(&bytes)))
 }
 
 #[cfg(test)]

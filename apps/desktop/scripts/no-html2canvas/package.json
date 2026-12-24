@@ -1,0 +1,7 @@
+{
+  "name": "no-html2canvas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "jsPDF only needs html2canvas for doc.html(), which this app does not use. Without a window it may not be in the module.",
+  "main": "index.js"
+}

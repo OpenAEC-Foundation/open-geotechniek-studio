@@ -60,12 +60,11 @@
     "copy": "Kopiera JSON",
     "failed": "Det gick inte att skapa en förhandsgranskning:",
     "generating": "Skapar IFCX…",
-    "hint": "Detta är exakt det innehåll som skrivs till <0>.ifcgis</0>-filen när du sparar projektet — JSON i IFC5-alpha-form (IFCX) med entiteterna IfcProject, IfcSite och IfcBorehole och korsreferenser via <1>path</1>.",
+    "hint": "Detta skriver appen i filen för projektet. Varje CPT, borrning, beräkning och varje ritningsobjekt är en egen nod. Det som annan programvara har lagt i filen behålls vid sparning och visas inte här.",
     "noDoc": "Inget aktivt dokument — öppna eller skapa ett projekt för att se en IFCX-förhandsgranskning.",
     "projectOnly": "IFCX-förhandsgranskningen fungerar bara för projektdokument. För enskilda sonderingar eller borrhål, använd fliken IFC.",
     "size": "{{bytes}} byte IFCX (IFC5 alpha)",
-    "tip": "Tips: IFCX-konverteringen kräver funktionen <0>to_ifcx_json</0> på Rust-sidan (ifcgis-0.4+). Starta om Tauri-utvecklingsappen om du just har gjort ett nytt cpt-core-bygge.",
-    "title": "IFCX-förhandsgranskning — vad som hamnar i .ifcgis-filen"
+    "title": "IFCX-förhandsvisning av projektet"
   },
   "layerAnalysis": {
     "invalidDepth": "Källpunkt {{n}}: ogiltigt eller minskande djup används inte för lagertolkningen.",
@@ -210,8 +209,8 @@
     "close": "Stäng",
     "cptMeta": "{{points}} punkter · {{depth}} m djup",
     "newProject": "Nytt projekt",
-    "noProject": "Inget aktivt projekt — öppna eller skapa ett <0>.ifcgis</0>-projekt.",
-    "noProjectHint": "Den aktiva fliken är en enskild sondering. Projektinfo (titel, beställare, plats, sonderingslista) finns i ett projekt — skapa ett eller öppna en befintlig <0>.ifcgis</0>-fil."
+    "noProject": "Inget aktivt projekt — öppna eller skapa ett <0>.ifcx</0>-projekt.",
+    "noProjectHint": "Den aktiva fliken är en enskild sondering. Projektinfo (titel, beställare, plats, sonderingslista) finns i ett projekt — skapa ett eller öppna en befintlig <0>.ifcx</0>-fil."
   },
   "reportPreview": {
     "chartScale": "Diagramskala",

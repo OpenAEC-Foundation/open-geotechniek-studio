@@ -210,13 +210,18 @@
   "pilePlan": {
     "button": "Exportar para Pile Plan Studio (CSV)",
     "filter": "CSV para Pile Plan Studio",
+    "group": "La resistencia a tracción vale para un grupo de pilotes con una retícula de {{x}} × {{y}} m, no para un pilote aislado.",
     "hint": "Dos archivos: sonderingen.csv (ID, X, Y en RD, milímetros) y funderingsadvies.csv (ID de CPT, punta en m NAP, dimensión en mm, Rc;net;d en kN) del tipo principal.",
     "ids": "ID de CPT en ambos archivos: {{list}}",
     "missing": "{{n}} combinaciones sin resistencia calculada (celda FRD vacía, no cero)",
     "more": "y {{n}} más",
     "noPosition": "Sin posición RD, no exportado: {{list}}",
+    "noTension": "ninguna, solo compresión",
     "noneWithPosition": "Ningún CPT tiene posición RD; no se ha exportado nada.",
     "onlyFirst": "Solo se escribió sonderingen.csv; funderingsadvies.csv se canceló.",
+    "tension": "Resistencia a tracción Rt;d de",
+    "tensionTypes": "La compresión está calculada para {{pile}} y la tracción para {{tension}}. Compruebe que es el mismo pilote.",
+    "tensionWritten": "Con resistencia a tracción calculada: {{n}}.",
     "written": "Escrito: {{cpts}} CPT y {{rows}} resistencias. X e Y están en RD en milímetros."
   },
   "profile": {

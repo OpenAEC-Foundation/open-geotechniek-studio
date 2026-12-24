@@ -1,6 +1,7 @@
 // IFCX-export van het actieve document: gedeeld door de ribbonknoppen
 // (IFC-tab en 3D-model) en de MCP-tool `studio_export_ifcx`.
 import i18next from "i18next";
+import { useCalculationsStore } from "../calc/framework/store";
 import { useCptStore } from "../store/useCptStore";
 import { saveBlobAsFile } from "../utils/browserSave";
 import { documentIfcxText, type IfcxSource } from "./documentIfcx";
@@ -10,8 +11,9 @@ export function activeIfcxSource(): IfcxSource | null {
   const state = useCptStore.getState();
   const doc = state.documents.find((d) => d.id === state.activeDocId);
   if (!doc) return null;
-  if (doc.kind === "project") return doc.cpts.size ? { id: doc.id, meta: doc.meta, cpts: [...doc.cpts.values()] } : null;
-  if (doc.kind === "cpt") return { id: doc.id, meta: { ...state.projectMeta, title: doc.title || doc.cpt.id }, cpts: [doc.cpt] };
+  const calculations = useCalculationsStore.getState().getList(doc.id);
+  if (doc.kind === "project") return doc.cpts.size ? { id: doc.id, meta: doc.meta, cpts: [...doc.cpts.values()], calculations } : null;
+  if (doc.kind === "cpt") return { id: doc.id, meta: { ...state.projectMeta, title: doc.title || doc.cpt.id }, cpts: [doc.cpt], calculations };
   return null;
 }
 

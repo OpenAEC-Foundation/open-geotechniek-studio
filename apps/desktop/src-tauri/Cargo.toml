@@ -4,6 +4,8 @@ version = "2026.48.2"
 description = "Open Geotechniek Studio — desktop CPT viewer and report generator"
 authors = ["Open AEC Foundation"]
 edition = "2021"
+# The app; geo-cli is its command line (src/bin).
+default-run = "open-geo-studio"
 
 [lib]
 name = "open_geo_studio_lib"
@@ -36,7 +38,7 @@ quick-xml = "0.36"
 # (BRO API, IFC-generatie, PDF rapport) ook via MCP-tools aanroepbaar zijn.
 # In GUI-mode levert Tauri zelf de runtime, dan is deze dep ongebruikt.
 # `net` is nodig voor de REST-server (--serve): tokio TcpListener.
-tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "signal", "sync", "time"] }
 # Base64 voor het encoderen van PDF-bytes in MCP-respons (stdio is text-only;
 # binary data moet als base64-string in JSON-respons).
 base64 = "0.22"
@@ -52,6 +54,13 @@ uuid = { version = "1.23.1", features = ["v4"] }
 # cpt-core: CPT domain library (parsers, Robertson, layers, report).
 # openaec-core: production-grade PDF generator (V1/V2 schema).
 # openaec-engine: PDF rendering engine.
+# Saving a project without losing what someone else put in the file (from the OpenAEC Blueprint).
+openaec-file   = { path = "../../../openaec/crates/openaec-file" }
+# The house style of the company, shared by every OpenAEC tool (from the OpenAEC Blueprint).
+openaec-huisstijl = { path = "../../../openaec/crates/openaec-huisstijl" }
+# The commands of the app for a script, an AI assistant and another program, without a window (openaec/GIDS.md).
+openaec-command = { path = "../../../openaec/crates/openaec-command" }
+openaec-session = { path = "../../../openaec/crates/openaec-session", features = ["js"] }
 cpt-core       = { path = "../../../../crates-warehouse/cpt-core" }
 openaec-core   = { path = "../../../../crates-warehouse/openaec-core" }
 openaec-engine = { path = "../../../../crates-warehouse/openaec-engine" }
