@@ -216,8 +216,9 @@ const popupBlockedMessage = () =>
 export const reports = {
     async preview(cpts: Cpt[], project: ProjectMeta, sections?: import('../store/reportSectionsState').ReportSections): Promise<Uint8Array> {
         // Both interfaces render the supplied snapshots through the same engine.
-        const { generateBrowserReport } = await import('./browserReport');
-        return generateBrowserReport(cpts, project, sections);
+        const [{ generateBrowserReport }, { DEFAULT_SECTIONS }, { activeBores }] = await Promise.all([import('./browserReport'), import('../store/reportSectionsState'), import('../boorstaat/boreStore')]);
+        // Zonder eigen lijst gelden de boringen van het actieve document.
+        return generateBrowserReport(cpts, project, { ...(sections ?? DEFAULT_SECTIONS), bores: sections?.bores ?? activeBores() });
     },
     async save(cpts: Cpt[], project: ProjectMeta, sections?: import('../store/reportSectionsState').ReportSections): Promise<void> {
         if (IS_TAURI) {

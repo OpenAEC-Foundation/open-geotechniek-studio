@@ -4,14 +4,14 @@ import { snapNap, useDragSnapStore } from "../../../store/useDragSnapStore";
 import type { PanelProps } from "../../framework/types";
 import { Hint, More, NumberInput, Row, Section } from "../../framework/views/SheetForm";
 import { useCptStore } from "../../../store/useCptStore";
-import { numberLocale } from "../../i18n";
 import { TENSION_PILE_TYPES, getTensionPileType } from "./catalog";
 import { InterpretationEditor, InterpretationNote, draftOf, type OverrideDraft } from "../../shared/interpretation/InterpretationEditor";
 import { SOIL_DEFAULTS, SOIL_LABELS, correlationFactors, tensionInterpretation, type TensionAppliedOverride, type TensionInput, type TensionResult, type TensionSoil } from "./compute";
+import { fmt } from "./format";
 import "./styles.css";
 
 type Props = PanelProps<TensionInput, TensionResult>;
-export const fmt = (v: number, d = 1) => (Number.isFinite(v) ? v.toLocaleString(numberLocale(), { minimumFractionDigits: d, maximumFractionDigits: d }) : "—");
+export { fmt };
 const SOILS: TensionSoil[] = ["sand", "clay", "loam", "peat"];
 const soilName = (kind: TensionSoil) => SOIL_LABELS[kind];
 

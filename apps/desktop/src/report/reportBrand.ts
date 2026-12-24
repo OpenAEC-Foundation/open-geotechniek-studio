@@ -6,7 +6,7 @@
 // inloggen geladen met `loadOrganizationBrand`. Ontbrekende velden vallen
 // terug op de standaard, zodat een half ingevulde huisstijl nooit een kaal
 // voorblad geeft.
-import { create } from "zustand";
+import { createStore } from "zustand/vanilla";
 
 export type Rgb = [number, number, number];
 
@@ -59,7 +59,8 @@ interface BrandState {
   reset: () => void;
 }
 
-export const useReportBrand = create<BrandState>((set) => ({
+/** De huisstijl die nu geldt. Het scherm leest hem met `useReportBrand`. */
+export const reportBrand = createStore<BrandState>((set) => ({
   brand: DEFAULT_BRAND,
   source: "standaard",
   error: null,
@@ -100,12 +101,12 @@ export async function loadOrganizationBrand(): Promise<boolean> {
   const source = registered;
   try {
     const patch = await source.load();
-    useReportBrand.getState().setBrand(patch, source.id);
+    reportBrand.getState().setBrand(patch, source.id);
     return true;
   } catch (err) {
-    useReportBrand.setState({ error: `Huisstijl van ${source.label} niet geladen: ${err instanceof Error ? err.message : String(err)}` });
+    reportBrand.setState({ error: `Huisstijl van ${source.label} niet geladen: ${err instanceof Error ? err.message : String(err)}` });
     return false;
   }
 }
 
-export const currentBrand = () => useReportBrand.getState().brand;
+export const currentBrand = () => reportBrand.getState().brand;

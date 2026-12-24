@@ -99,6 +99,14 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libssl-dev build-essential
+      # Building the native side bundles src/module for geo-cli.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/apps/desktop/package-lock.json
+      - run: npm ci
+        working-directory: app/apps/desktop
       - name: Tests of the native side
         working-directory: app/apps/desktop
         env:
@@ -106,6 +114,59 @@ jobs:
         run: |
           mkdir -p dist
           cargo test --locked --lib --manifest-path src-tauri/Cargo.toml
+
+  # The command line, the MCP server and the API of the app, without a window (openaec/GIDS.md).
+  command-line:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: app
+      - uses: actions/checkout@v5
+        with:
+          repository: OpenAEC-Foundation/crates-warehouse
+          ref: 6e8738c075719e2fc8fcf918d969406f98927b07
+          path: crates-warehouse
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/apps/desktop/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: python openaec/check/check_buttons.py
+      - run: npm ci
+        working-directory: app/apps/desktop
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/apps/desktop/src-tauri
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libssl-dev build-essential
+      - name: Build geo-cli
+        env:
+          CARGO_PROFILE_DEV_DEBUG: 0
+        run: mkdir -p apps/desktop/dist && cargo build --locked --bin geo-cli --manifest-path apps/desktop/src-tauri/Cargo.toml
+      - name: Every command, the way a script, an assistant and another program use it
+        env:
+          PYTHONUTF8: 1
+        run: >
+          python openaec/check/check_tool.py "apps/desktop/src-tauri/target/debug/geo-cli${{ runner.os == 'Windows' && '.exe' || '' }}"
+          --file apps/desktop/src/store/__fixtures__/everything.ifcx
+          --change 'project.update={"client":"Check"}'
+          --change 'calculation.add={"module":"laterally-loaded-pile"}'
 
   native-sdk:
     strategy:

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IS_TAURI } from "../../utils/platform";
-import { useReportBrand, type ReportBrand, type Rgb } from "../../report/reportBrand";
+import type { ReportBrand, Rgb } from "../../report/reportBrand";
+import { useReportBrand } from "../../report/useReportBrand";
 import {
   cloudLogin, cloudLogout, cloudStatus, getCloudCache, getCloudTarget, listHandelsnamen, refreshCloudBrand, resetCloudBrand, setCloudTarget,
   type CloudBrandCache, type CloudStatus, type Handelsnaam,

@@ -12,12 +12,11 @@ import { drawTestReport, drawTextChapters, type ReportFlow } from "./browserRepo
 import { reportTextChapters } from "./reportTexts";
 import { drawDissipationPages } from "../dissipatie/report";
 import { drawMagnetometerPages } from "../magnetometer/magnetometerReport";
-import { activeBores } from "../boorstaat/boreStore";
 import { drawBoorstaatPage } from "../boorstaat/boorstaatPdf";
 /** Local vector report. Includes native axis geometry and an RD grid fallback when map services are unavailable. */
 export async function generateBrowserReport(cpts: Cpt[], project: ProjectMeta, sections: ReportSections = DEFAULT_SECTIONS): Promise<Uint8Array> {
-    // Boorstaten: de boringen van het actieve document, tenzij de aanroeper ze meegeeft.
-    const bores = sections.boreLogs === false ? [] : sections.bores ?? activeBores();
+    // Boorstaten: de boringen die de aanroeper meegeeft.
+    const bores = sections.boreLogs === false ? [] : sections.bores ?? [];
     if (!cpts.length && !bores.length)
         throw new Error("Geen sonderingen geopend.");
     // Teksten staan standaard aan, maar tellen pas als onderdeel wanneer er ook tekst is.

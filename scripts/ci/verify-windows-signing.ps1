@@ -18,6 +18,7 @@ if (-not $process.WaitForExit(600000)) { $process.Kill(); throw 'Installer timed
 if ($process.ExitCode -ne 0) { throw "Installer exited: $($process.ExitCode)" }
 try {
     Assert-Signed (Join-Path $installDir 'open-geo-studio.exe')
+    Assert-Signed (Join-Path $installDir 'geo-cli.exe')
     Assert-Signed (Join-Path $installDir 'uninstall.exe')
 } finally {
     $uninstaller = Join-Path $installDir 'uninstall.exe'

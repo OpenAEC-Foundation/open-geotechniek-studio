@@ -1,4 +1,7 @@
+mod openaec_bundle;
+
 fn main() {
+    openaec_bundle::module("..");
     tauri_build::build();
 
     // ── Copy WebView2Loader.dll next to the built .exe ──────────

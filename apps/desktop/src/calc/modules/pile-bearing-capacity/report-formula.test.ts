@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { jsPDF } from "jspdf";
 import { formula, makeCursor, sectionTitle, table, verdict } from "./parts/pile-report-pdf";
-import { DEFAULT_BRAND, useReportBrand } from "../../../report/reportBrand";
+import { DEFAULT_BRAND, reportBrand } from "../../../report/reportBrand";
 import { reportPalette } from "../../../report/reportPalette";
 import { richWidth, richWrap } from "../../../report/reportText";
 
@@ -29,7 +29,7 @@ function symbolText(pdf: string): string {
 /** A fill or stroke colour as jsPDF writes it in the page content. */
 const colorOp = ([r, g, b]: [number, number, number], op: "rg" | "RG") => `${(r / 255).toFixed(2)} ${(g / 255).toFixed(2)} ${(b / 255).toFixed(2)} ${op}`.replace(/(\.\d*?)0+ /g, "$1 ").replace(/\. /g, ". ");
 
-afterEach(() => useReportBrand.getState().reset());
+afterEach(() => reportBrand.getState().reset());
 
 describe("formulas in the report", () => {
   const pdf = build((c) => formula(c, "R_b;cal;max", "A_b · α_p · q_c;I;gem / γ_m", "37668 mm² × 0,70 × 17,97 / 1,20 × 10^-3", "395 kN", "...(7.6)"));
@@ -86,12 +86,12 @@ describe("colours of the report", () => {
     expect(reportPalette().accent).toEqual(DEFAULT_BRAND.accent);
     expect(reportPalette().success).toEqual([22, 101, 52]);
     expect(reportPalette().error).toEqual([185, 28, 28]);
-    useReportBrand.getState().setBrand({ accent: [0, 90, 160] }, "test");
+    reportBrand.getState().setBrand({ accent: [0, 90, 160] }, "test");
     expect(reportPalette().accent).toEqual([0, 90, 160]);
   });
 
   it("draws the rule under a title in the accent and the verdict in green or red", () => {
-    useReportBrand.getState().setBrand({ accent: [0, 102, 153] }, "test");
+    reportBrand.getState().setBrand({ accent: [0, 102, 153] }, "test");
     const pdf = build((c) => { sectionTitle(c, "Toets"); verdict(c, "Indicatieve rekentoets: voldoet", true); verdict(c, "Indicatieve rekentoets: voldoet niet", false); });
     expect(pdf).toContain(colorOp([0, 102, 153], "RG"));
     expect(pdf).toContain(colorOp([22, 101, 52], "rg"));

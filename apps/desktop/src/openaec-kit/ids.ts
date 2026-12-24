@@ -1,3 +1,4 @@
+// From OpenAEC-Blueprint; scripts/take_over.py there replaces it. Do not change it here.
 // The ids of the things in a document. In an .ifcx the path of a node is a UUID (openaec/GIDS.md).
 const format = (b: Uint8Array) => Array.from(b, (x, i) => ([4, 6, 8, 10].includes(i) ? "-" : "") + x.toString(16).padStart(2, "0")).join("");
 

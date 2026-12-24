@@ -114,6 +114,19 @@ A project file keeps the CPTs, the import messages, the site plan and the calcul
 
 The desktop app has an MCP server for an AI assistant. `open-geo-studio --mcp-studio` controls the open Studio window: open files, edit project data, add and change pile calculations, read the capacity table, open a view and write a PDF report. A status indicator in the bottom right shows when a client is connected and what it is doing. The server runs only on your own computer, uses absolute file paths and never opens a file dialog. `open-geo-studio --mcp` runs a separate headless mode. See [docs/API.md](docs/API.md).
 
+## Command line
+
+`geo-cli` is installed next to the app and does its work without a window: read GEF and BRO-XML, add and change calculations, and write reports and `.ifcx`. A script, an AI assistant and another program use the same commands; `geo-cli commands` lists them.
+
+```
+geo-cli commands
+geo-cli run --in project.ifcx --cmd 'calculation.add={"module":"tension-pile"}' --cmd 'report.export={"path":"C:/work/report.pdf"}' --out project.ifcx --overwrite
+geo-cli mcp --headless --read-root C:/work --write-root C:/work
+geo-cli serve
+```
+
+`mcp` and `serve` only read and write in the folders you name. They work on a file, not on the open window: for that there is `--mcp-studio` above. The overview map in a report shows the RD grid without an aerial photo, because the module has no network access.
+
 ## Testing and reliability
 
 - **707 unit and component tests in 86 files** in `apps/desktop/src`, run with Vitest on every pull request and push to `main`.

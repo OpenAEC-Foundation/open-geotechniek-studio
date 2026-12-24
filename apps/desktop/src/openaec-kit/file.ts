@@ -1,3 +1,4 @@
+// From OpenAEC-Blueprint; scripts/take_over.py there replaces it. Do not change it here.
 // The files of the app: through the backend (src-tauri/src/openaec_agent.rs), or as a download in the browser version.
 // Either way saving changes only what the person changed (crate openaec-file, docs/ifcx.md). The text of a file goes
 // through the app as text: a number in JavaScript loses digits. A file that is not text is `data:;base64,…`.

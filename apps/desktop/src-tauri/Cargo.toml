@@ -4,6 +4,8 @@ version = "2026.48.2"
 description = "Open Geotechniek Studio — desktop CPT viewer and report generator"
 authors = ["Open AEC Foundation"]
 edition = "2021"
+# The app; geo-cli is its command line (src/bin).
+default-run = "open-geo-studio"
 
 [lib]
 name = "open_geo_studio_lib"
@@ -54,6 +56,9 @@ uuid = { version = "1.23.1", features = ["v4"] }
 # openaec-engine: PDF rendering engine.
 # Saving a project without losing what someone else put in the file (from the OpenAEC Blueprint).
 openaec-file   = { path = "../../../openaec/crates/openaec-file" }
+# The commands of the app for a script, an AI assistant and another program, without a window (openaec/GIDS.md).
+openaec-command = { path = "../../../openaec/crates/openaec-command" }
+openaec-session = { path = "../../../openaec/crates/openaec-session", features = ["js"] }
 cpt-core       = { path = "../../../../crates-warehouse/cpt-core" }
 openaec-core   = { path = "../../../../crates-warehouse/openaec-core" }
 openaec-engine = { path = "../../../../crates-warehouse/openaec-engine" }

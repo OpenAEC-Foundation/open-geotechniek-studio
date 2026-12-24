@@ -9,7 +9,7 @@ function cpt(id: string, x: number, y: number, ground: number): Cpt {
 }
 
 const meta: ProjectMeta = { title: "Werf", client: "Klant", location: "Dorp", project_number: "2321", author: "Ingenieur", date: "2026-12-09" };
-const source = { id: "doc-1", meta, cpts: [cpt("S1", 74500, 412200, 0.1), cpt("S2", 74530, 412200, 0.3), cpt("S3", 74515, 412230, 0.2)] };
+const source = { id: "doc-1", meta, cpts: [cpt("S1", 74500, 412200, 0.1), cpt("S2", 74530, 412200, 0.3), cpt("S3", 74515, 412230, 0.2)], calculations: [] };
 const classOf = (e: { attributes?: Record<string, unknown> }) => (e.attributes?.["bsi::ifc::class"] as { code?: string } | undefined)?.code;
 
 /** Een punt door de transformatie: rijen, verplaatsing in de laatste rij. */

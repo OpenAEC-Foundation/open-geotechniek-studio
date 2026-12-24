@@ -7,7 +7,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getSetting, setSetting } from "../store";
 import { IS_TAURI } from "../utils/platform";
-import { mergeBrand, useReportBrand, type ReportBrand, type Rgb } from "./reportBrand";
+import { mergeBrand, reportBrand, type ReportBrand, type Rgb } from "./reportBrand";
 import { logoToImage, pageToImage } from "./brandAssets";
 
 interface Kleur { hex?: string; rgb?: { r: number; g: number; b: number } }
@@ -106,7 +106,7 @@ export async function setCloudTarget(host: string | null, handelsnaam: string | 
 export const getCloudCache = () => getSetting<CloudBrandCache | null>(KEY_CACHE, null);
 
 function apply(cache: CloudBrandCache) {
-  useReportBrand.getState().setBrand(cache.brand, `SuperCloud · ${mergeBrand(cache.brand).organization}`);
+  reportBrand.getState().setBrand(cache.brand, `SuperCloud · ${mergeBrand(cache.brand).organization}`);
 }
 
 /** Bij het starten: de bewaarde huisstijl van de gekozen omgeving, als die er is. */
@@ -151,7 +151,7 @@ export async function refreshCloudBrand(force = false): Promise<CloudBrandCache>
 export async function resetCloudBrand() {
   await setCloudTarget(null, null);
   await setSetting(KEY_CACHE, null);
-  useReportBrand.getState().reset();
+  reportBrand.getState().reset();
 }
 
 /** Opstarten: eerst de cache, daarna stil verversen als de gebruiker is ingelogd. */
@@ -162,6 +162,6 @@ export async function initCloudBrand() {
     const status = await cloudStatus();
     if (status.ingelogd && (await getCloudTarget()).host) await refreshCloudBrand();
   } catch (err) {
-    useReportBrand.setState({ error: `Huisstijl niet ververst: ${err instanceof Error ? err.message : String(err)}` });
+    reportBrand.setState({ error: `Huisstijl niet ververst: ${err instanceof Error ? err.message : String(err)}` });
   }
 }
