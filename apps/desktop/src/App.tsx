@@ -149,7 +149,7 @@ function App() {
 
   // Drag-and-drop: receive native OS file drops and route them to the
   // appropriate doc-loader by file extension. GEF/XML → CptDocument tab,
-  // .ifcgis → ProjectDocument tab.
+  // .ifcx → ProjectDocument tab.
   //
   // Twee implementaties: in Tauri (desktop-window) gebruiken we
   // getCurrentWebview().onDragDropEvent — die levert echte
@@ -260,9 +260,7 @@ function App() {
           alert(
             i18next.t("app:drop.browserOpenFailed", {
               defaultValue:
-                "Kon {{name}} niet openen in browser-modus:\n{{message}}\n\n" +
-                "Tip: BHR-GT XML + GMW XML + GEF werken in de browser. " +
-                "Voor BRO CPT-XML en projectbestanden heb je de desktop-versie nodig.",
+                "Kon {{name}} niet openen in browser-modus:\n{{message}}",
               name: f.name,
               message: msg,
             }),
@@ -340,7 +338,7 @@ function App() {
 
   // ── Open-with handler ────────────────────────────────────────────
   // Tauri emits `ogs:open-file` for every CLI-passed file path on
-  // launch (registered .gef / .ifcgis / .ifcgeo file associations).
+  // launch (registered .gef / .ifcx / .ifcgeo file associations).
   // Route each path through the same loader the drag-drop + Backstage
   // use, so behaviour is identical regardless of how the user opened it.
   useEffect(() => {
@@ -467,7 +465,7 @@ function App() {
               <polyline points="17 8 12 3 7 8"/>
               <line x1="12" y1="3" x2="12" y2="15"/>
             </svg>
-            <p>{t("app:drop.hint", "Laat los om te openen — GEF, BRO-XML of .ifcgeo")}</p>
+            <p>{t("app:drop.hint", "Laat los om te openen — GEF, BRO-XML of .ifcx")}</p>
           </div>
         </div>
       )}

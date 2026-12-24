@@ -60,12 +60,11 @@
     "copy": "Copiar JSON",
     "failed": "No se pudo crear una vista previa:",
     "generating": "Generando IFCX…",
-    "hint": "Este es exactamente el contenido que se escribe en el archivo <0>.ifcgis</0> al guardar el proyecto — JSON con estructura IFC5-alpha (IFCX) con entidades IfcProject, IfcSite e IfcBorehole y referencias cruzadas mediante <1>path</1>.",
+    "hint": "Esto es lo que la aplicación escribe en el archivo para este proyecto. Cada CPT, sondeo, cálculo y objeto del dibujo es un nodo propio. Lo que otro software puso en el archivo se conserva al guardar y no se muestra aquí.",
     "noDoc": "No hay ningún documento activo — abra o cree un proyecto para ver una vista previa IFCX.",
     "projectOnly": "La vista previa IFCX solo funciona con documentos de proyecto. Para CPT o sondeos individuales, use la pestaña IFC.",
     "size": "{{bytes}} bytes IFCX (IFC5 alpha)",
-    "tip": "Consejo: la conversión IFCX requiere la función <0>to_ifcx_json</0> en el lado de Rust (ifcgis-0.4+). Reinicie la aplicación de desarrollo Tauri si acaba de compilar una nueva versión de cpt-core.",
-    "title": "Vista previa IFCX — lo que se guarda en el archivo .ifcgis"
+    "title": "Vista previa IFCX del proyecto"
   },
   "layerAnalysis": {
     "invalidDepth": "Punto de origen {{n}}: profundidad no válida o decreciente, no utilizada en la interpretación de capas.",
@@ -210,8 +209,8 @@
     "close": "Cerrar",
     "cptMeta": "{{points}} puntos · {{depth}} m de profundidad",
     "newProject": "Nuevo proyecto",
-    "noProject": "No hay ningún proyecto activo — abra o cree un proyecto <0>.ifcgis</0>.",
-    "noProjectHint": "La pestaña activa es un CPT individual. La información del proyecto (título, cliente, ubicación, lista de CPT) se encuentra dentro de un proyecto — cree uno o abra un archivo <0>.ifcgis</0> existente."
+    "noProject": "No hay ningún proyecto activo — abra o cree un proyecto <0>.ifcx</0>.",
+    "noProjectHint": "La pestaña activa es un CPT individual. La información del proyecto (título, cliente, ubicación, lista de CPT) se encuentra dentro de un proyecto — cree uno o abra un archivo <0>.ifcx</0> existente."
   },
   "reportPreview": {
     "chartScale": "Escala del gráfico",

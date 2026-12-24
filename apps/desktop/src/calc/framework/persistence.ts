@@ -16,6 +16,7 @@ interface CalculationIfcx {
 export function toIfcxArray(list: CalculationInstance[]): CalculationIfcx[] {
   return list.map((c) => {
     const out: CalculationIfcx = {
+      ...c.unknownFields,
       id: c.id,
       module_id: c.moduleId,
       name: c.name,
@@ -29,20 +30,23 @@ export function toIfcxArray(list: CalculationInstance[]): CalculationIfcx[] {
   });
 }
 
+const readable = (item: unknown): item is Record<string, unknown> & { id: string; module_id: string; name: string } => {
+  const r = item as Record<string, unknown> | null;
+  return typeof r === "object" && typeof r?.id === "string" && typeof r.module_id === "string" && typeof r.name === "string";
+};
+
+/** Wat `fromIfcxArray` overslaat: dat blijft in het bestand staan. */
+export const unreadCalculations = (raw: unknown): unknown[] => (Array.isArray(raw) ? raw.filter((item) => !readable(item)) : []);
+
 export function fromIfcxArray(raw: unknown): CalculationInstance[] {
   if (!Array.isArray(raw)) return [];
   const out: CalculationInstance[] = [];
   for (const item of raw) {
-    if (!item || typeof item !== "object") continue;
-    const r = item as Record<string, unknown>;
-    if (
-      typeof r.id !== "string" ||
-      typeof r.module_id !== "string" ||
-      typeof r.name !== "string"
-    ) {
-      continue;
-    }
+    if (!readable(item)) continue;
+    const r = item;
+    const { id: _id, module_id: _module, name: _name, input: _input, created_at: _created, updated_at: _updated, cpt_refs: _cpts, bore_refs: _bores, ...unknownFields } = r;
     out.push({
+      ...(Object.keys(unknownFields).length ? { unknownFields } : {}),
       id: r.id,
       moduleId: r.module_id,
       name: r.name,

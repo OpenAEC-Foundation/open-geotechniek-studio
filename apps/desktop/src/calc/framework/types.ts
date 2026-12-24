@@ -84,6 +84,8 @@ export interface CalculationInstance {
   updatedAt: string;             // ISO 8601
   cptRefs?: string[];
   boreRefs?: string[];
+  /** Velden uit het bestand die deze versie niet kent; gaan bij het opslaan weer mee. */
+  unknownFields?: Record<string, unknown>;
 }
 
 /** Eigenschappen van een tabelweergave; `focus` is één onderdeel (sondering, paal). */

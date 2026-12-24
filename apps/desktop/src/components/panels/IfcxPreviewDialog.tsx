@@ -1,29 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { numberLocale } from "../../calc/i18n";
 import Modal from "../Modal";
 import { useCptStore } from "../../store/useCptStore";
-import {
-  getLatestTekening,
-  tekeningStateToIfcgis,
-  titleBlockToIfcgis,
-  buildDeliverable,
-  getAllLayerLive,
-  getEnabledLayerIds,
-} from "../../store/tekeningState";
-import { catalogToIfcgisLayers } from "../../utils/gisLayerCatalog";
+import { serializeActiveProject } from "../../store/projectSerialization";
 import "./IfcxPreviewDialog.css";
 
 /**
- * IfcxPreviewDialog — live preview van de IFCX-shaped JSON die in
- * het .ifcgis-bestand komt te staan. Bouwt dezelfde payload als
- * `saveProject` in Backstage en geeft 'm aan de Rust-command
- * `preview_project_ifcx` die de IFC4x3-spec-conform conversie doet.
- *
- * Read-only preview — geen save-knop hier. De gebruiker kan kopiëren
- * voor inspectie of vergelijking. Komt uit `Bestand → Project
- * opslaan` automatisch in de uiteindelijke .ifcgis.
+ * Voorbeeld van het projectbestand: dezelfde tekst als bij opslaan, zonder wat
+ * andere software in het bestand zette. Alleen om te bekijken en te kopiëren.
  */
 
 export interface IfcxPreviewDialogProps {
@@ -63,67 +48,10 @@ export default function IfcxPreviewDialog({ open, onClose }: IfcxPreviewDialogPr
     setError(null);
     void (async () => {
       try {
-        // Identieke payload als Backstage.saveProject. Gehouden
-        // inline (niet gedeeld als helper) zodat het zonder side-
-        // effects in deze dialog past — een gedeelde helper zou
-        // moeten weten of-ie save of preview produceert.
-        const meta = activeDoc.meta;
-        const projectInfo = {
-          type: "OpenGeoProject",
-          title: meta.title,
-          client: meta.client,
-          location: meta.location,
-          project_number: meta.project_number,
-          author: meta.author,
-          date: meta.date.slice(0, 10),
-        };
-        const cpts = Array.from(activeDoc.cpts.values());
-        const bores = Array.from(activeDoc.bores.values());
-        const tekState = getLatestTekening();
-        const tekening = tekState ? tekeningStateToIfcgis(tekState) : null;
-        const titleBlock = tekState
-          ? titleBlockToIfcgis(tekState.titleBlock)
-          : null;
-        const liveLayerOverrides = getAllLayerLive();
-        const gis = {
-          epsg: 28992,
-          name: "Amersfoort / RD New",
-          center: tekState
-            ? {
-                lat: tekState.center.lat,
-                lon: tekState.center.lon,
-                zoom: tekState.center.zoom,
-              }
-            : null,
-          layers: catalogToIfcgisLayers(liveLayerOverrides),
-        };
-        const deliverable = tekState
-          ? buildDeliverable({
-              projectName: meta.title,
-              projectNumber: meta.project_number,
-              tek: tekState,
-              activeLayerIds: getEnabledLayerIds(),
-            })
-          : null;
-        const payload = {
-          header: {
-            schema: "ifcgis-0.3",
-            originating_system: "Open Geotechniek Studio",
-            timestamp: new Date().toISOString(),
-          },
-          project: projectInfo,
-          cpts,
-          bores,
-          crs: { epsg: 28992, name: "Amersfoort / RD New" },
-          gis,
-          ...(tekening ? { tekening } : {}),
-          ...(titleBlock ? { title_block: titleBlock } : {}),
-          ...(deliverable ? { deliverable } : {}),
-        };
-        const text = await invoke<string>("preview_project_ifcx", { payload });
+        const text = await serializeActiveProject(activeDoc.id);
         setIfcxText(text);
       } catch (err) {
-        console.error("preview_project_ifcx failed", err);
+        console.error("ifcx preview failed", err);
         setError(String(err));
       } finally {
         setLoading(false);
@@ -148,7 +76,7 @@ export default function IfcxPreviewDialog({ open, onClose }: IfcxPreviewDialogPr
     <Modal
       open={open}
       onClose={onClose}
-      title={t("ifcxPreview.title", "IFCX-preview — wat komt er in het .ifcgis bestand")}
+      title={t("ifcxPreview.title", "IFCX-preview van het project")}
       width={900}
       height="78vh"
       className="ifcx-preview-modal"
@@ -177,14 +105,7 @@ export default function IfcxPreviewDialog({ open, onClose }: IfcxPreviewDialogPr
         </div>
       }
     >
-      <p className="ifcx-preview-hint">
-        <Trans
-          t={t}
-          i18nKey="ifcxPreview.hint"
-          defaults="Dit is exact de inhoud die in het <0>.ifcgis</0> bestand komt te staan wanneer je het project opslaat — IFC5-alpha (IFCX) shaped JSON met IfcProject, IfcSite en IfcBorehole entities en cross-references via <1>path</1>."
-          components={[<code />, <code />]}
-        />
-      </p>
+      <p className="ifcx-preview-hint">{t("ifcxPreview.hint", "Dit schrijft de app van het project in het bestand. Elke sondering, boring, berekening en elk object van de tekening is een eigen node. Wat andere software in het bestand zette, blijft bij het opslaan staan en staat hier niet bij.")}</p>
       {loading && (
         <div className="ifcx-preview-status">{t("ifcxPreview.generating", "IFCX genereren…")}</div>
       )}
@@ -192,14 +113,6 @@ export default function IfcxPreviewDialog({ open, onClose }: IfcxPreviewDialogPr
         <div className="ifcx-preview-error">
           <strong>{t("ifcxPreview.failed", "Kon geen preview maken:")}</strong>
           <pre>{error}</pre>
-          <p className="ifcx-preview-hint">
-            <Trans
-              t={t}
-              i18nKey="ifcxPreview.tip"
-              defaults="Tip: voor de IFCX-conversie moet de Rust-side de <0>to_ifcx_json</0> functie hebben (ifcgis-0.4+). Herstart de Tauri-dev-app als je net een nieuwe cpt-core build hebt gemaakt."
-              components={[<code />]}
-            />
-          </p>
         </div>
       )}
       {ifcxText && !error && (

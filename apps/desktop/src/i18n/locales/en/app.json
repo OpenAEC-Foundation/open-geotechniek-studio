@@ -7,8 +7,8 @@
   },
   "drop": {
     "openFailed": "Could not open {{name}}: {{message}}",
-    "hint": "Release to open — GEF, BRO XML or .ifcgeo",
-    "browserOpenFailed": "Could not open {{name}} in browser mode:\n{{message}}\n\nTip: BHR-GT XML, GMW XML and GEF work in the browser. For BRO CPT XML and project files you need the desktop version."
+    "hint": "Release to open — GEF, BRO XML or .ifcx",
+    "browserOpenFailed": "Could not open {{name}} in browser mode:\n{{message}}"
   },
   "errorBoundary": {
     "title": "⚠ React render crash — top-level ErrorBoundary",
@@ -18,7 +18,8 @@
     "componentStack": "Component stack"
   },
   "backstage": {
-    "noProject": "No active project — open or create an .ifcgeo project.",
+    "noProject": "No active project — open or create a project.",
+    "savedMerged": "Saved. Someone else changed this file too; their changes were kept. Open the file again to see them.",
     "projectFilter": "Open Geotechniek Studio file",
     "saveFailed": "Save failed: {{error}}",
     "geoObjectFilter": "Geotechnical object (.ifcgeo)",
@@ -26,7 +27,7 @@
     "snapshotSaveFailed": "Saving the snapshot failed: {{error}}",
     "gefExportStopped": "GEF export stopped: {{error}}",
     "broBrowserUnavailable": "Generating a new BRO delivery is only available through the legacy desktop export. Use GEF or a JSON snapshot for a source-faithful export.",
-    "browserOpenFailed": "Could not open {{name}} in browser mode:\n{{message}}\n\nTip: BHR-GT XML, GMW XML, GEF and BRO CPT XML do work in the browser. For .ifcgeo/.ifcgis project files you need the desktop version.",
+    "browserOpenFailed": "Could not open {{name}} in browser mode:\n{{message}}",
     "openFailed": "Could not open {{name}}: {{message}}",
     "minutesAgo": "{{n}} min ago",
     "hoursAgo": "{{n}} h ago",
@@ -68,6 +69,9 @@
     "none": "No releases found"
   },
   "store": {
+    "newerSubsurface": "This file has subsurface data from a newer version. Update the app to change it.",
+    "foreignContent": "This file contains data from other software, which does not fit in this format. Save it as .ifcx.",
+    "notSaved": "Nothing was saved.",
     "noProject": "No active project.",
     "noProjectForBro": "No active project — cannot add the BRO CPT.",
     "dissipationWithoutCpt": "{{file}} is a dissipation test belonging to CPT {{parent}}. Open that CPT or the project containing it first, then add the dissipation test.",

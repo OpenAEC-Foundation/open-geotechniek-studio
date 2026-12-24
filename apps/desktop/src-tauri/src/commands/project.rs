@@ -1,13 +1,11 @@
 //! Project save / open commands using the `.ifcgis` JSON container.
 //!
-//! Elke functie bestaat in twee varianten (`*_core` voor Rust-aanroepers
-//! incl. MCP, en `#[tauri::command]` als wrapper voor de frontend) zodat
-//! GUI en MCP-server dezelfde implementatie delen.
+//! Voor de MCP- en REST-server zonder venster. De app zelf opent en bewaart
+//! projecten via `commands::document`, dat ook het werk van anderen bewaart.
 
 use std::path::PathBuf;
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
-use tauri::State;
 
 use cpt_core::Cpt;
 use crate::ifcgis;
@@ -56,7 +54,21 @@ pub fn save_project_ifcgis_core(
     let mut value:serde_json::Value=serde_json::from_str(&text).map_err(|e|e.to_string())?;
     stored_project(&mut value)?["cpts"]=serde_json::json!(crate::commands::cpt::list_snapshots_core(state));
     let text=serde_json::to_string_pretty(&value).map_err(|e|e.to_string())?;
-    std::fs::write(PathBuf::from(path), text).map_err(|e| e.to_string())
+    write_new(path, text)
+}
+
+/// These writers know only the older layout and write the whole file. An `.ifcx` can hold the work of others: never over it.
+fn write_new(path: &str, text: String) -> Result<(), String> {
+    let path = PathBuf::from(path);
+    if path.extension().is_some_and(|e| e.eq_ignore_ascii_case(openaec_file::IFCX)) && path.exists() {
+        return Err(format!("Nothing was saved: {} already exists. Save to a new file, or open and save it in the app.", path.display()));
+    }
+    std::fs::write(path, text).map_err(|e| e.to_string())
+}
+
+/// The project in the text of a file, in whichever layout.
+fn payload_of(raw: serde_json::Value) -> serde_json::Value {
+    ifcgis::embedded_project(&raw).cloned().or_else(|| crate::project_nodes::project(&raw)).unwrap_or(raw)
 }
 
 /// The complete project inside a freshly written IFCX document.
@@ -68,7 +80,7 @@ pub fn open_project_ifcgis_core(path: &str, state: &AppState) -> Result<ProjectO
     let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
     let file = ifcgis::load(&text).map_err(|e| e.to_string())?;
     let raw:serde_json::Value=serde_json::from_str(&text).map_err(|e|e.to_string())?;
-    let payload=ifcgis::embedded_project(&raw).cloned().unwrap_or(raw);
+    let payload=payload_of(raw);
 
     let mut cpts_map = state.cpts.lock().unwrap();
     for cpt in &file.cpts {
@@ -92,7 +104,7 @@ pub fn open_project_ifcgis_core(path: &str, state: &AppState) -> Result<ProjectO
 
 pub fn save_project_ifcgis_full_core(payload: serde_json::Value, path: &str) -> Result<(), String> {
     let text=preview_project_ifcx_core(payload)?;
-    std::fs::write(PathBuf::from(path), text).map_err(|e| e.to_string())
+    write_new(path, text)
 }
 
 pub fn preview_project_ifcx_core(payload: serde_json::Value) -> Result<String, String> {
@@ -113,7 +125,7 @@ pub fn open_project_ifcgis_full_core(
     let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
     let file = ifcgis::load(&text).map_err(|e| e.to_string())?;
     let raw:serde_json::Value=serde_json::from_str(&text).map_err(|e|e.to_string())?;
-    let payload=ifcgis::embedded_project(&raw).cloned().unwrap_or(raw);
+    let payload=payload_of(raw);
     let mut cpts_map = state.cpts.lock().unwrap();
     for cpt in &file.cpts {
         let original=payload.get("cpts").and_then(|v|v.as_array()).and_then(|values|values.iter().find(|value|value.get("id").and_then(|id|id.as_str())==Some(cpt.id.as_str()))).cloned().unwrap_or(serde_json::to_value(cpt).map_err(|e|e.to_string())?);
@@ -123,58 +135,6 @@ pub fn open_project_ifcgis_full_core(
     drop(cpts_map);
     Ok(payload)
 }
-
-// ─── Tauri command wrappers ────────────────────────────────────────
-
-/// Save the current AppState (project meta + loaded CPTs) to `path` as `.ifcgis`.
-#[tauri::command]
-pub fn save_project_ifcgis(
-    project: ProjectMetaInput,
-    path: String,
-    state: State<'_, AppState>,
-) -> Result<(), String> {
-    save_project_ifcgis_core(project, &path, state.inner())
-}
-
-/// Open a `.ifcgis` file: parse, MERGE the file's CPTs into AppState's CPT
-/// cache (additive — does NOT clear), and return both the project metadata
-/// and the CPTs so the frontend can update its store in one round-trip.
-#[tauri::command]
-pub fn open_project_ifcgis(
-    path: String,
-    state: State<'_, AppState>,
-) -> Result<ProjectOpenResult, String> {
-    open_project_ifcgis_core(&path, state.inner())
-}
-
-/// Full-fidelity save — frontend bouwt het complete ifcgis JSON payload
-/// (inclusief bores, tekening-layout, title-block, crs, gis, deliverable).
-#[tauri::command]
-pub fn save_project_ifcgis_full(
-    payload: serde_json::Value,
-    path: String,
-) -> Result<(), String> {
-    save_project_ifcgis_full_core(payload, &path)
-}
-
-/// IFCX-preview: convert dezelfde payload als save naar de strict
-/// IFCX-JSON representatie (IFC5 alpha) zonder naar schijf te schrijven.
-#[tauri::command]
-pub fn preview_project_ifcx(payload: serde_json::Value) -> Result<String, String> {
-    preview_project_ifcx_core(payload)
-}
-
-/// Full-fidelity open — leest een `.ifcgis` van schijf, valideert tegen
-/// het schema, mergeed de CPTs in de Rust-cache, en geeft het complete
-/// JSON document terug aan de frontend.
-#[tauri::command]
-pub fn open_project_ifcgis_full(
-    path: String,
-    state: State<'_, AppState>,
-) -> Result<serde_json::Value, String> {
-    open_project_ifcgis_full_core(&path, state.inner())
-}
-
 
 #[cfg(test)]
 mod source_fidelity_tests {

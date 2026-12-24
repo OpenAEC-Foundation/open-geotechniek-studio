@@ -7,8 +7,8 @@
   },
   "drop": {
     "openFailed": "Impossibile aprire {{name}}: {{message}}",
-    "hint": "Rilascia per aprire — GEF, BRO XML o .ifcgeo",
-    "browserOpenFailed": "Impossibile aprire {{name}} in modalità browser:\n{{message}}\n\nSuggerimento: BHR-GT XML, GMW XML e GEF funzionano nel browser. Per BRO CPT XML e i file di progetto serve la versione desktop."
+    "hint": "Rilascia per aprire — GEF, BRO XML o .ifcx",
+    "browserOpenFailed": "Impossibile aprire {{name}} in modalità browser:\n{{message}}"
   },
   "errorBoundary": {
     "title": "⚠ Crash di rendering React — ErrorBoundary di livello superiore",
@@ -18,7 +18,8 @@
     "componentStack": "Stack dei componenti"
   },
   "backstage": {
-    "noProject": "Nessun progetto attivo — apri o crea un progetto .ifcgeo.",
+    "noProject": "Nessun progetto attivo: aprire o creare un progetto.",
+    "savedMerged": "Salvato. Anche qualcun altro ha modificato questo file; le sue modifiche sono state mantenute. Riaprire il file per vederle.",
     "projectFilter": "File di Open Geotechniek Studio",
     "saveFailed": "Salvataggio non riuscito: {{error}}",
     "geoObjectFilter": "Oggetto geotecnico (.ifcgeo)",
@@ -26,7 +27,7 @@
     "snapshotSaveFailed": "Salvataggio dell'istantanea non riuscito: {{error}}",
     "gefExportStopped": "Esportazione GEF interrotta: {{error}}",
     "broBrowserUnavailable": "La generazione di una nuova consegna BRO è disponibile solo tramite la vecchia esportazione desktop. Usa GEF o un'istantanea JSON per un'esportazione fedele alla sorgente.",
-    "browserOpenFailed": "Impossibile aprire {{name}} in modalità browser:\n{{message}}\n\nSuggerimento: BHR-GT XML, GMW XML, GEF e BRO CPT XML funzionano nel browser. Per i file di progetto .ifcgeo/.ifcgis serve la versione desktop.",
+    "browserOpenFailed": "Impossibile aprire {{name}} in modalità browser:\n{{message}}",
     "openFailed": "Impossibile aprire {{name}}: {{message}}",
     "minutesAgo": "{{n}} min fa",
     "hoursAgo": "{{n}} h fa",
@@ -68,6 +69,9 @@
     "none": "Nessuna release trovata"
   },
   "store": {
+    "newerSubsurface": "Questo file contiene dati del sottosuolo di una versione più recente. Aggiornare l'app per modificarli.",
+    "foreignContent": "Questo file contiene dati di altri software che non rientrano in questo formato. Salvarlo come .ifcx.",
+    "notSaved": "Non è stato salvato nulla.",
     "noProject": "Nessun progetto attivo.",
     "noProjectForBro": "Nessun progetto attivo — impossibile aggiungere la CPT BRO.",
     "dissipationWithoutCpt": "{{file}} è una prova di dissipazione della CPT {{parent}}. Aprire prima quella CPT o il progetto che la contiene, poi aggiungere la prova di dissipazione.",

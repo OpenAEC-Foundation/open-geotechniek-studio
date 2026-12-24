@@ -56,6 +56,7 @@
       },
       {
         "ext": [
+          "ifcx",
           "ifcgeo"
         ],
         "name": "GeotechniekObject",

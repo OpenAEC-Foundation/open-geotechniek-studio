@@ -56,7 +56,7 @@
     "clearAll": "Ryd alle",
     "justNow": "Lige nu",
     "openTitle": "Åbn",
-    "openAnyHint": "CPT-sondering (GEF / BRO-XML) eller projekt/sondering (.ifcgeo) — hver fil åbnes i sin egen fane",
+    "openAnyHint": "CPT-sondering (GEF / BRO-XML) eller projekt/sondering (.ifcx) — hver fil åbnes i sin egen fane",
     "noRecent": "Ingen seneste filer",
     "remove": "Fjern"
   }

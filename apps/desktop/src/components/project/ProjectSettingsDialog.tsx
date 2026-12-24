@@ -264,10 +264,10 @@ function NoProjectHint({ onClose, onCreate }: { onClose: () => void; onCreate: (
   return (
     <div style={{ padding: "20px 24px" }}>
       <p style={{ margin: 0, marginBottom: 12, color: "var(--theme-text)" }}>
-        <Trans t={t} i18nKey="projectSettings.noProject" defaults="Geen project actief — open of maak een <0>.ifcgis</0> project." components={[<code />]} />
+        <Trans t={t} i18nKey="projectSettings.noProject" defaults="Geen project actief — open of maak een <0>.ifcx</0> project." components={[<code />]} />
       </p>
       <p style={{ margin: 0, marginBottom: 20, color: "var(--theme-text-muted)", fontSize: "0.9rem" }}>
-        <Trans t={t} i18nKey="projectSettings.noProjectHint" defaults="De huidige actieve tab is een losse sondering. Projectinfo (titel, opdrachtgever, locatie, sonderingenlijst) leeft binnen een project — maak er een aan of open een bestaand <0>.ifcgis</0> bestand." components={[<code />]} />
+        <Trans t={t} i18nKey="projectSettings.noProjectHint" defaults="De huidige actieve tab is een losse sondering. Projectinfo (titel, opdrachtgever, locatie, sonderingenlijst) leeft binnen een project — maak er een aan of open een bestaand <0>.ifcx</0> bestand." components={[<code />]} />
       </p>
       <div className="ps-footer">
         <button type="button" onClick={onClose}>{t("projectSettings.close", "Sluiten")}</button>

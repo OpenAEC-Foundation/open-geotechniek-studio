@@ -1,5 +1,6 @@
 mod commands;
 mod ifcgis;
+mod project_nodes;
 mod mcp;
 mod pdf;
 mod rest;
@@ -190,6 +191,7 @@ pub fn run() {
             lower.ends_with(".gef")
                 || lower.ends_with(".ifcgis")
                 || lower.ends_with(".ifcgeo")
+                || lower.ends_with(".ifcx")
                 || lower.ends_with(".xml")
         })
         .collect();
@@ -215,6 +217,7 @@ pub fn run() {
                 if lower.ends_with(".gef")
                     || lower.ends_with(".ifcgis")
                     || lower.ends_with(".ifcgeo")
+                    || lower.ends_with(".ifcx")
                     || lower.ends_with(".xml")
                 {
                     let _ = app.emit("ogs:open-file", arg.clone());
@@ -287,11 +290,8 @@ pub fn run() {
             commands::export::export_csv,
             commands::export::export_geojson,
             commands::dwg_export::export_dwg,
-            commands::project::save_project_ifcgis,
-            commands::project::open_project_ifcgis,
-            commands::project::save_project_ifcgis_full,
-            commands::project::open_project_ifcgis_full,
-            commands::project::preview_project_ifcx,
+            commands::document::document_read,
+            commands::document::document_save,
             commands::ifc::generate_ifc,
             commands::ifc::list_generated_ifc,
             commands::ifc::read_generated_ifc,

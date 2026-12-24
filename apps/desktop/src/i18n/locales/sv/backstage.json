@@ -56,7 +56,7 @@
     "clearAll": "Rensa alla",
     "justNow": "Nyss",
     "openTitle": "Öppna",
-    "openAnyHint": "CPT-sondering (GEF / BRO-XML) eller projekt/sondering (.ifcgeo) — varje fil öppnas i en egen flik",
+    "openAnyHint": "CPT-sondering (GEF / BRO-XML) eller projekt/sondering (.ifcx) — varje fil öppnas i en egen flik",
     "noRecent": "Inga senaste filer",
     "remove": "Ta bort"
   }

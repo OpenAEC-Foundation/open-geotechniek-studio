@@ -40,7 +40,7 @@ There is no built-in updater yet: install a new version over the old one. Your p
 ## Why use it?
 
 - **Free and open.** MIT licence. No licence fees, no account, no lock-in.
-- **Open formats.** GEF and BRO-XML in, GEF, CSV and GeoJSON out; a whole project is one `.ifcgeo` file (IFCX JSON) that you can read yourself.
+- **Open formats.** GEF and BRO-XML in, GEF, CSV and GeoJSON out; a whole project is one `.ifcx` file (IFC5 JSON) that you can read yourself.
 - **BRO and PDOK on the map.** Load the CPTs and boreholes in an area with one click, on aerial photos, buildings, parcels and elevation.
 - **Reports you can hand over.** Cover, coordinate table, overview map and one page per CPT, in the OpenAEC house style.
 - **Calculations you can check.** Every pile calculation shows its formula, the filled-in values and the outcome, next to the input.
@@ -102,13 +102,13 @@ The supported pile systems and their limits are in [PAALSOORTEN.md](apps/desktop
 |--------|------|---------------|
 | **GEF** (`.gef`) | Yes | Yes, GEF-CPT 1.1.2 |
 | **BRO-XML** CPT and BHR-GT | Yes | No |
-| **Project** (`.ifcgeo`, IFCX JSON) | Yes | Yes |
+| **Project** (`.ifcx`) | Yes | Yes |
 | **IFCX** | Yes | Yes, experimental snapshot |
 | **IFC4x3** (STEP) | Yes, to inspect | No: the old export was not schema-valid and is switched off |
 | **CSV**, **GeoJSON** | No | Yes |
 | **PDF** | No | Yes: CPT report, site plan, pile reports |
 
-A project file keeps the CPTs, the import messages, the site plan and the calculations. Older `.ifcgis` and `.ifcx` projects still open.
+A project file keeps the CPTs, the import messages, the site plan and the calculations, each as a node of its own. What other software put in the file stays when you save, and so do changes someone else saved in the meantime. Older `.ifcgeo` and `.ifcgis` projects still open and keep their format; **Save as** turns them into `.ifcx`.
 
 ## MCP
 

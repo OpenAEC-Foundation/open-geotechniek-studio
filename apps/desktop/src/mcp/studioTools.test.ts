@@ -4,8 +4,8 @@ import { newProjectDocument, openProjectFromContent, useCptStore } from "../stor
 import { useCalculationsStore } from "../calc/framework/store";
 import { executeStudioTool } from "./studioTools";
 
-vi.mock("../utils/platform", () => ({ IS_TAURI: false }));
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => null) }));
+vi.mock("../utils/platform", () => ({ IS_TAURI: true }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => JSON.stringify({ project: { title: "Geopend project" }, cpts: [] })) }));
 vi.mock("@tauri-apps/plugin-fs", () => ({ writeFile: vi.fn(async () => undefined), readTextFile: vi.fn(async () => JSON.stringify({ project: { title: "Geopend project" }, cpts: [] })), readFile: vi.fn(async () => new TextEncoder().encode(JSON.stringify({ project: { title: "Geopend project" }, cpts: [] }))) }));
 const view = vi.fn();
 beforeEach(() => {
@@ -88,8 +88,9 @@ it("leest complete brongegevens zonder de store via het antwoord wijzigbaar te m
 it("opent en bewaart projectbestanden zonder bestandsdialoog", async () => {
   await executeStudioTool("studio_open_file", { path: "C:\\projecten\\bron.ifcgeo" }, view);
   expect(useCptStore.getState().projectMeta.title).toBe("Geopend project");
-  await executeStudioTool("studio_save_project", { path: "C:\\projecten\\Opgeslagen.ifcgeo" }, view);
-  expect(invoke).toHaveBeenCalledWith("save_project_ifcgis_full", expect.objectContaining({ path: "C:\\projecten\\Opgeslagen.ifcgeo", payload: expect.objectContaining({ project: expect.objectContaining({ title: "Opgeslagen" }) }) }));
+  vi.mocked(invoke).mockImplementationOnce(async (_command, args) => ({ opened: { path: "x", text: "", base: (args as { ours: string }).ours }, merged: true }));
+  expect(await executeStudioTool("studio_save_project", { path: "C:\\projecten\\Opgeslagen.ifcx" }, view)).toMatchObject({ title: "Opgeslagen", mergedChangesOfOthers: true });
+  expect(invoke).toHaveBeenLastCalledWith("document_save", expect.objectContaining({ path: "C:\\projecten\\Opgeslagen.ifcx", ours: expect.stringContaining('"name":"Opgeslagen"') }));
   expect(useCptStore.getState().projectMeta.title).toBe("Opgeslagen");
   await expect(executeStudioTool("studio_save_project", { path: "C:\\Windows\\system.ini" }, view)).rejects.toThrow();
   await expect(executeStudioTool("studio_open_file", { path: "../bron.ifcgeo" }, view)).rejects.toThrow();

@@ -60,12 +60,11 @@
     "copy": "Kopiuj JSON",
     "failed": "Nie udało się utworzyć podglądu:",
     "generating": "Generowanie IFCX…",
-    "hint": "To dokładnie ta treść, która jest zapisywana w pliku <0>.ifcgis</0> przy zapisie projektu — JSON w kształcie IFC5-alpha (IFCX) z encjami IfcProject, IfcSite i IfcBorehole oraz odwołaniami przez <1>path</1>.",
+    "hint": "To aplikacja zapisuje w pliku dla tego projektu. Każde sondowanie CPT, wiercenie, obliczenie i każdy obiekt rysunku jest osobnym węzłem. To, co umieściło w pliku inne oprogramowanie, zostaje zachowane przy zapisie i nie jest tu pokazane.",
     "noDoc": "Brak aktywnego dokumentu — otwórz lub utwórz projekt, aby zobaczyć podgląd IFCX.",
     "projectOnly": "Podgląd IFCX działa tylko dla dokumentów projektu. Dla pojedynczych sondowań lub odwiertów użyj karty IFC.",
     "size": "{{bytes}} bajtów IFCX (IFC5 alpha)",
-    "tip": "Wskazówka: konwersja IFCX wymaga funkcji <0>to_ifcx_json</0> po stronie Rust (ifcgis-0.4+). Uruchom ponownie aplikację deweloperską Tauri, jeśli właśnie zbudowano nową wersję cpt-core.",
-    "title": "Podgląd IFCX — co trafia do pliku .ifcgis"
+    "title": "Podgląd IFCX projektu"
   },
   "layerAnalysis": {
     "invalidDepth": "Punkt źródłowy {{n}}: nieprawidłowa lub malejąca głębokość nieużyta w interpretacji warstw.",
@@ -210,8 +209,8 @@
     "close": "Zamknij",
     "cptMeta": "punkty: {{points}} · głębokość {{depth}} m",
     "newProject": "Nowy projekt",
-    "noProject": "Brak aktywnego projektu — otwórz lub utwórz projekt <0>.ifcgis</0>.",
-    "noProjectHint": "Bieżąca aktywna karta to pojedyncze sondowanie. Informacje o projekcie (tytuł, zleceniodawca, lokalizacja, lista sondowań) są częścią projektu — utwórz nowy lub otwórz istniejący plik <0>.ifcgis</0>."
+    "noProject": "Brak aktywnego projektu — otwórz lub utwórz projekt <0>.ifcx</0>.",
+    "noProjectHint": "Bieżąca aktywna karta to pojedyncze sondowanie. Informacje o projekcie (tytuł, zleceniodawca, lokalizacja, lista sondowań) są częścią projektu — utwórz nowy lub otwórz istniejący plik <0>.ifcx</0>."
   },
   "reportPreview": {
     "chartScale": "Skala wykresu",

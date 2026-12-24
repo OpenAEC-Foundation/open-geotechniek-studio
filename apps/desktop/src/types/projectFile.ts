@@ -2,7 +2,14 @@ import i18next from "i18next";
 import type { Cpt, ProjectMeta } from "./cpt";
 import type { Bore } from "./bore";
 import { migrateCpt } from "./cptMigration";
-import { PROJECT_FILE } from "../ifcx/schema";
+import { IFC_SCHEMAS, OWN_SCHEMAS, PROJECT_FILE } from "../ifcx/schema";
+import { isNodeFile, readNodes, type NodePaths } from "../ifcx/projectNodes";
+
+/**
+ * De opbouw van een projectbestand. `nodes`: elk ding een eigen node, zoals een nieuw bestand. Ouder zijn `embedded` en
+ * `header`, met het hele project op één plek in een IFCX, en `plain`, het project als gewone JSON.
+ */
+export type Layout = { kind: "nodes" } | { kind: "header" } | { kind: "plain" } | { kind: "embedded"; path: string };
 
 const m = (key: string, nl: string, vars?: Record<string, unknown>) =>
   i18next.t(`import:${key}`, { defaultValue: nl, ...vars }) as string;
@@ -27,37 +34,66 @@ export function readJson(content: string): unknown {
   return JSON.parse(content.replace(/^\uFEFF/, ""));
 }
 
-/** IFCX embeds the complete editable project: on the project node, and in older files in the header. Entity order is arbitrary. */
-function payload(value: unknown): unknown {
-  if (!object(value)) return value;
+interface Found {
+  data: unknown;
+  /** null: a file the app reads but never writes; saving asks for a new one. */
+  layout: Layout | null;
+  paths?: NodePaths;
+}
+
+/** Finds the project in each layout. In older IFCX it is on the project node or in the header; entity order is arbitrary. */
+function find(value: unknown): Found {
+  const plain: Found = { data: value, layout: { kind: "plain" } };
+  if (!object(value)) return plain;
   if (value.schema === "ifcx-cpt-0.1" && Array.isArray(value.objects)) {
     const project = value.objects.find(item => object(item) && item.type === "IfcProject");
     if (!object(project)) throw new Error(m("project.ifcxMissingProject", "IFCX mist projectgegevens."));
-    return {
+    return { layout: null, data: {
       project: { ...project, title: project.name },
       cpts: value.objects.filter(item => object(item) && item.type === "OpenGeoCpt").map(item => ({
         id: item.id, position: item.position ?? undefined, points: item.points,
         metadata: { ...(object(item.metadata) ? item.metadata : {}), source_file: item.source_file, project_name: item.project_name,
           project_number: item.project_number, date: item.date, ground_level_nap: item.ground_level_nap },
       })),
-    };
+    } };
   }
   if (Array.isArray(value.data)) {
     // In IFCX wint de laatste waarde.
     for (const entry of [...value.data].reverse()) {
       const stored = object(entry) && object(entry.attributes) ? entry.attributes[PROJECT_FILE] : undefined;
-      if (object(stored) && stored.content !== undefined) return stored.content;
+      if (object(stored) && stored.content !== undefined) return { data: stored.content, layout: { kind: "embedded", path: String(entry.path) } };
     }
   }
   const header = value.header;
   if (object(header) && object(header.metadata) && header.metadata.openGeoStudio !== undefined) {
-    return header.metadata.openGeoStudio;
+    return { data: header.metadata.openGeoStudio, layout: { kind: "header" } };
   }
-  return value;
+  if (isNodeFile(value)) {
+    const { project, paths } = readNodes(value);
+    return { data: project, layout: { kind: "nodes" }, paths };
+  }
+  return plain;
+}
+
+/** Whether an IFCX file holds something this app did not write, such as a node or an attribute of other software. */
+export function hasForeignNodes(text: string): boolean {
+  const file = readJson(text);
+  if (!object(file) || !Array.isArray(file.data)) return true;
+  const known = new Set([...Object.keys(OWN_SCHEMAS), ...Object.keys(IFC_SCHEMAS), "bsi::ifc::class", "bsi::ifc::prop::Name", "openaec::project::metadata",
+    "bsi::ifc::presentation::diffuseColor", "bsi::ifc::presentation::opacity", "usd::usdgeom::mesh", "usd::usdgeom::basiscurves", "usd::xformop"]);
+  const parts = new Set(["path", "children", "inherits", "attributes"]);
+  return Object.keys(file).some(key => !["header", "imports", "schemas", "data"].includes(key)) || file.data.some(node => {
+    if (!object(node)) return true;
+    // Files from before the shared names: entities with a type, all written by this app.
+    if (typeof node.path !== "string") return typeof node.type !== "string";
+    const names = Object.keys(object(node.attributes) ? node.attributes : {});
+    const made = /^[0-9a-f]{8}-[0-9a-f]{4}-8/.test(node.path) || names.some(name => name in OWN_SCHEMAS);
+    return !made || Object.keys(node).some(key => !parts.has(key)) || names.some(name => !known.has(name));
+  });
 }
 
 export function isProjectFile(value: unknown): boolean {
-  const data = payload(value);
+  const { data } = find(value);
   return object(data) && (object(data.project) || Array.isArray(data.cpts) || Array.isArray(data.data));
 }
 
@@ -89,8 +125,10 @@ export function parseCptSnapshot(content: string): Cpt {
   return migrateCpt(data);
 }
 
-export function parseProjectFile(content: string): ProjectFile {
-  const data = payload(readJson(content));
+export const parseProjectFile = (content: string): ProjectFile => readProjectFile(content).project;
+
+export function readProjectFile(content: string): { project: ProjectFile; layout: Layout | null; paths?: NodePaths } {
+  const { data, layout, paths } = find(readJson(content));
   if (!object(data) || !object(data.project)) {
     throw new Error(m("project.noProjectData", "Dit projectbestand bevat geen bewerkbare projectgegevens."));
   }
@@ -127,5 +165,5 @@ export function parseProjectFile(content: string): ProjectFile {
       throw new Error(m("project.duplicateId", "Dubbele object-id in projectbestand; import zou gegevens overschrijven."));
     }
   }
-  return data as unknown as ProjectFile;
+  return { project: data as unknown as ProjectFile, layout, paths };
 }

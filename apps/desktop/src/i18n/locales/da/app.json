@@ -7,8 +7,8 @@
   },
   "drop": {
     "openFailed": "Kunne ikke åbne {{name}}: {{message}}",
-    "hint": "Slip for at åbne — GEF, BRO XML eller .ifcgeo",
-    "browserOpenFailed": "Kunne ikke åbne {{name}} i browsertilstand:\n{{message}}\n\nTip: BHR-GT XML, GMW XML og GEF virker i browseren. Til BRO CPT XML og projektfiler skal du bruge desktopversionen."
+    "hint": "Slip for at åbne — GEF, BRO XML eller .ifcx",
+    "browserOpenFailed": "Kunne ikke åbne {{name}} i browsertilstand:\n{{message}}"
   },
   "errorBoundary": {
     "title": "⚠ React-renderingsnedbrud — ErrorBoundary på øverste niveau",
@@ -18,7 +18,8 @@
     "componentStack": "Komponentstak"
   },
   "backstage": {
-    "noProject": "Intet aktivt projekt — åbn eller opret et .ifcgeo-projekt.",
+    "noProject": "Intet aktivt projekt — åbn eller opret et projekt.",
+    "savedMerged": "Gemt. En anden har også ændret denne fil; ændringerne er bevaret. Åbn filen igen for at se dem.",
     "projectFilter": "Open Geotechniek Studio-fil",
     "saveFailed": "Gem mislykkedes: {{error}}",
     "geoObjectFilter": "Geoteknisk objekt (.ifcgeo)",
@@ -26,7 +27,7 @@
     "snapshotSaveFailed": "Gem af øjebliksbillede mislykkedes: {{error}}",
     "gefExportStopped": "GEF-eksport stoppet: {{error}}",
     "broBrowserUnavailable": "Generering af en ny BRO-levering er kun tilgængelig via den ældre desktop-eksport. Brug GEF eller et JSON-øjebliksbillede for en kildetro eksport.",
-    "browserOpenFailed": "Kunne ikke åbne {{name}} i browsertilstand:\n{{message}}\n\nTip: BHR-GT XML, GMW XML, GEF og BRO CPT XML virker i browseren. Til .ifcgeo/.ifcgis-projektfiler skal du bruge desktopversionen.",
+    "browserOpenFailed": "Kunne ikke åbne {{name}} i browsertilstand:\n{{message}}",
     "openFailed": "Kunne ikke åbne {{name}}: {{message}}",
     "minutesAgo": "for {{n}} min. siden",
     "hoursAgo": "for {{n}} t siden",
@@ -68,6 +69,9 @@
     "none": "Ingen udgivelser fundet"
   },
   "store": {
+    "newerSubsurface": "Denne fil har undergrundsdata fra en nyere version. Opdater appen for at ændre dem.",
+    "foreignContent": "Denne fil indeholder data fra anden software, som ikke passer i dette format. Gem den som .ifcx.",
+    "notSaved": "Intet blev gemt.",
     "noProject": "Intet aktivt projekt.",
     "noProjectForBro": "Intet aktivt projekt — kan ikke tilføje BRO-sonderingen.",
     "dissipationWithoutCpt": "{{file}} er en dissipationstest til CPT {{parent}}. Åbn først den CPT eller projektet, der indeholder den, og tilføj derefter dissipationstesten.",

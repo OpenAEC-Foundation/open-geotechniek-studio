@@ -60,12 +60,11 @@
     "copy": "Kopieer JSON",
     "failed": "Kon geen preview maken:",
     "generating": "IFCX genereren…",
-    "hint": "Dit is exact de inhoud die in het <0>.ifcgis</0> bestand komt te staan wanneer je het project opslaat — IFC5-alpha (IFCX) shaped JSON met IfcProject, IfcSite en IfcBorehole entities en cross-references via <1>path</1>.",
+    "hint": "Dit schrijft de app van het project in het bestand. Elke sondering, boring, berekening en elk object van de tekening is een eigen node. Wat andere software in het bestand zette, blijft bij het opslaan staan en staat hier niet bij.",
     "noDoc": "Geen actief document — open of maak een project om een IFCX-preview te zien.",
     "projectOnly": "De IFCX-preview werkt alleen voor project-documenten. Voor losse sonderingen of boringen gebruik de IFC-tab.",
     "size": "{{bytes}} bytes IFCX (IFC5 alpha)",
-    "tip": "Tip: voor de IFCX-conversie moet de Rust-side de <0>to_ifcx_json</0> functie hebben (ifcgis-0.4+). Herstart de Tauri-dev-app als je net een nieuwe cpt-core build hebt gemaakt.",
-    "title": "IFCX-preview — wat komt er in het .ifcgis bestand"
+    "title": "IFCX-preview van het project"
   },
   "layerAnalysis": {
     "invalidDepth": "Bronpunt {{n}}: ongeldige of afnemende diepte niet gebruikt voor laaginterpretatie.",
@@ -210,8 +209,8 @@
     "close": "Sluiten",
     "cptMeta": "{{points}} punten · {{depth}} m diepte",
     "newProject": "Nieuw project",
-    "noProject": "Geen project actief — open of maak een <0>.ifcgis</0> project.",
-    "noProjectHint": "De huidige actieve tab is een losse sondering. Projectinfo (titel, opdrachtgever, locatie, sonderingenlijst) leeft binnen een project — maak er een aan of open een bestaand <0>.ifcgis</0> bestand."
+    "noProject": "Geen project actief — open of maak een <0>.ifcx</0> project.",
+    "noProjectHint": "De huidige actieve tab is een losse sondering. Projectinfo (titel, opdrachtgever, locatie, sonderingenlijst) leeft binnen een project — maak er een aan of open een bestaand <0>.ifcx</0> bestand."
   },
   "reportPreview": {
     "chartScale": "Grafiekschaal",
