@@ -279,8 +279,6 @@ pub fn run() {
             commands::huisstijl::huisstijl_fetch,
             commands::huisstijl::huisstijl_open_folder,
             commands::huisstijl::huisstijl_clear,
-            commands::cloud::cloud_method,
-            commands::cloud::cloud_file,
             managed::managed_environment,
             managed::closing_done,
             studio_mcp_tauri::get_studio_mcp_status,
