@@ -12,6 +12,7 @@ import { applyStandard, getStandard } from "../standards";
 import { computePile } from "../compute";
 import { chooseLevels, computeSystems, defaultCapacityConfig, matrixCellInput, overviewTargets } from "../capacity-table";
 import { renderCapacityAppendix, renderGoverningAppendix } from "./capacity-report";
+import { renderBasis } from "../../../basis";
 import { ct } from "../../../i18n";
 import { applyOverrides } from "./interpretation-overrides";
 
@@ -85,7 +86,8 @@ export function buildPileReport(input: PileInput, result: PileResult, ctx: Proje
       alphaS: pileType?.alphaS ?? 0.008,
       alphaT: pileType?.alphaT ?? 0.006,
     },
-    appendix: table ? (c) => {
+    appendix: (c) => {
+      if (table) {
       const config = defaultCapacityConfig(input, [...ctx.cpts.keys()]);
       const systems = computeSystems(input, ctx.cpts, config);
       const m = systems[0].m;
@@ -94,7 +96,9 @@ export function buildPileReport(input: PileInput, result: PileResult, ctx: Proje
         return { name: shown ? pileTypeName(shown) : s.pileTypeId, circular: type?.isCircular ?? true, m: s.m };
       }), overviewTargets(config), ctx.cpts);
       renderCapacityAppendix(c, m, chooseLevels(m), (s) => `${circular ? "Ø" : "□"}${s}`);
-    } : undefined,
+      }
+      renderBasis(c, "pile-bearing-capacity", input, result);
+    },
   });
 }
 

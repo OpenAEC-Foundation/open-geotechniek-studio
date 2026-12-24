@@ -154,5 +154,17 @@
       "noThickness": "Die Bibliothek enthält für dieses Profil keine Flansch- und Stegdicke; die Abrostung kann nicht berücksichtigt werden.",
       "tooLarge": "Der Dickenverlust ({{loss}} mm) ist fast die ganze Blechdicke ({{t}} mm): der Querschnitt ist so nicht mehr nachweisbar."
     }
+  },
+  "basis": {
+    "title": "Normgrundlage",
+    "concept": "Entwurf",
+    "amendment": "Berichtigung",
+    "unknown": "Bei diesen Beiwerten nicht festgehalten",
+    "annex": "Nationaler Anhang",
+    "included": "In NEN 9997-1 enthalten",
+    "none": "Nicht zutreffend",
+    "factors": "Beiwerte",
+    "table": "Tabelle {{table}}",
+    "note": "Die Beiwerte wurden nicht unabhängig geprüft. Prüfen Sie sie vor der Verwendung in einem Entwurf anhand der Norm."
   }
 }

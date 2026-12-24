@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCalculationsStore, type SheetView } from '../store';
 import { getCalcModule } from '../registry';
@@ -7,6 +7,7 @@ import { downloadPdf } from '../../../utils/downloadPdf';
 import type { CalcCheck, CalcModule, ProjectContext } from '../types';
 import { ProjectTreePanel } from './ProjectTreePanel';
 import { NewCalculationDialog } from './NewCalculationDialog';
+import { basisOf } from '../../basis';
 import { moduleName, moduleText } from '../moduleText';
 import './CalculationsView.css';
 import './Worksheet.css';
@@ -106,8 +107,14 @@ interface PaneProps {
   ctx: ProjectContext;
 }
 
+/** γ_m;var als symbool met index. */
+function subscript(symbol: string) {
+  return symbol.split(' ').map((part, n) => { const [base, ...sub] = part.split('_'); return <Fragment key={n}>{n > 0 && ' '}{base}{sub.length > 0 && <sub>{sub.join('_')}</sub>}</Fragment>; });
+}
+
 function SheetPanes({ mod, name, input, result, ctx, onChange, showOutput }: PaneProps & { name: string; onChange: (next: unknown) => void; showOutput: boolean }) {
-  const { t } = useTranslation('calc');
+  const { t, i18n } = useTranslation('calc');
+  const basis = basisOf(mod.id, input, result);
   const status = mod.statusLine?.(result);
   const checks = mod.checks?.(input, result) ?? [];
   const governing = checks.filter((c) => c.uc !== undefined).reduce<CalcCheck | null>((max, c) => (!max || c.uc! > max.uc! ? c : max), null);
@@ -132,6 +139,15 @@ function SheetPanes({ mod, name, input, result, ctx, onChange, showOutput }: Pan
           <span className="cs-chip-label">{c.label}</span> {c.uc === undefined ? c.value : <>{c.uc.toFixed(2)} <span className="cs-chip-sub">{c.value}</span></>}
         </span>)}
       </footer>}
+      {basis && <details className="cs-basis">
+        <summary>{t('basis.title', 'Normbasis')}: {basis.norm}{basis.amendment ? ` + ${basis.amendment}` : ''} <span className="cs-basis-concept">{t('basis.concept', 'concept')}</span></summary>
+        <dl>
+          <dt>{t('basis.amendment', 'Wijzigingsblad')}</dt><dd>{basis.amendment ?? t('basis.unknown', 'Niet vastgelegd bij deze factoren')}</dd>
+          <dt>{t('basis.annex', 'Nationale bijlage')}</dt><dd>{basis.annex === 'included' ? t('basis.included', 'Verwerkt in NEN 9997-1') : basis.annex ?? t('basis.none', 'Niet van toepassing')}</dd>
+          {basis.factors.length > 0 && <><dt>{t('basis.factors', 'Factoren')}</dt><dd>{basis.factors.map((f) => <span key={f.symbol} title={f.source && t('basis.table', 'Tabel {{table}}', { table: f.source })}>{subscript(f.symbol)} = {f.value.toLocaleString(i18n.language, { maximumFractionDigits: f.digits ?? 2, minimumFractionDigits: 2 })}</span>)}</dd></>}
+        </dl>
+        <p>{t('basis.note', 'De factoren zijn niet onafhankelijk beoordeeld. Controleer ze tegen de norm voor gebruik in een ontwerp.')}</p>
+      </details>}
     </section>
     {showOutput && <section className="cs-pane cs-pane-output" aria-label={t('sheet.output', 'Uitdraai')}>
       <div className="cs-pane-label">

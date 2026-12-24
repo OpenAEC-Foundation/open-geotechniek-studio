@@ -3,6 +3,7 @@
 import { usesUltimate } from './spring-types';
 import { jsPDF } from 'jspdf';
 import type { ProjectContext } from '../../framework/types';
+import { renderBasis } from '../../basis';
 import type { LateralInput, LateralResult } from './compute';
 import { CURVES, extremes, niceTicks, signRegions, valueAt } from './ForceDiagrams';
 import { lateralSummary, sectionText } from './LateralSheet';
@@ -50,6 +51,7 @@ export function buildLateralReport(input: LateralInput, result: LateralResult, c
     renderTableAppendix(c, input, rows);
   }
   renderVariantsAppendix(c, input);
+  renderBasis(c, 'laterally-loaded-pile', input, result);
   if (typeof doc.putTotalPages === 'function') doc.putTotalPages(TOTAL_PAGES_TOKEN);
   return new Uint8Array(doc.output('arraybuffer'));
 }

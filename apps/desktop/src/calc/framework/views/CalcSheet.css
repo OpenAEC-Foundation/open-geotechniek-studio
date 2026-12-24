@@ -66,6 +66,13 @@
 .cs-chip.fail { background: var(--oa-error-tint); color: var(--oa-error); }
 .cs-chip.ok .cs-chip-label, .cs-chip.fail .cs-chip-label { color: inherit; }
 
+.cs-basis { flex: 0 0 auto; padding: 8px 16px; border-top: 1px solid var(--oa-border); background: var(--oa-panel); color: var(--oa-text-secondary); font-size: 11px; }
+.cs-basis summary { cursor: pointer; color: var(--oa-text); }
+.cs-basis-concept { margin-left: 4px; padding: 1px 7px; border-radius: var(--oa-radius-full); background: var(--oa-hover); color: var(--oa-text-secondary); }
+.cs-basis dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 8px 0; }
+.cs-basis dt, .cs-basis dd, .cs-basis p { margin: 0; }
+.cs-basis dd { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--oa-text); }
+
 /* ─── Uitdraai op papier ───────────────────────────────────── */
 .cs-export { margin-left: 8px; padding: 3px 10px; border: 1px solid var(--oa-accent); border-radius: var(--oa-radius-small); background: var(--oa-accent); color: var(--oa-text-on-accent); font: 500 11px var(--oa-font-body); text-transform: none; letter-spacing: 0; cursor: pointer; }
 .cs-export:hover:not(:disabled) { background: var(--oa-accent-hover); }

@@ -154,5 +154,17 @@
       "noThickness": "De bibliotheek geeft voor dit profiel geen flens- en lijfdikte; de afroesting kan niet worden verwerkt.",
       "tooLarge": "Het dikteverlies ({{loss}} mm) is bijna de hele plaatdikte ({{t}} mm): de doorsnede is daarmee niet meer te toetsen."
     }
+  },
+  "basis": {
+    "title": "Normbasis",
+    "concept": "concept",
+    "amendment": "Wijzigingsblad",
+    "unknown": "Niet vastgelegd bij deze factoren",
+    "annex": "Nationale bijlage",
+    "included": "Verwerkt in NEN 9997-1",
+    "none": "Niet van toepassing",
+    "factors": "Factoren",
+    "table": "Tabel {{table}}",
+    "note": "De factoren zijn niet onafhankelijk beoordeeld. Controleer ze tegen de norm voor gebruik in een ontwerp."
   }
 }
