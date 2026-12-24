@@ -3,6 +3,7 @@ import type { Bore } from "../types/bore";
 import type { Cpt, ProjectMeta } from "../types/cpt";
 import { newProjectDocument, useCptStore } from "../store/useCptStore";
 import { generateBrowserReport } from "../utils/browserReport";
+import { reports } from "../utils/platform";
 import { saveBore } from "./boreStore";
 
 const cpts: Cpt[] = [{ id: "S1", metadata: { source_file: "S1.gef" }, points: [{ depth: 0, qc: 1, fs: 0.02 }, { depth: 12, qc: 14, fs: 0.1 }] }];
@@ -42,7 +43,7 @@ describe("boorstaat in het rapport", () => {
   it("neemt zonder opgegeven lijst de boringen van het actieve project", async () => {
     newProjectDocument();
     saveBore(bore("B11"));
-    const pdf = content(await generateBrowserReport(cpts, project, { ...off, perCpt: true }));
+    const pdf = content(await reports.preview(cpts, project, { ...off, perCpt: true }));
     expect(pages(pdf)).toBe(2);
     expect(pdf).toContain("Boorstaat B11");
   });
