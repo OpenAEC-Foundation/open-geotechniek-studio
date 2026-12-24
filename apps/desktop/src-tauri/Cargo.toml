@@ -54,6 +54,8 @@ uuid = { version = "1.23.1", features = ["v4"] }
 # openaec-engine: PDF rendering engine.
 # Saving a project without losing what someone else put in the file (from the OpenAEC Blueprint).
 openaec-file   = { path = "../../../openaec/crates/openaec-file" }
+# The house style of the company, shared by every OpenAEC tool (from the OpenAEC Blueprint).
+openaec-huisstijl = { path = "../../../openaec/crates/openaec-huisstijl" }
 cpt-core       = { path = "../../../../crates-warehouse/cpt-core" }
 openaec-core   = { path = "../../../../crates-warehouse/openaec-core" }
 openaec-engine = { path = "../../../../crates-warehouse/openaec-engine" }

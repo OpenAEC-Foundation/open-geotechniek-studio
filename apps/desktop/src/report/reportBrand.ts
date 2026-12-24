@@ -31,6 +31,8 @@ export interface ReportBrand {
   pageImage?: string;
   /** Contactregel onder op het voorblad (adres, telefoon, e-mail, KvK). */
   contact?: string;
+  /** Lettertype van de lopende tekst (TrueType als data-URL); ontbrekend = de standaardletter. */
+  fonts?: { normal: string; bold?: string };
   /** Labels rechts op het voorblad, maximaal drie. */
   badges: string[];
 }
@@ -71,6 +73,7 @@ const filled = (v: unknown): v is string => typeof v === "string" && v.trim().le
 
 /** Vult ontbrekende of ongeldige velden aan met de standaard. */
 const isRgb = (c: unknown): c is Rgb => Array.isArray(c) && c.length === 3 && c.every((v) => Number.isInteger(v) && v >= 0 && v <= 255);
+const isFont = (v: unknown): v is string => filled(v) && v.startsWith("data:font/ttf;base64,");
 const isImage = (v: unknown): v is string => filled(v) && /^data:image\/(png|jpe?g);base64,/.test(v);
 
 export function mergeBrand(patch: Partial<ReportBrand>): ReportBrand {
@@ -81,6 +84,7 @@ export function mergeBrand(patch: Partial<ReportBrand>): ReportBrand {
     logoOnDarkDataUrl: isImage(patch.logoOnDarkDataUrl) ? patch.logoOnDarkDataUrl : undefined,
     contact: filled(patch.contact) ? patch.contact.trim() : undefined,
     coverImage: isImage(patch.coverImage) ? patch.coverImage : undefined,
+    fonts: isFont(patch.fonts?.normal) ? { normal: patch.fonts.normal, bold: isFont(patch.fonts.bold) ? patch.fonts.bold : undefined } : undefined,
     pageImage: isImage(patch.pageImage) ? patch.pageImage : undefined,
     organization: filled(patch.organization) ? patch.organization.trim() : DEFAULT_BRAND.organization,
     tagline: typeof patch.tagline === "string" ? patch.tagline.trim() : DEFAULT_BRAND.tagline,

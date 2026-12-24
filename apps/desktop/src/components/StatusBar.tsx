@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { useCptStore } from "../store/useCptStore";
 import "./StatusBar.css";
+import { useReportBrand } from "../report/reportBrand";
+import { openSettings } from "./settings/SettingsDialog";
 import { StudioMcpIndicator } from "../mcp/StudioMcpIndicator";
 
 /**
@@ -12,6 +14,7 @@ import { StudioMcpIndicator } from "../mcp/StudioMcpIndicator";
 export default function StatusBar() {
   const { t } = useTranslation();
   const hovered = useCptStore((s) => s.hoveredPoint);
+  const brand = useReportBrand((s) => s.brand.organization);
   const cptCount = useCptStore((s) => s.cpts.size);
 
   return (
@@ -63,6 +66,9 @@ export default function StatusBar() {
           </span>
         )}
         </div>
+        <button type="button" className="status-item status-brand" title={t("settings:brand.statusTitle")} onClick={() => openSettings("brand")}>
+          {t("settings:brand.status", { name: brand })}
+        </button>
         <StudioMcpIndicator />
       </div>
     </div>

@@ -119,6 +119,8 @@ function restore(doc: jsPDF, style: RichStyle): void {
 /** Width of a text in the standard font at the current size. */
 function baseWidth(doc: jsPDF, text: string): number {
   let w = doc.getTextWidth(text);
+  // Een lettertype uit de huisstijl kent zijn eigen breedtes.
+  if ((doc.getFont() as { encoding?: string }).encoding === "Identity-H") return w;
   for (const ch of text) {
     const real = TRUE_WIDTH[ch];
     if (real !== undefined) w += (real / 1000) * doc.getFontSize() / doc.internal.scaleFactor - doc.getTextWidth(ch);

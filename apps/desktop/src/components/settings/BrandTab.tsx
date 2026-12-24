@@ -3,9 +3,9 @@ import { useTranslation } from "react-i18next";
 import { IS_TAURI } from "../../utils/platform";
 import { useReportBrand, type ReportBrand, type Rgb } from "../../report/reportBrand";
 import {
-  cloudLogin, cloudLogout, cloudStatus, getCloudCache, getCloudTarget, listHandelsnamen, refreshCloudBrand, resetCloudBrand, setCloudTarget,
-  type CloudBrandCache, type CloudStatus, type Handelsnaam,
-} from "../../report/cloudBrand";
+  applyStyle, chosenStyle, clearStyle, cloudLogin, cloudLogout, cloudStatus, fetchStyle, listTradeNames, openStyleFolder, styleError,
+  type CloudStatus, type CompanyStyle, type TradeName,
+} from "../../report/companyBrand";
 import { BRAND_MODES, getBrandMode, getOwnBrand, saveOwnBrand, setBrandMode, type BrandMode } from "../../report/brandSettings";
 import { logoToImage, pageToImage, readFileAsDataUrl } from "../../report/brandAssets";
 import ThemedSelect from "../ThemedSelect";
@@ -17,7 +17,7 @@ const fromHex = (h: string): Rgb => [1, 3, 5].map((i) => parseInt(h.slice(i, i +
 
 /**
  * Huisstijl van de rapporten: standaard OpenAEC, een eigen huisstijl (naam, kleuren, logo en een eigen voorblad of
- * briefpapier als PDF) of die van de organisatie uit de OpenAEC SuperCloud. Wijzigingen zijn direct actief.
+ * briefpapier als PDF) of die van het bedrijf, uit de SuperCloud of uit een map. Wijzigingen zijn direct actief.
  */
 export function BrandTabContent() {
   const { t } = useTranslation("settings");
@@ -34,7 +34,7 @@ export function BrandTabContent() {
   const label: Record<BrandMode, [string, string]> = {
     standaard: [t("brand.modeStandard", "Standaard OpenAEC"), t("brand.modeStandardHint", "De vaste OpenAEC-stijl.")],
     eigen: [t("brand.modeOwn", "Eigen huisstijl"), t("brand.modeOwnHint", "Naam, kleuren en logo, met je eigen voorblad en briefpapier als PDF.")],
-    supercloud: [t("brand.modeCloud", "OpenAEC SuperCloud"), t("brand.modeCloudHint", "Log in en neem de huisstijl van je organisatie over.")],
+    bedrijf: [t("brand.modeCompany"), t("brand.modeCompanyHint")],
   };
   return (
     <div className="settings-section brand-tab">
@@ -53,7 +53,7 @@ export function BrandTabContent() {
         ))}
       </div>
       {mode === "eigen" && <OwnBrandForm key={version} />}
-      {mode === "supercloud" && <CloudSection />}
+      {mode === "bedrijf" && <CompanySection />}
       <BrandPreview />
     </div>
   );
@@ -137,41 +137,55 @@ function OwnBrandForm() {
   );
 }
 
-/** Inloggen bij de SuperCloud, omgeving en handelsnaam kiezen en de huisstijl ophalen. */
-function CloudSection() {
+/** De huisstijl van het bedrijf kiezen: uit een omgeving van de SuperCloud of uit een map met `brand.yaml`. */
+function CompanySection() {
   const { t } = useTranslation("settings");
+  const [style, setStyle] = useState<CompanyStyle | null>(null);
   const [status, setStatus] = useState<CloudStatus>({ ingelogd: false, omgevingen: [] });
-  const [host, setHost] = useState<string | null>(null);
-  const [naam, setNaam] = useState<string | null>(null);
-  const [namen, setNamen] = useState<Handelsnaam[]>([]);
+  const [host, setHost] = useState("");
+  const [name, setName] = useState("");
+  const [names, setNames] = useState<TradeName[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const run = useCallback(async (label: string, job: () => Promise<void>) => {
     setBusy(label); setError(null);
-    try { await job(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(null); }
+    try { await job(); } catch (e) { setError(String(e instanceof Error ? e.message : e)); } finally { setBusy(null); }
   }, []);
+  const use = async (next: CompanyStyle) => { setStyle(next); await applyStyle(next); };
 
   useEffect(() => {
     if (!IS_TAURI) return;
-    void (async () => {
-      setStatus(await cloudStatus());
-      const target = await getCloudTarget();
-      setHost(target.host); setNaam(target.handelsnaam);
-    })();
-  }, []);
+    void run("start", async () => {
+      const [chosen, account] = await Promise.all([chosenStyle(), cloudStatus()]);
+      setStyle(chosen); setStatus(account);
+      const cloud = chosen?.summary.origin === "cloud" ? chosen.summary : null;
+      setHost(cloud?.host ?? account.omgevingen[0]?.host ?? "");
+      setName(cloud?.tradeName ?? "");
+    });
+  }, [run]);
 
   useEffect(() => {
-    if (!status.ingelogd || !host) { setNamen([]); return; }
-    void run("namen", async () => setNamen((await listHandelsnamen(host)).filter((n) => n.actief)));
+    setNames([]);
+    if (status.ingelogd && host) void run("namen", async () => setNames((await listTradeNames(host)).filter((n) => n.actief)));
   }, [status.ingelogd, host, run]);
 
-  if (!IS_TAURI) return <p className="settings-description">{t("brand.desktopOnly", "De huisstijl uit de SuperCloud is alleen in de desktop-app beschikbaar.")}</p>;
+  if (!IS_TAURI) return <p className="settings-description">{t("brand.desktopOnly")}</p>;
+
+  const chooseFolder = () => run("map", async () => {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const path = await open({ title: t("brand.folderTitle"), filters: [{ name: "brand.yaml", extensions: ["yaml", "yml"] }] });
+    if (typeof path === "string") await use(await openStyleFolder(path));
+  });
 
   return (
     <div className="brand-cloud">
       <div className="settings-row">
-        <span className="settings-label">{t("brand.account", "OpenAEC-account")}</span>
+        <span className="settings-label">{t("brand.folder")}<small className="settings-description">{t("brand.folderHint")}</small></span>
+        <button className="settings-btn settings-btn-secondary" disabled={!!busy} onClick={chooseFolder}>{t("brand.chooseFolder")}</button>
+      </div>
+      <div className="settings-row">
+        <span className="settings-label">{t("brand.account", "OpenAEC-account")}<small className="settings-description">{t("brand.accountHint")}</small></span>
         {status.ingelogd ? (
           <span className="brand-inline">
             <span className="settings-description">{status.email ?? status.naam ?? t("brand.loggedIn", "ingelogd")}</span>
@@ -180,7 +194,7 @@ function CloudSection() {
             </button>
           </span>
         ) : (
-          <button className="settings-btn settings-btn-primary" disabled={!!busy} onClick={() => run("inloggen", async () => setStatus(await cloudLogin()))}>
+          <button className="settings-btn settings-btn-primary" disabled={!!busy} onClick={() => run("inloggen", async () => { const s = await cloudLogin(); setStatus(s); setHost((h) => h || (s.omgevingen[0]?.host ?? "")); })}>
             {busy === "inloggen" ? t("brand.waiting", "Wacht op de browser…") : t("brand.login", "Inloggen met OpenAEC")}
           </button>
         )}
@@ -190,39 +204,41 @@ function CloudSection() {
           <span className="settings-label">{t("brand.environment", "Omgeving")}</span>
           {status.omgevingen.length ? (
             <ThemedSelect
-              value={host ?? ""}
-              options={[{ value: "", label: t("brand.choose", "— kies —") }, ...status.omgevingen.map((o) => ({ value: o.host, label: o.soort ? `${o.host} (${o.soort})` : o.host }))]}
-              onChange={(v) => { const h = v || null; setHost(h); setNaam(null); void setCloudTarget(h, null); }}
+              value={host}
+              options={status.omgevingen.map((o) => ({ value: o.host, label: o.soort ? `${o.host} (${o.soort})` : o.host }))}
+              onChange={(v) => { setHost(v); setName(""); }}
               style={{ width: 260 }}
             />
           ) : <span className="settings-description">{t("brand.noEnvironments", "Dit account heeft geen omgevingen.")}</span>}
         </div>
       )}
       {status.ingelogd && host && (
-        <div className="settings-row">
-          <span className="settings-label">{t("brand.tradeName", "Handelsnaam")}</span>
-          <ThemedSelect
-            value={naam ?? ""}
-            options={[{ value: "", label: t("brand.defaultTradeName", "standaard") }, ...namen.map((n) => ({ value: n.naam, label: n.standaard ? `${n.naam} (${t("brand.defaultTradeName", "standaard")})` : n.naam }))]}
-            onChange={(v) => { const n = v || null; setNaam(n); void setCloudTarget(host, n); }}
-            style={{ width: 260 }}
-          />
-        </div>
-      )}
-      {status.ingelogd && host && (
-        <div className="settings-row">
-          <span className="settings-label" />
-          <span className="brand-inline">
-            <button className="settings-btn settings-btn-primary" disabled={!!busy} onClick={() => run("ophalen", async () => { await refreshCloudBrand(true); })}>
+        <>
+          <div className="settings-row">
+            <span className="settings-label">{t("brand.tradeName", "Handelsnaam")}</span>
+            <ThemedSelect
+              value={name}
+              options={[{ value: "", label: t("brand.defaultTradeName", "standaard") }, ...names.map((n) => ({ value: n.naam, label: n.standaard ? `${n.naam} (${t("brand.defaultTradeName", "standaard")})` : n.naam }))]}
+              onChange={setName}
+              style={{ width: 260 }}
+            />
+          </div>
+          <div className="settings-row">
+            <span className="settings-label" />
+            <button className="settings-btn settings-btn-primary" disabled={!!busy} onClick={() => run("ophalen", async () => use(await fetchStyle(host, name || null, true)))}>
               {busy === "ophalen" ? t("brand.fetching", "Ophalen…") : t("brand.fetch", "Huisstijl ophalen")}
             </button>
-            <button className="settings-btn settings-btn-secondary" disabled={!!busy} onClick={() => run("reset", async () => { await resetCloudBrand(); setHost(null); setNaam(null); })}>
-              {t("brand.forget", "Omgeving vergeten")}
-            </button>
-          </span>
+          </div>
+        </>
+      )}
+      {style && (
+        <div className="settings-row">
+          <span className="settings-label">{style.summary.brand}<small className="settings-description">{t("brand.sharedHint")}{style.summary.updated && ` ${t("brand.updated", "bijgewerkt")} ${style.summary.updated.slice(0, 16)}`}</small></span>
+          <button className="settings-btn settings-btn-secondary" disabled={!!busy} onClick={() => run("wissen", async () => { await clearStyle(); setStyle(null); useReportBrand.getState().reset(); })}>{t("brand.useOpenAec")}</button>
         </div>
       )}
-      {error && <p className="settings-description brand-error" role="alert">{error}</p>}
+      {[...(style?.summary.warnings ?? []), ...(style?.summary.skipped ?? [])].map((w) => <p key={w} className="settings-description">⚠ {w}</p>)}
+      {error && <p className="settings-description brand-error" role="alert">{t(`brand.${styleError(error)}`)}</p>}
     </div>
   );
 }
@@ -232,8 +248,6 @@ function BrandPreview() {
   const { t } = useTranslation("settings");
   const brand = useReportBrand((s) => s.brand);
   const source = useReportBrand((s) => s.source);
-  const [cache, setCache] = useState<CloudBrandCache | null>(null);
-  useEffect(() => { if (IS_TAURI) void getCloudCache().then(setCache); }, [brand]);
   const logo = brand.logoOnDarkDataUrl ?? brand.logoDataUrl;
   return (
     <>
@@ -253,7 +267,6 @@ function BrandPreview() {
       </div>
       <p className="settings-description">
         {t("brand.source", "Bron")}: {source}
-        {source.startsWith("SuperCloud") && cache?.bijgewerkt && <> · {t("brand.updated", "bijgewerkt")} {cache.bijgewerkt.slice(0, 16)}</>}
       </p>
       {brand.contact && <p className="settings-description">{brand.contact}</p>}
     </>

@@ -1,7 +1,7 @@
 // PDF-rapport horizontale paal, met dezelfde kop, voet en opmaak als het
 // paaldraagvermogenrapport en dezelfde onderdelen als de uitdraai op het scherm.
 import { usesUltimate } from './spring-types';
-import { jsPDF } from 'jspdf';
+import { reportDoc } from '../../../report/reportDoc';
 import type { ProjectContext } from '../../framework/types';
 import type { LateralInput, LateralResult } from './compute';
 import { CURVES, extremes, niceTicks, signRegions, valueAt } from './ForceDiagrams';
@@ -28,7 +28,7 @@ const reportDate = (iso: string | undefined) => (iso || new Date().toISOString()
 export function buildLateralReport(input: LateralInput, result: LateralResult, ctx: ProjectContext): Uint8Array {
   if (!result.ok) throw new Error(result.error);
   const meta = ctx.projectMeta;
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const doc = reportDoc({ unit: 'mm', format: 'a4' });
   const c = makeCursor(doc, {
     number: meta.project_number || '-', description: meta.title || 'Horizontaal belaste paal',
     norm: 'CUR166 initiele bedding; projectveerwet', date: reportDate(meta.date),

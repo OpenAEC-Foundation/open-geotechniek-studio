@@ -1,6 +1,6 @@
 // PDF-uitdraai trekpaal, met dezelfde kop, voet en opmaak als het paaldraagvermogenrapport.
 // Met een tabel: de gekozen voorbeelden volledig uitgewerkt, daarna de tabellen per paalmaat.
-import { jsPDF } from "jspdf";
+import { reportDoc } from "../../../report/reportDoc";
 import type { ProjectContext } from "../../framework/types";
 import { TOTAL_PAGES_TOKEN, formula, kv, makeCursor, nl, paragraph, renderInterpretation, sectionTitle, table, type Cursor } from "../pile-bearing-capacity/parts/pile-report-pdf";
 import { SOIL_LABELS, computeTension, correlationFactors, tensionInterpretation, type TensionAppliedOverride, type TensionInput, type TensionOk, type TensionResult, type TensionSoil } from "./compute";
@@ -29,7 +29,7 @@ export function tensionReportFileName(input: TensionInput): string {
 
 export function buildTensionReport(input: TensionInput, result: TensionResult, ctx: ProjectContext): Uint8Array {
   const meta = ctx.projectMeta;
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const doc = reportDoc({ unit: "mm", format: "a4" });
   const c = makeCursor(doc, {
     number: meta.project_number || "-", description: meta.title || "Trekpalen", norm: NORM, date: reportDate(meta.date),
     author: meta.author || "Open Geotechniek Studio", onderdeel: "Trekpalen",
