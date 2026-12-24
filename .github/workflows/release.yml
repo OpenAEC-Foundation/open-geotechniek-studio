@@ -232,9 +232,15 @@ jobs:
           name: signed-${{ matrix.label }}
           path: app/release-artifacts/*
           if-no-files-found: error
+  linux-environment:
+    needs: build
+    uses: ./.github/workflows/linux-environment.yml
+    with:
+      artifact: signed-linux-x64
+      ref: ${{ inputs.candidate && github.sha || inputs.tag || github.ref_name }}
   publish:
     if: ${{ !inputs.candidate }}
-    needs: build
+    needs: [build, linux-environment]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -243,6 +249,10 @@ jobs:
         with:
           pattern: signed-*
           path: installers
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-environment
+          path: environment
       - name: Merge checksums without overwriting platform files
         run: |
           mkdir release
@@ -253,5 +263,6 @@ jobs:
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           files: release/*
+          body_path: environment/memory.md
           fail_on_unmatched_files: true
           generate_release_notes: true

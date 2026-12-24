@@ -5,6 +5,7 @@ mod mcp;
 mod pdf;
 mod rest;
 mod state;
+mod managed;
 mod studio_mcp;
 mod studio_mcp_tauri;
 
@@ -232,6 +233,7 @@ pub fn run() {
         .manage(app_state)
         .manage(CptAppState::default())
         .manage(studio_mcp::StudioMcpBridge::default())
+        .manage(managed::Closing::default())
         .setup(move |app| {
             {
                 use tauri::Manager;
@@ -239,6 +241,10 @@ pub fn run() {
                     app.handle().clone(),
                     app.state::<studio_mcp::StudioMcpBridge>().inner().clone(),
                 );
+            }
+            {
+                use tauri::Manager;
+                managed::save_on_terminate(app.handle().clone(), app.state::<managed::Closing>().inner().clone());
             }
             if !cli_files.is_empty() {
                 use tauri::Emitter;
@@ -263,6 +269,8 @@ pub fn run() {
             commands::cloud::cloud_logout,
             commands::cloud::cloud_method,
             commands::cloud::cloud_file,
+            managed::managed_environment,
+            managed::closing_done,
             studio_mcp_tauri::get_studio_mcp_status,
             studio_mcp_tauri::studio_mcp_ready,
             studio_mcp_tauri::complete_studio_mcp_request,

@@ -205,7 +205,9 @@ impl StudioMcpBridge {
         Ok(())
     }
     async fn serve(&self) -> Result<(), String> {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        let fixed = super::managed::mcp(super::managed::env)?;
+        let port = fixed.as_ref().map_or(0, |(port, _)| *port);
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", port))
             .await
             .map_err(|e| e.to_string())?;
         let endpoint = Endpoint {
@@ -213,7 +215,7 @@ impl StudioMcpBridge {
                 "http://127.0.0.1:{}",
                 listener.local_addr().map_err(|e| e.to_string())?.port()
             ),
-            token: uuid::Uuid::new_v4().to_string(),
+            token: fixed.map_or_else(|| uuid::Uuid::new_v4().to_string(), |(_, secret)| secret),
         };
         write_endpoint(&endpoint)?;
         let context = HttpContext {
@@ -549,7 +551,7 @@ fn read_endpoint() -> Result<Endpoint, String> {
     let endpoint: Endpoint =
         serde_json::from_slice(&std::fs::read(path).map_err(|e| e.to_string())?)
             .map_err(|_| "Invalid Studio endpoint file".to_string())?;
-    if !valid_endpoint(&endpoint.url) || uuid::Uuid::parse_str(&endpoint.token).is_err() {
+    if !valid_endpoint(&endpoint.url) || !super::managed::valid_secret(&endpoint.token) {
         return Err("Unsafe Studio endpoint configuration".into());
     }
     Ok(endpoint)

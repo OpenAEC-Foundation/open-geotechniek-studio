@@ -112,6 +112,28 @@ Een projectbestand bewaart de sonderingen, de importmeldingen, de situatietekeni
 
 De desktopapp heeft een MCP-server voor een AI-assistent. `open-geo-studio --mcp-studio` bedient het geopende Studio-venster: bestanden openen, projectgegevens wijzigen, paalberekeningen toevoegen en aanpassen, de draagvermogentabel lezen, een weergave openen en een PDF-rapport wegschrijven. Een indicator rechtsonder toont wanneer een client verbonden is en wat hij doet. De server draait alleen op je eigen computer, werkt met absolute paden en opent nooit een bestandsdialoog. `open-geo-studio --mcp` start een aparte modus zonder venster. Zie [docs/API.md](docs/API.md).
 
+## Gedeelde Linux-omgeving
+
+De Linux-app draait ook in een gedeelde, gestreamde omgeving zoals OpenAEC Linux in de
+SuperCloud. Daar zit alles in één image, dus deze app heeft geen eigen Docker-image: de AppImage
+van elke release wordt uitgepakt met `--appimage-extract` en gestart met `AppRun [bestand]`. Hij
+heeft geen FUSE, GPU, systeemvak, sleutelbos of meldingendienst nodig. Elke release wordt eerst zo
+gestart en pas daarna gepubliceerd; het geheugengebruik in rust staat in de releasenotes.
+
+| Variabele | Betekenis |
+|---|---|
+| `OPENAEC_BEHEERD=1` | De omgeving regelt de versies. De app zoekt zelf nooit naar updates |
+| `OPENAEC_MAP` | Map van de gebruiker; de bestandsvensters beginnen hier |
+| `OPENAEC_TAAL` | Taal, zoals `nl` of `en` |
+| `OPENAEC_MCP_POORT`, `OPENAEC_MCP_GEHEIM` | Vaste poort op `127.0.0.1` en geheim (minstens 16 tekens) van de MCP-brug. Verzoeken van een webpagina worden geweigerd |
+
+Bij `SIGTERM` schrijft de app elk gewijzigd project naar `Herstel` in `OPENAEC_MAP` en stopt
+daarna. De bestanden die de gebruiker opende blijven zoals ze zijn.
+
+De app stuurt geen gebruiksgegevens. Verbinding maakt hij alleen voor wat de gebruiker vraagt: BRO
+en PDOK (sonderingen, boringen, kaarten, adressen), de kaartachtergronden, de ondergrondmodellen,
+het feedbackformulier en, na aanmelden, de omgeving van het bedrijf.
+
 ## Testen en betrouwbaarheid
 
 - **707 unit- en componenttests in 86 bestanden** in `apps/desktop/src`, met Vitest bij elke pull request en elke push naar `main`.
