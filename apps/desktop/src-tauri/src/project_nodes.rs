@@ -56,6 +56,7 @@ pub fn project(raw: &Value) -> Option<Value> {
     let carried = own(root, "carriedOver").and_then(Value::as_object).cloned().unwrap_or_default();
     let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
     let mut about = carried.get("project").and_then(Value::as_object).cloned().unwrap_or_default();
+    about.insert("type".into(), "OpenGeoProject".into());
     for (field, value) in [
         ("title", &meta["name"]), ("project_number", &meta["number"]), ("client", &meta["client"]), ("author", &meta["author"]),
         ("location", &info["location"]), ("date", &info["date"]),

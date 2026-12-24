@@ -45,7 +45,11 @@ mod tests {
 
         let (done, after) = saving("merge", &meanwhile, &ours);
         assert!(done.unwrap().merged);
-        assert_eq!(after, change(&meanwhile, "\"author\":\"AB\"", "\"author\":\"Van ons\""));
+        let both = change(&meanwhile, "\"author\":\"AB\"", "\"author\":\"Van ons\"");
+        // The changed node is written anew, so its layout may differ; what another tool wrote stays literally the same.
+        let read = |text: &str| serde_json::from_str::<serde_json::Value>(text).unwrap();
+        assert_eq!(read(&after), read(&both));
+        assert!(after.contains("{\"path\":\"wall\",\"attributes\":{\"acme::cost\":12345678901234567890}}"));
 
         // Both changed the same field: nothing is written, and the message names the place.
         let theirs = change(EVERYTHING, "\"author\":\"AB\"", "\"author\":\"Van een ander\"");
