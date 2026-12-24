@@ -3,4 +3,4 @@
 import i18next from "i18next";
 
 if (!i18next.isInitialized)
-  void i18next.init({ lng: "nl", fallbackLng: "nl", resources: {}, initAsync: false, interpolation: { escapeValue: false } });
+  void i18next.init({ lng: "nl", fallbackLng: "nl", resources: {}, initAsync: false, showSupportNotice: false, interpolation: { escapeValue: false } });
