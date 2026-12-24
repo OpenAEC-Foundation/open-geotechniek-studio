@@ -165,14 +165,32 @@ jobs:
         env:
           CARGO_PROFILE_DEV_DEBUG: 0
         run: mkdir -p apps/desktop/dist && cargo build --locked --bin geo-cli --manifest-path apps/desktop/src-tauri/Cargo.toml
+      # The check names geo-cli itself as the OpenAEC launcher; without a launcher-cli next to it, `connect` starts itself
+      # without end.
       - name: Every command, the way a script, an assistant and another program use it
-        env:
-          PYTHONUTF8: 1
-        run: >
-          python openaec/check/check_tool.py "apps/desktop/src-tauri/target/debug/geo-cli${{ runner.os == 'Windows' && '.exe' || '' }}"
-          --file apps/desktop/src/store/__fixtures__/everything.ifcx
-          --change 'project.update={"client":"Check"}'
-          --change 'calculation.add={"module":"laterally-loaded-pile"}'
+        if: runner.os == 'Linux'
+        timeout-minutes: 10
+        run: |
+          printf '#!/bin/sh\nexit 2\n' > apps/desktop/src-tauri/target/debug/launcher-cli
+          chmod +x apps/desktop/src-tauri/target/debug/launcher-cli
+          python openaec/check/check_tool.py apps/desktop/src-tauri/target/debug/geo-cli \
+            --file apps/desktop/src/store/__fixtures__/everything.ifcx \
+            --change 'project.update={"client":"Check"}' \
+            --change 'calculation.add={"module":"laterally-loaded-pile"}'
+      - name: A project, a CPT, a calculation and its reports on Windows
+        if: runner.os == 'Windows'
+        timeout-minutes: 10
+        run: |
+          cp apps/desktop/src/store/__fixtures__/everything.ifcx work.ifcx
+          cp tests/fixtures/gef/synthetic-cpt.gef work.gef
+          here=$(cygpath -m "$PWD")
+          apps/desktop/src-tauri/target/debug/geo-cli.exe run --in "$here/work.ifcx" \
+            --cmd "cpt.import={\"path\":\"$here/work.gef\"}" \
+            --cmd 'calculation.add={"module":"laterally-loaded-pile"}' \
+            --cmd "report.export={\"path\":\"$here/report.pdf\"}" \
+            --out "$here/done.ifcx"
+          head -c 4 report.pdf | grep -q '%PDF'
+          python openaec/check/check_ifcx_lossless.py "$here/done.ifcx"
 
   native-sdk:
     strategy:
