@@ -60,10 +60,10 @@
     "copy": "Kopiér JSON",
     "failed": "Kunne ikke oprette en forhåndsvisning:",
     "generating": "Genererer IFCX…",
-    "hint": "Dette er præcis det indhold, der skrives til <0>.ifcgis</0>-filen, når du gemmer projektet — JSON i IFC5-alpha-form (IFCX) med IfcProject-, IfcSite-, IfcBorehole- og IfcAnnotation-entiteter og krydsreferencer via <1>#id</1>.",
+    "hint": "Dette er præcis det indhold, der skrives til <0>.ifcgis</0>-filen, når du gemmer projektet — JSON i IFC5-alpha-form (IFCX) med IfcProject-, IfcSite- og IfcBorehole--entiteter og krydsreferencer via <1>path</1>.",
     "noDoc": "Intet aktivt dokument — åbn eller opret et projekt for at se en IFCX-forhåndsvisning.",
     "projectOnly": "IFCX-forhåndsvisningen virker kun for projektdokumenter. Brug fanen IFC til enkelte sonderinger eller boringer.",
-    "size": "{{bytes}} bytes IFCX (IFC4X3_ADD2)",
+    "size": "{{bytes}} bytes IFCX (IFC5 alpha)",
     "tip": "Tip: IFCX-konverteringen kræver funktionen <0>to_ifcx_json</0> på Rust-siden (ifcgis-0.4+). Genstart Tauri-dev-appen, hvis du lige har lavet et nyt cpt-core-build.",
     "title": "IFCX-forhåndsvisning — hvad der kommer i .ifcgis-filen"
   },

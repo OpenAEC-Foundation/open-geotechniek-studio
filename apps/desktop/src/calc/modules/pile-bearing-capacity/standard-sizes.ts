@@ -11,6 +11,9 @@ export const CASING_OD = STEEL_TUBE_OD.filter((d) => d > 300);
 /** Prefab betonpalen, vierkant [mm]. */
 export const PREFAB_SQUARE = [180, 220, 250, 290, 320, 350, 400, 450];
 
+/** HSP-paal: één buismaat [mm]. */
+export const HSP_OD = [180];
+
 /** Houten palen: diameter bij de las of kop [mm]; de punt is standaard Ø150. */
 export const TIMBER_HEAD = [160, 180, 200, 220, 240, 260];
 export const TIMBER_TOE_MM = 150;
@@ -46,6 +49,7 @@ export function sizeText(v: number) { return String(v).replace(".", ","); }
 /** Standaard maatreeks per paaltype; andere typen hebben geen standaardreeks. */
 export const DEFAULT_SIZES: Record<string, number[]> = {
   "concrete-prefab-prestressed-driven": PREFAB_SQUARE,
+  "concrete-hsp": HSP_OD,
   "timber-uniform": TIMBER_HEAD,
   "steel-pipe-driven-closed": STEEL_TUBE_OD,
   "steel-pipe-driven-closed-2017": STEEL_TUBE_OD,

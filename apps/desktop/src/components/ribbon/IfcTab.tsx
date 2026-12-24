@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import RibbonGroup from "./RibbonGroup";
 import RibbonButton from "./RibbonButton";
@@ -6,6 +7,7 @@ import { activeSoilModel } from "../soil3d/projectModel";
 import { useSoil3DStore } from "../soil3d/useSoil3DStore";
 import { exportActiveIfcx } from "../../ifcx/exportActive";
 import { useCptStore } from "../../store/useCptStore";
+import PlatformExportDialog from "../panels/PlatformExportDialog";
 
 /**
  * IFC ribbon tab — informational only.
@@ -38,6 +40,7 @@ export default function IfcTab() {
         : 0; // bore docs: IFC export not yet wired
   const hasContent = cptCount > 0;
 
+  const [platformOpen, setPlatformOpen] = useState(false);
   const exportMessage = useSoil3DStore((st) => st.message);
   const exportSubsurface = () => {
     const model = activeSoilModel();
@@ -72,6 +75,13 @@ export default function IfcTab() {
             disabled={!hasContent}
             onClick={() => void exportActiveIfcx()}
           />
+          <RibbonButton
+            icon="file.export"
+            label={t("ifc.platformExport", "Naar\nBIM-platform")}
+            title={t("ifc.platformHint", "Schrijf de ondergrond als IFCX met per sondering een sondeerrapport, om onder het gebouwmodel in het BIM-platform te leggen")}
+            disabled={!hasContent}
+            onClick={() => setPlatformOpen(true)}
+          />
         </RibbonGroup>
         <RibbonGroup label={t("ifc.subsurfaceGroup", "Ondergrond")}>
           <RibbonButton icon="file.export" label={t("ifc.subsurfaceExport", "Ondergrondmodel (IFCX)")}
@@ -80,6 +90,7 @@ export default function IfcTab() {
           {exportMessage && <div className={`ribbon-info-sub${exportMessage.error ? " ribbon-info-error" : ""}`} style={{ maxWidth: 220 }}>{exportMessage.text}</div>}
         </RibbonGroup>
       </div>
+      <PlatformExportDialog open={platformOpen} onClose={() => setPlatformOpen(false)} />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import type {Cpt} from '../../../types/cpt';
 import type {PileErrorCode,PileInput,PileResult} from './types';
 import {ct} from '../../i18n';
 import {computePile} from './compute';
+import {checkPileLength} from './pile-limits';
 import {seriesFor,type Presets} from './standard-sizes';
 import {PILE_TYPE_CATALOG,getPileType} from './catalog';
 import {applyStandard} from './standards';
@@ -111,6 +112,7 @@ const INVALID_REASON:Record<InvalidKind,string>={
  kleefLevels:'boven kleefzone',
  eaMissing:'EA ontbreekt',
  factorsMissing:'geen paalfactoren',
+ pileTooLong:'paal te lang',
  notComputable:'niet berekenbaar',
 };
 /** Korte reden voor een cel die niet te berekenen is, in de actieve taal. */
@@ -121,6 +123,11 @@ export function invalidReason(error:string|undefined,code?:PileErrorCode):string
 export interface CptMatrix {cptId:string;missing:boolean;profileNote:string|null;cells:MatrixCell[][]} // [maat][niveau]
 export interface CapacityMatrix {sizesMm:number[];toeNaps:number[];target:{minKn:number;maxKn:number};cpts:CptMatrix[]}
 
+/** Een paal die langer is dan de grens van het paaltype is geen keuze in de tabel, ook als de grond hem draagt. */
+function deliverableResult(input:PileInput,cpt:Cpt|null):PileResult {
+ const r=computePile(input,cpt);
+ return r.ok&&checkPileLength(input).status==='tooLong'?{...r,ok:false,error:invalidReason(undefined,'pileTooLong'),errorCode:'pileTooLong'}:r;
+}
 export function computeCapacityMatrix(base:PileInput,cpts:Map<string,Cpt>,config:CapacityTableConfig):CapacityMatrix {
  validateCapacityTable(config);
  const sizesMm=config.sizesMm?.length?config.sizesMm:[base.diameterMm];
@@ -134,7 +141,7 @@ export function computeCapacityMatrix(base:PileInput,cpts:Map<string,Cpt>,config
   const cpt=cpts.get(cptId)??null;
   return {cptId,missing:!cpt,
    profileNote:profileBottom>deepest+1e-9?msg('table.notes.profileAboveDeepest','Grondprofiel eindigt op {{level}} m NAP, boven het diepste puntniveau.',{level:profileBottom.toFixed(2)}):null,
-   cells:sizesMm.map(sizeMm=>toeNaps.map(toeNap=>({sizeMm,toeNap,result:computePile(matrixCellInput(base,cptId,sizeMm,toeNap),cpt)})))};
+   cells:sizesMm.map(sizeMm=>toeNaps.map(toeNap=>({sizeMm,toeNap,result:deliverableResult(matrixCellInput(base,cptId,sizeMm,toeNap),cpt)})))};
  })};
 }
 
@@ -254,7 +261,7 @@ export function comparableTypes(input:PileInput):PileTypeSpec[] {
 /** Dezelfde invoer met een ander paaltype; wat bij één paalsysteem hoort vervalt. */
 export function typeInput(base:PileInput,pileTypeId:string):PileInput {
  if(pileTypeId===base.pileTypeId)return base;
- return {...base,pileTypeId,projectFactors:undefined,axialStiffnessKn:undefined,baseDiameterMm:undefined,timberTaper:undefined,concreteExtension:undefined};
+ return {...base,pileTypeId,projectFactors:undefined,axialStiffnessKn:undefined,baseDiameterMm:undefined,timberTaper:undefined,concreteExtension:undefined,maxLengthM:undefined};
 }
 /** Eén paaltype met zijn maatreeks, gerekend op dezelfde sonderingen en puntniveaus. */
 export interface PileSystem {pileTypeId:string;main:boolean;m:CapacityMatrix}

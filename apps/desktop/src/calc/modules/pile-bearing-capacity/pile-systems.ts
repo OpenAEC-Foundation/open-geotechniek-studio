@@ -6,12 +6,12 @@
 // projecten ongewijzigd openen en rekenen.
 import type { ConcreteExtension, PileInput } from "./types";
 import { getPileType } from "./catalog";
-import { STEEL_TUBE_OD, TIMBER_HEAD, nearest, seriesFor } from "./standard-sizes";
+import { HSP_OD, STEEL_TUBE_OD, TIMBER_HEAD, nearest, seriesFor } from "./standard-sizes";
 import { ct } from "../../i18n";
 
 export type PileSystemId =
   | "prefab-concrete" | "steel-tube-closed" | "steel-tube-open" | "screw-injection" | "screw-permanent-casing"
-  | "screw-lost-tip" | "screw-soil-displacing" | "vibro" | "auger" | "auger-cased" | "bored"
+  | "screw-lost-tip" | "screw-soil-displacing" | "vibro" | "auger" | "auger-cased" | "hsp" | "bored"
   | "timber" | "timber-extension";
 
 /** Verloop van de schachtmaat over de lengte. */
@@ -40,6 +40,7 @@ export const PILE_SYSTEMS: PileSystem[] = [
   { id: "vibro", label: "Vibropaal", typeIds: ["concrete-driven-casing-hammered", "concrete-driven-casing-vibrated"], profile: "constant", fields: { base: true } },
   { id: "auger", label: "Avegaarpaal", typeIds: ["concrete-auger"], profile: "constant", fields: {} },
   { id: "auger-cased", label: "DPA-paal", typeIds: ["concrete-auger-cased"], profile: "constant", fields: {} },
+  { id: "hsp", label: "HSP-paal", typeIds: ["concrete-hsp"], profile: "constant", fields: {} },
   { id: "bored", label: "Boorpaal", typeIds: ["concrete-bored"], profile: "constant", fields: {} },
   { id: "timber", label: "Houten paal", typeIds: ["timber-uniform", "timber-square"], profile: "tapered", fields: {} },
   { id: "timber-extension", label: "Houten paal met betonopzetter", typeIds: ["timber-uniform", "timber-square"], profile: "extension", fields: {} },
@@ -88,19 +89,20 @@ export function switchPileType(input: PileInput, pileTypeId: string, extension =
     // Gezaagd hout: vierkant uit de reeks, constante doorsnede (geen tapsheid).
     const sides = series.sizes?.length ? series.sizes : [200];
     const wasWood = getPileType(input.pileTypeId)?.material === "wood";
-    return { ...input, pileTypeId, diameterMm: sides.includes(input.diameterMm) ? input.diameterMm : nearest(sides, 200), sideBMm: undefined,
+    return { ...input, pileTypeId, diameterMm: sides.includes(input.diameterMm) ? input.diameterMm : nearest(sides, 200), maxLengthM: undefined, sideBMm: undefined,
       projectFactors: undefined, axialStiffnessKn: undefined, baseDiameterMm: undefined, timberTaper: undefined, openTube: undefined,
       concreteExtension: extension ? (wasWood && input.concreteExtension) || defaultExtension(input) : undefined };
   }
   // Hout: gangbare kopmaat, punt Ø150 over het hele houten deel. Staal: maat uit de buisreeks.
   const diameterMm = wood ? ((series.sizes ?? TIMBER_HEAD).includes(input.diameterMm) ? input.diameterMm : nearest(series.sizes ?? TIMBER_HEAD, 220))
-    : material === "steel" ? nearest(series.sizes ?? STEEL_TUBE_OD, input.diameterMm) : input.diameterMm;
+    : material === "steel" ? nearest(series.sizes ?? STEEL_TUBE_OD, input.diameterMm)
+    : pileTypeId === "concrete-hsp" ? nearest(series.sizes ?? HSP_OD, input.diameterMm) : input.diameterMm;
   const concreteExtension = wood && extension ? defaultExtension(input) : undefined;
   const woodTop = concreteExtension?.jointNap ?? input.pileTopNap;
   const timberTaper = wood ? { toeDiameterMm: series.timberToeMm, lengthM: +(woodTop - input.pileToeNap).toFixed(2) } : undefined;
   // Open buis: standaard zonder prop (alleen de staalring); met prop vraagt een eigen factor.
   const openTube = getPileType(pileTypeId)?.openEnd ? (input.openTube ?? { plug: false }) : undefined;
-  return { ...input, pileTypeId, diameterMm, sideBMm: undefined, projectFactors: undefined, axialStiffnessKn: undefined, baseDiameterMm: undefined, timberTaper, concreteExtension, openTube };
+  return { ...input, pileTypeId, diameterMm, maxLengthM: undefined, sideBMm: undefined, projectFactors: undefined, axialStiffnessKn: undefined, baseDiameterMm: undefined, timberTaper, concreteExtension, openTube };
 }
 
 /** Kies een paalsysteem: de tabelrij `pileTypeId` (standaard de eerste van het systeem) met de bijbehorende vorm. */

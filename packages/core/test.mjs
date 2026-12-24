@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import net from "node:net";
+import "./http.test.mjs";
 import {
   parseDocument,
   computeSettlement,

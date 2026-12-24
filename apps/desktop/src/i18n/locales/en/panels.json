@@ -60,10 +60,10 @@
     "copy": "Copy JSON",
     "failed": "Could not create a preview:",
     "generating": "Generating IFCX…",
-    "hint": "This is exactly the content written to the <0>.ifcgis</0> file when you save the project — IFC5-alpha (IFCX) shaped JSON with IfcProject, IfcSite, IfcBorehole and IfcAnnotation entities and cross-references via <1>#id</1>.",
+    "hint": "This is exactly the content written to the <0>.ifcgis</0> file when you save the project — IFC5-alpha (IFCX) shaped JSON with IfcProject, IfcSite and IfcBorehole entities and cross-references via <1>path</1>.",
     "noDoc": "No active document — open or create a project to see an IFCX preview.",
     "projectOnly": "The IFCX preview only works for project documents. For individual CPTs or boreholes, use the IFC tab.",
-    "size": "{{bytes}} bytes IFCX (IFC4X3_ADD2)",
+    "size": "{{bytes}} bytes IFCX (IFC5 alpha)",
     "tip": "Tip: the IFCX conversion requires the <0>to_ifcx_json</0> function on the Rust side (ifcgis-0.4+). Restart the Tauri dev app if you have just made a new cpt-core build.",
     "title": "IFCX preview — what goes into the .ifcgis file"
   },

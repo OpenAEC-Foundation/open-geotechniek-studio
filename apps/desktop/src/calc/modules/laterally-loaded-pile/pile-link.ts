@@ -21,6 +21,8 @@ export const SYSTEM_KINDS: Record<PileSystemId, SectionKind[]> = {
   'screw-permanent-casing': ['filled-tube', 'steel-tube'],
   'screw-lost-tip': ['concrete-round'], 'screw-soil-displacing': ['concrete-round'], vibro: ['concrete-round'],
   auger: ['concrete-round'], 'auger-cased': ['concrete-round'], bored: ['concrete-round'],
+  // Standaard niet over de lengte gewapend: niet geschikt voor buiging.
+  hsp: [],
   timber: [], 'timber-extension': [],
 };
 /** In de grond gevormde palen: de minimumwapening van NEN-EN 1992-1-1 art. 9.8.5 geldt. */

@@ -7,6 +7,7 @@ import Ribbon from "./components/ribbon/Ribbon";
 import DocumentBar from "./components/DocumentBar";
 import StatusBar from "./components/StatusBar";
 import { useStudioMcp } from "./mcp/useStudioMcp";
+import { useStudioBridge } from "./mcp/useStudioBridge";
 import Backstage from "./components/backstage/Backstage";
 import SettingsDialog, { applyTheme } from "./components/settings/SettingsDialog";
 import FeedbackDialog from "./components/feedback/FeedbackDialog";
@@ -111,6 +112,7 @@ function App() {
   useStudioMcp(setActiveView);
   const setHostTheme = useCallback((value: string) => setTheme(applyTheme(value)), []);
   useSupercloud(setActiveView, setHostTheme);
+  useStudioBridge(setActiveView);
 
   // Start sidebar — shown only on first launch.
   // Once the user dismisses it, the flag flips and it never auto-opens again.
@@ -461,18 +463,7 @@ function App() {
     <>
       <TitleBar
         onSettingsClick={() => setSettingsOpen(true)}
-        onFeedbackClick={() => {
-          if (IS_PLATFORM) return;
-          // Gebruiker-verzoek: feedback nu via GitHub-issues ipv onze
-          // eigen FeedbackDialog (mailto). Open de "new issue"-pagina
-          // van de repo in de externe browser via @tauri-apps/plugin-
-          // opener; valt onder Tauri terug op window.open zodat het
-          // ook werkt in de browser-only preview.
-          const url = "https://github.com/OpenAEC-Foundation/open-geotechniek-studio/issues/new";
-          import("@tauri-apps/plugin-opener")
-            .then(({ openUrl }) => openUrl(url))
-            .catch(() => { window.open(url, "_blank", "noopener"); });
-        }}
+        onFeedbackClick={() => { if (!IS_PLATFORM) setFeedbackOpen(true); }}
       />
       {dragOver && (
         <div className="drop-overlay">

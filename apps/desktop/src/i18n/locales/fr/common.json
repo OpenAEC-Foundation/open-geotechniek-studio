@@ -108,6 +108,7 @@
       "studio_select_calculation": "Sélection du calcul",
       "studio_get_calculation": "Lecture du calcul",
       "studio_get_capacity_table": "Lecture du tableau de capacité portante",
+      "studio_get_foundation_advice": "Lecture de l'avis de fondation",
       "studio_export_report": "Export du rapport",
       "studio_export_ifcx": "Export IFCX"
     }

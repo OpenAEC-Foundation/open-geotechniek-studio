@@ -1,4 +1,5 @@
 // apps/desktop/src/calc/modules/pile-bearing-capacity/compute.ts
+import { checkPileLength, maxPileLoad } from "./pile-limits";
 import type { Cpt } from "../../../types/cpt";
 import type { PileErrorCode, PileInput, PileResult } from "./types";
 import { catalogText, resolvePileType } from "./catalog";
@@ -313,6 +314,11 @@ function computePileChecked(input: PileInput, cpt: Cpt | null): PileResult {
   if (sideB !== undefined && sideB !== input.diameterMm) warnings.push(msg("warnings.rectShape", "Rechthoekige doorsnede {{a}} × {{b}} mm: gerekend met A = a · b, omtrek 2 (a + b) en Deq = √(4 · a · b / π). De factor s voor de vorm van een rechthoekige paalvoet (a ≠ b) bepaalt het programma niet; gerekend is met s = {{s}}. Bepaal s volgens de norm en vul hem zo nodig in als projectfactor.", {
     a: fmtNumber(Math.min(input.diameterMm, sideB), 0), b: fmtNumber(Math.max(input.diameterMm, sideB), 0), s: fmtNumber(pileType.s, 2) }));
   if (!taper && baseDiameterMm !== input.diameterMm) warnings.push(msg("warnings.deviatingToeSize", "Afwijkende puntmaat: controleer paalvoetvormfactor β en het toegestane schachtwrijvingstraject voor deze uitvoering."));
+  const length = checkPileLength(input), m1 = (v: number) => fmtNumber(v, 1);
+  if (length.status === "tooLong") warnings.push(msg("warnings.pileTooLong", "Paal te lang: {{length}} m (L/D = {{ratio}}), terwijl {{max}} m de grens is voor dit paaltype. Kies een grotere maat, een hoger puntniveau of een ander paaltype, of vul de lengte in die de leverancier toestaat.", { length: m1(length.lengthM), ratio: fmtNumber(length.slenderness, 0), max: m1(length.maxM!) }));
+  if (length.status === "attention") warnings.push(msg("warnings.pileLong", "Lange paal: {{length}} m (L/D = {{ratio}}). Vanaf {{from}} m is overleg met de leverancier nodig; de grens is {{max}} m.", { length: m1(length.lengthM), ratio: fmtNumber(length.slenderness, 0), from: m1(length.attentionM!), max: m1(length.maxM!) }));
+  const maxLoad = maxPileLoad(input.pileTypeId);
+  if (maxLoad !== undefined && Math.max(input.nEd, summary.rcNetD) > maxLoad) warnings.push(msg("warnings.pileMaxLoad", "De richtwaarde voor de drukkracht op dit paaltype is hoogstens {{max}} kN (rekenwaarde), ook als de grond meer draagt.", { max: fmtNumber(maxLoad, 0) }));
   if (base.openTube) {
     const o = base.openTube, mm2 = (v: number) => fmtNumber(v, 0);
     warnings.push(o.plug

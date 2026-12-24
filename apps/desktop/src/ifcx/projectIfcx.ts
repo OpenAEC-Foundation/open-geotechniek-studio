@@ -14,11 +14,7 @@ import type { Cpt, MeasurementPoint, ProjectMeta } from "../types/cpt";
 import type { Column, SoilModel, Surface, VoxelGrid } from "../components/soil3d/soilModel";
 import { zones } from "../utils/soilZones";
 import { rdToWgs84 } from "../utils/coordinates";
-
-export const IFCX_IMPORTS = [
-  "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx",
-  "https://ifcx.dev/@openusd.org/usd@v1.ifcx",
-] as const;
+import { IFCX_IMPORTS, schemasFor, type IfcxSchemas } from "./schema";
 
 const IFC_CLASS_URI = "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/";
 
@@ -31,16 +27,9 @@ export interface IfcxEntry {
 export interface IfcxDocument {
   header: { id: string; ifcxVersion: "ifcx_alpha"; dataVersion: string; author: string; timestamp: string };
   imports: { uri: string }[];
-  schemas: Record<string, { value: SchemaValue }>;
+  schemas: IfcxSchemas;
   data: IfcxEntry[];
 }
-type SchemaValue = {
-  dataType: "String" | "Real" | "Integer" | "Boolean" | "Object" | "Array";
-  quantityKind?: string;
-  objectRestrictions?: { values: Record<string, SchemaValue> };
-  arrayRestrictions?: { value: SchemaValue };
-};
-
 export interface PileExport {
   id: string;
   name: string;
@@ -90,6 +79,9 @@ export function stableUuid(seed: string): string {
 export function childName(name: string): string {
   return name.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "item";
 }
+
+/** Alleen de ingevulde velden: een leeg optioneel veld blijft weg. */
+const filled = (fields: Record<string, string | null | undefined>) => Object.fromEntries(Object.entries(fields).filter(([, v]) => v));
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
@@ -230,54 +222,6 @@ function series(points: MeasurementPoint[], pick: (p: MeasurementPoint) => numbe
   return { depth: kept.map((p) => r3(p.depth)), value: kept.map((p) => Math.round((pick(p) as number) * 10000) / 10000) };
 }
 
-// ─── Schema's voor de eigen namespaces ───────────────────────────
-
-const S = (dataType: SchemaValue["dataType"], quantityKind?: string): SchemaValue => (quantityKind ? { dataType, quantityKind } : { dataType });
-const obj = (values: Record<string, SchemaValue>): SchemaValue => ({ dataType: "Object", objectRestrictions: { values } });
-const arr = (value: SchemaValue): SchemaValue => ({ dataType: "Array", arrayRestrictions: { value } });
-const seriesSchema = obj({ unit: S("String"), depth: arr(S("Real", "Length")), value: arr(S("Real")) });
-
-export const IFCX_SCHEMAS: IfcxDocument["schemas"] = {
-  "bsi::ifc::prop::name": { value: S("String") },
-  "bsi::ifc::geotechnicalStratum": {
-    value: obj({ observations: arr(obj({ ref: S("String") })) }),
-  },
-  epsg28992: { value: obj({ eastings: S("Real", "Length"), northings: S("Real", "Length") }) },
-  epsg5709: { value: obj({ height: S("Real", "Length") }) },
-  epsg4326: { value: obj({ latitude: S("Real", "Angle"), longitude: S("Real", "Angle") }) },
-  "points::array": { value: obj({ positions: arr(arr(S("Real"))) }) },
-  "ogs::project": {
-    value: obj({ title: S("String"), client: S("String"), location: S("String"), projectNumber: S("String"), author: S("String"), date: S("String") }),
-  },
-  "ogs::cpt": {
-    value: obj({
-      id: S("String"), sourceFile: S("String"), date: S("String"), equipment: S("String"),
-      xRd: S("Real", "Length"), yRd: S("Real", "Length"), groundLevelNap: S("Real", "Length"),
-      finalDepth: S("Real", "Length"), pointCount: S("Integer"),
-    }),
-  },
-  "ogs::cpt::qc": { value: seriesSchema },
-  "ogs::cpt::fs": { value: seriesSchema },
-  "ogs::cpt::rf": { value: seriesSchema },
-  "ogs::cpt::u2": { value: seriesSchema },
-  "ogs::cpt::layer": {
-    value: obj({
-      cptId: S("String"), zone: S("Integer"), soil: S("String"), method: S("String"),
-      topNap: S("Real", "Length"), bottomNap: S("Real", "Length"),
-    }),
-  },
-  "ogs::soil::zone": { value: obj({ zone: S("Integer"), soil: S("String"), classification: S("String") }) },
-  "ogs::model": {
-    value: obj({
-      method: S("String"), cellSizeX: S("Real", "Length"), cellSizeY: S("Real", "Length"), cellSizeZ: S("Real", "Length"),
-      bearingQcMpa: S("Real"), bearingMinThicknessM: S("Real", "Length"), indicative: S("Boolean"),
-    }),
-  },
-  "ogs::pile": {
-    value: obj({ cptId: S("String"), pileType: S("String"), diameterMm: S("Real"), headNap: S("Real", "Length"), toeNap: S("Real", "Length"), rcNetDKn: S("Real") }),
-  },
-};
-
 // ─── Export ──────────────────────────────────────────────────────
 
 export function buildProjectIfcx(input: ProjectIfcxInput): IfcxDocument {
@@ -333,11 +277,9 @@ export function buildProjectIfcx(input: ProjectIfcxInput): IfcxDocument {
     children: { Site: site },
     attributes: {
       "bsi::ifc::class": ifcClass("IfcProject"),
-      "bsi::ifc::prop::name": meta.title || "Project",
-      "ogs::project": {
-        title: meta.title ?? "", client: meta.client ?? "", location: meta.location ?? "",
-        projectNumber: meta.project_number ?? "", author: meta.author ?? "", date: meta.date ?? "",
-      },
+      "bsi::ifc::prop::Name": meta.title || "Project",
+      "openaec::project::metadata": filled({ name: meta.title, number: meta.project_number, client: meta.client, author: meta.author }),
+      "openaec::geotechniek::project": filled({ location: meta.location, date: meta.date }),
     },
   });
 
@@ -358,7 +300,8 @@ export function buildProjectIfcx(input: ProjectIfcxInput): IfcxDocument {
 
   // ─── Grondonderzoek: één IfcBorehole per sondering ─────────────
   const columnById = new Map<string, Column>((model?.columns ?? []).map((c) => [c.id, c]));
-  const radius = Math.max(0.25, (model?.span ?? 40) / 160);
+  // wide enough to be found and picked in the ground of a site: at least 0.9 m
+  const radius = Math.max(0.9, (model?.span ?? 40) / 100);
   const observationsByZone = new Map<number, string[]>();
   const usedNames = new Set<string>();
   const uniqueName = (base: string) => {
@@ -368,6 +311,7 @@ export function buildProjectIfcx(input: ProjectIfcxInput): IfcxDocument {
     return n;
   };
 
+  let cptNumber = 0;
   for (const cpt of cpts) {
     const col = columnById.get(cpt.id);
     if (!col || !col.placed) continue; // zonder RD-positie geen plek in het model
@@ -378,18 +322,22 @@ export function buildProjectIfcx(input: ProjectIfcxInput): IfcxDocument {
     const maxDepth = cpt.points.reduce((m, p) => (Number.isFinite(p.depth) ? Math.max(m, p.depth) : m), 0);
     const attributes: Record<string, unknown> = {
       "bsi::ifc::class": ifcClass("IfcBorehole"),
-      "bsi::ifc::prop::name": name,
-      "ogs::cpt": {
-        id: cpt.id, sourceFile: cpt.metadata.source_file ?? "", date: cpt.metadata.date ?? "", equipment: cpt.metadata.equipment ?? "",
-        xRd: r3(cpt.position?.x_rd ?? origin.x + xf(col.east, col.north)[0]), yRd: r3(cpt.position?.y_rd ?? origin.y + xf(col.east, col.north)[1]),
-        groundLevelNap: r3(col.groundNap), finalDepth: r3(maxDepth), pointCount: cpt.points.length,
+      "bsi::ifc::prop::Name": name,
+      // Gedeeld begrip: volgnummer in dit bestand en RD-positie in mm.
+      "openaec::cpt": {
+        number: ++cptNumber, sourceId: cpt.id,
+        x: Math.round((cpt.position?.x_rd ?? origin.x + xf(col.east, col.north)[0]) * 1000), y: Math.round((cpt.position?.y_rd ?? origin.y + xf(col.east, col.north)[1]) * 1000),
+      },
+      "openaec::geotechniek::cpt": {
+        ...filled({ sourceFile: cpt.metadata.source_file, date: cpt.metadata.date, equipment: cpt.metadata.equipment }),
+        groundLevel: r3(col.groundNap), finalDepth: r3(maxDepth), pointCount: cpt.points.length,
       },
     };
     const qc = series(cpt.points, (p) => p.qc), fs = series(cpt.points, (p) => p.fs), rf = series(cpt.points, (p) => p.rf), u2 = series(cpt.points, (p) => p.u2);
-    if (qc.value.length) attributes["ogs::cpt::qc"] = { unit: "MPa", ...qc };
-    if (fs.value.length) attributes["ogs::cpt::fs"] = { unit: "MPa", ...fs };
-    if (rf.value.length) attributes["ogs::cpt::rf"] = { unit: "%", ...rf };
-    if (u2.value.length) attributes["ogs::cpt::u2"] = { unit: "MPa", ...u2 };
+    if (qc.value.length) attributes["openaec::geotechniek::cpt::qc"] = { unit: "MPa", ...qc };
+    if (fs.value.length) attributes["openaec::geotechniek::cpt::fs"] = { unit: "MPa", ...fs };
+    if (rf.value.length) attributes["openaec::geotechniek::cpt::rf"] = { unit: "%", ...rf };
+    if (u2.value.length) attributes["openaec::geotechniek::cpt::u2"] = { unit: "MPa", ...u2 };
     add({ path: hole, attributes });
 
     // Laagindeling: per laag een kolomstuk in de kleur van de grondsoort.
@@ -401,8 +349,8 @@ export function buildProjectIfcx(input: ProjectIfcxInput): IfcxDocument {
         path: layer,
         inherits: { material: zoneMaterial(l.zone) },
         attributes: {
-          "bsi::ifc::prop::name": zoneName(l.zone),
-          "ogs::cpt::layer": { cptId: cpt.id, zone: l.zone, soil: zoneName(l.zone), method: "indicative-qc-rf", topNap: r3(l.topNap), bottomNap: r3(l.bottomNap) },
+          "bsi::ifc::prop::Name": zoneName(l.zone),
+          "openaec::geotechniek::soilLayer": { cpt: hole, zone: l.zone, soil: zoneName(l.zone), method: "indicative-qc-rf", topLevel: r3(l.topNap), bottomLevel: r3(l.bottomNap) },
           "usd::usdgeom::mesh": cylinderMesh(...xf(col.east, col.north), l.bottomNap, l.topNap, radius),
         },
       });
@@ -420,7 +368,7 @@ export function buildProjectIfcx(input: ProjectIfcxInput): IfcxDocument {
         path: curve,
         inherits: { material: material("qc", [0.702, 0.149, 0.118]) },
         attributes: {
-          "bsi::ifc::prop::name": "qc",
+          "bsi::ifc::prop::Name": "qc",
           "usd::usdgeom::basiscurves": {
             curveVertexCounts: [qc.value.length],
             points: qc.depth.map((d, i) => { const [px, py] = xf(col.east + radius + Math.min(qc.value[i], 60) * scale, col.north); return [r3(px), r3(py), r3(col.groundNap - d)]; }),
@@ -441,11 +389,11 @@ export function buildProjectIfcx(input: ProjectIfcxInput): IfcxDocument {
       path: geomodel,
       attributes: {
         "bsi::ifc::class": ifcClass("IfcGeomodel"),
-        "bsi::ifc::prop::name": "Grondmodel (indicatief)",
-        "ogs::model": {
+        "bsi::ifc::prop::Name": "Grondmodel (indicatief)",
+        "openaec::geotechniek::groundModel": {
           method: "IDW-stemming van de qc/Rf-laagindeling tussen sonderingen (macht 2)",
           cellSizeX: r3(g.dx), cellSizeY: r3(g.dy), cellSizeZ: r3(g.dz),
-          bearingQcMpa: input.bearingCriterion?.qcMpa ?? 10, bearingMinThicknessM: input.bearingCriterion?.minThicknessM ?? 1,
+          bearingConeResistanceMpa: input.bearingCriterion?.qcMpa ?? 10, bearingMinThickness: input.bearingCriterion?.minThicknessM ?? 1,
           indicative: true,
         },
       },
@@ -459,9 +407,9 @@ export function buildProjectIfcx(input: ProjectIfcxInput): IfcxDocument {
         path: stratum,
         attributes: {
           "bsi::ifc::class": ifcClass("IfcGeotechnicalStratum"),
-          "bsi::ifc::prop::name": zoneName(z),
+          "bsi::ifc::prop::Name": zoneName(z),
           "bsi::ifc::geotechnicalStratum": { observations: (observationsByZone.get(z) ?? []).map((ref) => ({ ref })) },
-          "ogs::soil::zone": { zone: z, soil: zoneName(z), classification: "qc/Rf (indicatief)" },
+          "openaec::geotechniek::soilZone": { zone: z, soil: zoneName(z), classification: "qc/Rf (indicatief)" },
         },
       });
       attachMesh(stratum, `stratum:${z}`, mesh.toUsd(), zoneMaterial(z));
@@ -474,7 +422,7 @@ export function buildProjectIfcx(input: ProjectIfcxInput): IfcxDocument {
         inherits: { material: material("bearing", [0.91, 0.349, 0.047], 0.5) },
         attributes: {
           "bsi::ifc::class": ifcClass("IfcVirtualElement"),
-          "bsi::ifc::prop::name": "Bovenkant draagkrachtige laag",
+          "bsi::ifc::prop::Name": "Bovenkant draagkrachtige laag",
           "usd::usdgeom::mesh": surfaceMesh(model.bearing, xf).toUsd(),
         },
       });
@@ -494,15 +442,18 @@ export function buildProjectIfcx(input: ProjectIfcxInput): IfcxDocument {
       inherits: { material: material("pile", [0.122, 0.161, 0.2]) },
       attributes: {
         "bsi::ifc::class": ifcClass("IfcPile"),
-        "bsi::ifc::prop::name": pile.name,
-        "ogs::pile": { cptId: pile.cptId, pileType: pile.pileType, diameterMm: pile.diameterMm, headNap: r3(pile.headNap), toeNap: r3(pile.toeNap), rcNetDKn: r3(pile.rcNetDKn ?? 0) },
+        "bsi::ifc::prop::Name": pile.name,
+        "openaec::geotechniek::pile": {
+          cpt: P(`cpt:${pile.cptId}`), pileType: pile.pileType, diameterMm: pile.diameterMm, headLevel: r3(pile.headNap), tipLevel: r3(pile.toeNap),
+          ...(pile.rcNetDKn === undefined ? {} : { netDesignResistanceKn: r3(pile.rcNetDKn) }),
+        },
         // Naast de sondering, zodat beide zichtbaar blijven.
         "usd::usdgeom::mesh": cylinderMesh(...xf(col.east - 3 * radius - r, col.north), pile.toeNap, pile.headNap, r, 16),
       },
     });
   }
 
-  add({ path: site, attributes: { "bsi::ifc::class": ifcClass("IfcSite"), "bsi::ifc::prop::name": meta.location || "Site" } });
+  add({ path: site, attributes: { "bsi::ifc::class": ifcClass("IfcSite"), "bsi::ifc::prop::Name": meta.location || "Site" } });
   add({ path: site, children: siteChildren });
 
   return {
@@ -514,7 +465,7 @@ export function buildProjectIfcx(input: ProjectIfcxInput): IfcxDocument {
       timestamp: input.timestamp ?? new Date().toISOString(),
     },
     imports: IFCX_IMPORTS.map((uri) => ({ uri })),
-    schemas: IFCX_SCHEMAS,
+    schemas: schemasFor(data),
     data,
   };
 }

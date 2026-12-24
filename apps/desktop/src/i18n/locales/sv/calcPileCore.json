@@ -66,7 +66,10 @@
     "openTubePlug": "Öppet rör med propp: spets över stålringen ({{ring}} mm²) plus η = {{factor}} × den inre tvärsektionen ({{inner}} mm²), sammanlagt {{area}} mm². Proppfaktorn η är ditt antagande: visa att proppen bildas, dvs. att friktionen inne i röret når minst spetsmotståndet över den inre tvärsektionen (NEN 9997-1 art. 7.6.2.3(d)). Programmet räknar inte den invändiga friktionen.",
     "openTubeNoPlug": "Öppet rör utan propp: spets endast över stålringen ({{ring}} mm²); friktionen inne i röret ingår inte. Enligt NEN 9997-1 art. 7.6.2.3(d) får den räknas, begränsad till spetsmotståndet med fast propp; detta är alltså en undre gräns.",
     "openTubeLarge": "Rör större än 500 mm: utan åtgärder för proppbildning begränsas spetsmotståndet till det minsta av den invändiga friktionen mot proppen och spetsmotståndet över hela tvärsektionen (NEN 9997-1 art. 7.6.2.1(13)). Motivera η utifrån detta, eller räkna utan propp.",
-    "openTubeCoarse": "Öppet rör i grovt sand (d50 ≥ 600 μm) eller grus (d50 ≥ 2 mm): spetstrycket för mantelfriktionen ska före avskärning reduceras till 80 % (sand) eller 70 % (grus); vid vibrering 70 % eller 50 % (NEN 9997-1 art. 7.6.2.3(i)). Programmet tillämpar inte detta; kontrollera kornstorleken."
+    "openTubeCoarse": "Öppet rör i grovt sand (d50 ≥ 600 μm) eller grus (d50 ≥ 2 mm): spetstrycket för mantelfriktionen ska före avskärning reduceras till 80 % (sand) eller 70 % (grus); vid vibrering 70 % eller 50 % (NEN 9997-1 art. 7.6.2.3(i)). Programmet tillämpar inte detta; kontrollera kornstorleken.",
+    "pileTooLong": "Pålen är för lång: {{length}} m (L/D = {{ratio}}), medan gränsen för denna påltyp är {{max}} m. Välj en större dimension, en högre pålspets eller en annan påltyp, eller ange den längd som leverantören tillåter.",
+    "pileLong": "Lång påle: {{length}} m (L/D = {{ratio}}). Från {{from}} m krävs samråd med leverantören; gränsen är {{max}} m.",
+    "pileMaxLoad": "Riktvärdet för tryckkraften på denna påltyp är högst {{max}} kN (dimensionerande värde), även om jorden bär mer."
   },
   "table": {
     "errors": {
@@ -92,7 +95,8 @@
       "kleefLevels": "ovanför friktionszonen",
       "eaMissing": "EA saknas",
       "notComputable": "kan ej beräknas",
-      "factorsMissing": "inga pålfaktorer"
+      "factorsMissing": "inga pålfaktorer",
+      "pileTooLong": "för lång påle"
     }
   },
   "report": {
@@ -188,6 +192,10 @@
       "name": "Stålrörspåle — öppen spets (tabell 2017)",
       "shortName": "Stålrörspåle — öppen spets",
       "conditions": "Öppet rör utan fotplatta. Spets: stålring, eller med propp stålringen plus en del av den inre tvärsektionen som du motiverar (art. 7.6.2.3(d) och 7.6.2.1(13)). Mantelfriktion endast utvändigt; styvheten EA räknar bara med stålringen."
+    },
+    "concrete-hsp": {
+      "name": "HSP-påle — nedvibrerat hjälprör, platsgjuten",
+      "conditions": "Slutet hjälprör Ø180 mm, nedvibrerat med hög frekvens och uppdraget efter gjutning. Riktvärden: upp till 17 m lång, dimensionerande tryck upp till cirka 250 kN, centrumavstånd minst 1,0 m; inte som dragpåle eller lutande påle. Ingen egen rad i tabell 7.c i 2017 års utgåva: använd pålklassfaktorerna från pålsystemets egendeklaration eller från en provbelastning."
     }
   },
   "soil": {
@@ -209,6 +217,7 @@
     "bored": "Borrad påle",
     "timber": "Träpåle",
     "timber-extension": "Träpåle med betongförlängning",
-    "steel-tube-open": "Stålrörspåle, öppen spets"
+    "steel-tube-open": "Stålrörspåle, öppen spets",
+    "hsp": "HSP-påle"
   }
 }

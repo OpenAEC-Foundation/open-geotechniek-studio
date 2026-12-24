@@ -100,6 +100,7 @@
     "fileName": "karte"
   },
   "bro": {
+    "requestTimeout": "Der BRO-Dienst antwortet nicht innerhalb von {{seconds}} Sekunden. Bitte erneut versuchen.",
     "docChangedKeep": "Das aktive Dokument hat sich geändert; die verbleibende Auswahl bleibt erhalten.",
     "docChanged": "Das aktive Dokument hat sich geändert.",
     "added": "{{n}} BRO-Sondierung(en) hinzugefügt",

@@ -124,7 +124,13 @@
     "title": "Pile levels",
     "to": "To [m NAP]",
     "water": "Groundwater",
-    "waterAria": "Groundwater [m NAP]"
+    "waterAria": "Groundwater [m NAP]",
+    "maxLength": "Maximum pile length",
+    "maxLengthAria": "Maximum pile length [m] (empty = guide value)",
+    "lengthOk": "Pile length {{length}} m, L/D = {{ratio}}. Limit {{max}} m.",
+    "lengthAttention": "Pile length {{length}} m, L/D = {{ratio}}: consult the supplier. Limit {{max}} m.",
+    "lengthTooLong": "Pile length {{length}} m, L/D = {{ratio}}: longer than the limit of {{max}} m.",
+    "lengthNoLimit": "Pile length {{length}} m, L/D = {{ratio}}. No guide value for this pile type."
   },
   "load": {
     "characteristic": "characteristic",

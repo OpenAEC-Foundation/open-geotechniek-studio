@@ -50,6 +50,7 @@ Per paaltype: αp, αs, αt, β, s en de lastzakkingslijn.
 | Schroefinjectiepaal (`steel-screw-grout`) | ontbreekt | ontbreekt | ontbreekt | ontbreekt | ontbreekt |
 | Grondverdringende schroefpaal (`concrete-screw-soil-displacing`) | ontbreekt | ontbreekt | ontbreekt | ontbreekt | ontbreekt |
 | DPA-paal, verbuisde avegaarpaal (`concrete-auger-cased`) | ontbreekt | ontbreekt | ontbreekt | ontbreekt | ontbreekt |
+| HSP-paal (`concrete-hsp`) | ontbreekt | ontbreekt | ontbreekt | ontbreekt | ontbreekt |
 | Avegaarpaal (`concrete-auger`) | ontbreekt | ontbreekt | ontbreekt | ontbreekt | ontbreekt |
 | Boorpaal (`concrete-bored`) | ontbreekt | ontbreekt | ontbreekt | ontbreekt | ontbreekt |
 | Houten paal (`timber-uniform`) | ontbreekt | ontbreekt | ontbreekt | ontbreekt | ontbreekt |
