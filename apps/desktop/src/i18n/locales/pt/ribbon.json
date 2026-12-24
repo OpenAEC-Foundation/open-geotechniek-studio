@@ -1,4 +1,6 @@
 {
+  "groundCamera": "Solo na\ncâmara",
+  "groundCameraHint": "Imagem da câmara com as camadas do solo do GeoTOP na sua posição atual",
   "startTab": "Início",
   "kaartTab": "Mapa",
   "ifcTab": "IFC",

@@ -1,4 +1,6 @@
 {
+  "groundCamera": "Grunt w\nkamerze",
+  "groundCameraHint": "Obraz z kamery z warstwami gruntu z GeoTOP w bieżącej pozycji",
   "startTab": "Start",
   "kaartTab": "Mapa",
   "ifcTab": "IFC",

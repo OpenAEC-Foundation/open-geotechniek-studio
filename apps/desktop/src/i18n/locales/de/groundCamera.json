@@ -1,0 +1,32 @@
+{
+  "title": "Boden in der Kamera",
+  "close": "Schließen",
+  "again": "Position neu bestimmen",
+  "column": "Bodensäule",
+  "depth": "Tiefe unter Gelände",
+  "locating": "Position wird bestimmt…",
+  "loading": "Bodenaufbau wird geladen…",
+  "noCamera": "Kein Kamerabild. Erlauben Sie der App den Zugriff auf die Kamera, um die Säule im Bild zu sehen.",
+  "surface": "Geländehöhe im Modell: {{level}} m NAP. Tiefen gelten unter Gelände.",
+  "accuracy": "Position ±{{gps}} m. Das Modell hat Zellen von {{cell}} × {{cell}} m und Schritte von {{step}} m.",
+  "neighbour": "Der Positionsfehler ist größer als der Abstand zum Zellenrand: Diese Säule kann zur Nachbarzelle gehören.",
+  "model": "GeoTOP (TNO): die wahrscheinlichste Bodenart, keine Messung an dieser Stelle.",
+  "problem": {
+    "denied": "Kein Zugriff auf Ihren Standort. Erlauben Sie ihn in den Einstellungen von Browser oder Telefon.",
+    "unavailable": "Ihre Position lässt sich nicht bestimmen. Versuchen Sie es im Freien erneut.",
+    "outside": "Sie sind außerhalb der Niederlande. GeoTOP beschreibt nur den niederländischen Untergrund.",
+    "noData": "GeoTOP hat an dieser Stelle keine Daten.",
+    "offline": "GeoTOP ist nicht erreichbar. Prüfen Sie Ihre Verbindung."
+  },
+  "litho": {
+    "0": "Auffüllung",
+    "1": "Torf",
+    "2": "Ton",
+    "3": "Toniger Sand / sandiger Ton",
+    "5": "Feinsand",
+    "6": "Mittelsand",
+    "7": "Grobsand",
+    "8": "Kies",
+    "9": "Muscheln"
+  }
+}

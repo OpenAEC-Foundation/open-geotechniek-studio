@@ -1,0 +1,32 @@
+{
+  "title": "Grond op camera",
+  "close": "Sluiten",
+  "again": "Positie opnieuw bepalen",
+  "column": "Grondkolom",
+  "depth": "Diepte onder maaiveld",
+  "locating": "Positie bepalen…",
+  "loading": "Grondopbouw ophalen…",
+  "noCamera": "Geen camerabeeld. Geef de app toegang tot de camera om de kolom over het beeld te zien.",
+  "surface": "Maaiveld in het model: {{level}} m NAP. Diepten zijn onder maaiveld.",
+  "accuracy": "Positie ±{{gps}} m. Het model heeft cellen van {{cell}} × {{cell}} m en stappen van {{step}} m.",
+  "neighbour": "De meetfout is groter dan de afstand tot de celrand: deze kolom kan van de cel ernaast zijn.",
+  "model": "GeoTOP (TNO): de meest waarschijnlijke grondsoort, geen meting op deze plek.",
+  "problem": {
+    "denied": "Geen toegang tot je locatie. Sta die toe in de instellingen van je browser of telefoon.",
+    "unavailable": "Je positie is niet te bepalen. Probeer het buiten nog eens.",
+    "outside": "Je bent buiten Nederland. GeoTOP beschrijft alleen de Nederlandse ondergrond.",
+    "noData": "GeoTOP heeft op deze plek geen gegevens.",
+    "offline": "GeoTOP is niet bereikbaar. Controleer je verbinding."
+  },
+  "litho": {
+    "0": "Antropogeen",
+    "1": "Veen",
+    "2": "Klei",
+    "3": "Kleiig zand / zandige klei",
+    "5": "Fijn zand",
+    "6": "Matig grof zand",
+    "7": "Grof zand",
+    "8": "Grind",
+    "9": "Schelpen"
+  }
+}

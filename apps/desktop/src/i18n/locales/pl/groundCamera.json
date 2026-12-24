@@ -1,0 +1,32 @@
+{
+  "title": "Grunt w kamerze",
+  "close": "Zamknij",
+  "again": "Ustal pozycję ponownie",
+  "column": "Kolumna gruntu",
+  "depth": "Głębokość pod terenem",
+  "locating": "Ustalanie pozycji…",
+  "loading": "Pobieranie warstw gruntu…",
+  "noCamera": "Brak obrazu z kamery. Zezwól aplikacji na dostęp do kamery, aby zobaczyć kolumnę na obrazie.",
+  "surface": "Poziom terenu w modelu: {{level}} m NAP. Głębokości są pod terenem.",
+  "accuracy": "Pozycja ±{{gps}} m. Model ma komórki {{cell}} × {{cell}} m i kroki {{step}} m.",
+  "neighbour": "Błąd pozycji jest większy niż odległość do krawędzi komórki: ta kolumna może należeć do sąsiedniej komórki.",
+  "model": "GeoTOP (TNO): najbardziej prawdopodobny rodzaj gruntu, a nie pomiar w tym miejscu.",
+  "problem": {
+    "denied": "Brak dostępu do lokalizacji. Zezwól na niego w ustawieniach przeglądarki lub telefonu.",
+    "unavailable": "Nie można ustalić pozycji. Spróbuj ponownie na zewnątrz.",
+    "outside": "Jesteś poza Holandią. GeoTOP opisuje tylko holenderskie podłoże.",
+    "noData": "GeoTOP nie ma danych w tym miejscu.",
+    "offline": "GeoTOP jest nieosiągalny. Sprawdź połączenie."
+  },
+  "litho": {
+    "0": "Nasyp",
+    "1": "Torf",
+    "2": "Glina",
+    "3": "Piasek gliniasty / glina piaszczysta",
+    "5": "Piasek drobny",
+    "6": "Piasek średni",
+    "7": "Piasek gruby",
+    "8": "Żwir",
+    "9": "Muszle"
+  }
+}

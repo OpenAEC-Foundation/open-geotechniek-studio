@@ -1,0 +1,32 @@
+{
+  "title": "Terreno in camera",
+  "close": "Chiudi",
+  "again": "Rileva di nuovo la posizione",
+  "column": "Colonna di terreno",
+  "depth": "Profondità sotto il piano campagna",
+  "locating": "Rilevamento della posizione…",
+  "loading": "Caricamento degli strati…",
+  "noCamera": "Nessuna immagine della fotocamera. Consenti l'accesso alla fotocamera per vedere la colonna sull'immagine.",
+  "surface": "Piano campagna nel modello: {{level}} m NAP. Le profondità sono sotto il piano campagna.",
+  "accuracy": "Posizione ±{{gps}} m. Il modello ha celle di {{cell}} × {{cell}} m e passi di {{step}} m.",
+  "neighbour": "L'errore di posizione supera la distanza dal bordo della cella: questa colonna può essere della cella vicina.",
+  "model": "GeoTOP (TNO): il tipo di terreno più probabile, non una misura in questo punto.",
+  "problem": {
+    "denied": "Nessun accesso alla posizione. Consentilo nelle impostazioni del browser o del telefono.",
+    "unavailable": "Posizione non rilevabile. Riprova all'aperto.",
+    "outside": "Sei fuori dai Paesi Bassi. GeoTOP descrive solo il sottosuolo olandese.",
+    "noData": "GeoTOP non ha dati in questo punto.",
+    "offline": "GeoTOP non è raggiungibile. Controlla la connessione."
+  },
+  "litho": {
+    "0": "Riporto",
+    "1": "Torba",
+    "2": "Argilla",
+    "3": "Sabbia argillosa / argilla sabbiosa",
+    "5": "Sabbia fine",
+    "6": "Sabbia media",
+    "7": "Sabbia grossa",
+    "8": "Ghiaia",
+    "9": "Conchiglie"
+  }
+}

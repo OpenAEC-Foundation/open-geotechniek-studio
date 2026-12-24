@@ -1,0 +1,32 @@
+{
+  "title": "Solo na câmara",
+  "close": "Fechar",
+  "again": "Determinar a posição novamente",
+  "column": "Coluna de solo",
+  "depth": "Profundidade abaixo do terreno",
+  "locating": "A determinar a posição…",
+  "loading": "A carregar as camadas do solo…",
+  "noCamera": "Sem imagem da câmara. Permita o acesso à câmara para ver a coluna sobre a imagem.",
+  "surface": "Nível do terreno no modelo: {{level}} m NAP. As profundidades são abaixo do terreno.",
+  "accuracy": "Posição ±{{gps}} m. O modelo tem células de {{cell}} × {{cell}} m e passos de {{step}} m.",
+  "neighbour": "O erro de posição é maior do que a distância ao limite da célula: esta coluna pode ser da célula vizinha.",
+  "model": "GeoTOP (TNO): o tipo de solo mais provável, não uma medição neste local.",
+  "problem": {
+    "denied": "Sem acesso à sua localização. Permita-o nas definições do navegador ou do telefone.",
+    "unavailable": "Não foi possível determinar a posição. Tente novamente ao ar livre.",
+    "outside": "Está fora dos Países Baixos. O GeoTOP só descreve o subsolo neerlandês.",
+    "noData": "O GeoTOP não tem dados neste local.",
+    "offline": "Não é possível aceder ao GeoTOP. Verifique a ligação."
+  },
+  "litho": {
+    "0": "Aterro",
+    "1": "Turfa",
+    "2": "Argila",
+    "3": "Areia argilosa / argila arenosa",
+    "5": "Areia fina",
+    "6": "Areia média",
+    "7": "Areia grossa",
+    "8": "Cascalho",
+    "9": "Conchas"
+  }
+}

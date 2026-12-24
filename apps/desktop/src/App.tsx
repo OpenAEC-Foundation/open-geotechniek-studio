@@ -17,6 +17,7 @@ import ProjectSettingsDialog from "./components/project/ProjectSettingsDialog";
 import { CompanyDialogHost } from "./sondeerbedrijf/CompanyDialog";
 import { BoreEditorHost } from "./boorstaat/BoreEditorDialog";
 import { DigitizeHost } from "./digitaliseren/DigitizeDialog";
+import { GroundCameraHost } from "./groundCamera/GroundCamera";
 import { DissipationHost } from "./dissipatie/DissipationDialog";
 import ReportPreview from "./components/panels/ReportPreview";
 import ChartView from "./components/panels/ChartView";
@@ -565,6 +566,7 @@ function App() {
       <BoreEditorHost />
       <DigitizeHost />
       <DissipationHost />
+      <GroundCameraHost />
       {welcomeOpen && (
         <WelcomeScreen
           onClose={() => setWelcomeOpen(false)}
