@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import net from "node:net";
 import "./http.test.mjs";
 import {
+  exportGef,
   parseDocument,
   computeSettlement,
   computePad,
@@ -38,6 +39,12 @@ test("external consumer parses GEF, validates and calculates without GUI", () =>
     () => parseDocument("unknown", "unknown.modgru"),
     /Unsupported format/,
   );
+});
+test("diagnostics and errors carry their text outside the app", () => {
+  const cpt = parseDocument(content.replace("1 2 0.02", "1 2 0.02\n2 x 0.03"), "damaged.gef");
+  const { diagnostics } = validationOf(cpt);
+  assert.ok(diagnostics.length && diagnostics.every((d) => d.message));
+  assert.throws(() => exportGef(cpt), /GEF-export/);
 });
 const freePort = () =>
   new Promise((resolve) => {
