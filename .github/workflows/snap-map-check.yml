@@ -40,7 +40,7 @@ jobs:
           xdotool mousemove $((X + 157)) $((Y + 45)) click 1; sleep 25
           import -window root map.png
           # An empty map is one flat colour; loaded tiles give thousands.
-          colours=$(convert map.png -crop 500x400+600+300 +repage -unique-colors -format '%w' info:)
+          colours=$(convert map.png -crop 500x400+600+300 +repage -format '%k' info:)
           echo "Colours in the map area: $colours"
           [ "$colours" -gt 1000 ] || { cat app.log; echo '::error::The map stayed empty'; exit 1; }
       - uses: actions/upload-artifact@v5
