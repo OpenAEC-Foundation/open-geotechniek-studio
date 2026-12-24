@@ -46,6 +46,7 @@ jobs:
 
       - name: Headless core and external HTTP/MCP clients
         run: |
+          npx tsc --project ../../packages/core/tsconfig.json
           node ../../scripts/build-core.mjs
           node --test ../../packages/core/test.mjs
 

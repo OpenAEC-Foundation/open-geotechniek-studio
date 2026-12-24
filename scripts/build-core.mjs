@@ -11,7 +11,7 @@ const manifest = JSON.parse(
 const appManifest = JSON.parse(fs.readFileSync(app));
 if (manifest.version !== appManifest.version)
   throw new Error("Core/app version mismatch");
-for (const entry of ["index", "server", "mcp"])
+for (const entry of ["index", "server", "mcp", "http", "public-data"])
   await build({
     entryPoints: [
       fileURLToPath(new URL(`packages/core/src/${entry}.ts`, root)),

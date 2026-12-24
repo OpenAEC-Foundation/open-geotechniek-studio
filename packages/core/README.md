@@ -1,6 +1,6 @@
 # @openaec/geotechniek-core
 
-A headless ESM package for Node.js 22+. No Tauri, browser, desktop session or network dependency. Build from the repository root:
+A headless ESM package for Node.js 22+. No Tauri, browser or desktop session dependency. The library remains network-free; the HTTP server can explicitly read public BRO and PDOK data. Build from the repository root:
 
 ```sh
 npm --prefix apps/desktop ci
@@ -45,16 +45,52 @@ node packages/core/dist/server.mjs
 OGS_API_TOKEN=your-existing-token node packages/core/dist/server.mjs
 ```
 
-Configuration: `PORT` (8788), `OGS_HOST` (127.0.0.1), `OGS_API_TOKEN`. Any bind outside loopback requires a token. Use a TLS proxy for remote access; there is no CORS allowance. All endpoints are stateless and write no files. JSON request bodies are limited to 8 MiB; request timeout is 30 seconds. Logs contain startup configuration, never imported file contents or tokens.
+Configuration: `PORT` (8788), `OGS_HOST` (127.0.0.1), `OGS_API_TOKEN`, `OGS_UPSTREAM_TIMEOUT_MS` (10000, integer 1–60000). Any bind outside loopback requires a token. Use a TLS proxy for remote access; there is no CORS allowance. All endpoints are stateless and write no files. JSON request bodies are limited to 8 MiB; request timeout is 30 seconds. Logs contain startup configuration, never imported file contents or tokens.
 
 | Method | Path | Input / output |
 | --- | --- | --- |
 | GET | `/health` | Public `{status,version}` for runtime probes |
-| GET | `/version` | `{version,api:1}` |
-| POST | `/parse` | `{content,filename}` → `{cpt,validation}` |
-| POST | `/validate` | CPT snapshot → `{valid,errors}` |
-| POST | `/pad-foundation` | Explicit design values and resistance factor → concept drained EC7 Annex D resistance |
-| POST | `/settlement` | `{thicknessM,stressIncreaseKpa,constrainedModulusMpa}` → result |
+| GET | `/v1/version` | `{version,api:1}` |
+| POST | `/v1/parse` | `{content,filename}` → `{cpt,validation}` |
+| POST | `/v1/validate` | CPT snapshot → `{valid,errors}` |
+| POST | `/v1/pad-foundation` | Explicit design values and resistance factor → concept drained EC7 Annex D resistance |
+| POST | `/v1/settlement` | `{thicknessM,stressIncreaseKpa,constrainedModulusMpa}` → result |
+
+`/v1/health` is a public alias of `/health`. Existing root calculation and
+`/version` endpoints remain compatible aliases. Fetch the OpenAPI 3.0.3 document
+from `GET /v1/openapi.json` (authenticated when a token is configured). Its version
+comes from the same package manifest as the running server.
+
+| Method | Public data path | Input / output |
+| --- | --- | --- |
+| POST | `/v1/bro/search` | `{kind:"cpt" or "bore", bbox:{min_lat,min_lon,max_lat,max_lon}}` → raw BRO characteristics XML |
+| GET | `/v1/bro/cpt/CPT000000036564` | Full CPT dispatch XML |
+| GET | `/v1/bro/bore/BHR000000123456` | Full BHR-GT dispatch XML; replace the example ID with a real object |
+| GET | `/v1/pdok/search?q=Rotterdam&rows=10` | PDOK Locatieserver free-search JSON (1–50 rows) |
+
+BRO and PDOK requests are made **by this server**, with TLS validation, fixed
+HTTPS destinations and no forwarded bearer tokens. Caller-supplied URLs and
+redirects are not accepted. The upstream deadline covers headers and the full
+response body. Responses are limited to 20 MiB. BRO XML is returned unchanged;
+it is not parsed into a CPT snapshot, truncated or silently paginated. BRO
+result limits and rejection information must be handled by the consuming app;
+searching a large area is not a guarantee of a complete site investigation.
+No browser CORS bypass or frontend integration is added here.
+
+The outbound hosts and paths are:
+
+- `publiek.broservices.nl/sr/cpt/v1/{objects,characteristics}` for CPTs;
+- `publiek.broservices.nl/sr/bhrgt/v2/{objects,characteristics}` for boreholes;
+- `api.pdok.nl/bzk/locatieserver/search/v3_1/free` for location search.
+
+These services can be unavailable independently of this process. `/health`
+checks the local process only. An upstream failure returns JSON with `error`
+and `code`: `UPSTREAM_HTTP` (502, with `upstreamStatus`), `UPSTREAM_NETWORK`
+(502), `UPSTREAM_FORMAT` (502), `UPSTREAM_TOO_LARGE` (502), or
+`UPSTREAM_TIMEOUT` (504). Upstream error bodies and internal network details
+are not exposed. Invalid IDs, bounds or query limits return 400 before any
+upstream call. No API endpoint writes files or saves to Docs; a host must obtain
+user confirmation before persisting results in Docs.
 
 When configured, supply `Authorization: Bearer …` except for health. Errors: 400 malformed JSON/input/unsupported format, 401 missing/invalid token, 404 unknown endpoint, 413 oversized input, 422 out-of-model calculation input. Validation of an invalid snapshot returns 200 with `valid:false`. These are model inputs, not a code-execution API.
 
@@ -119,3 +155,32 @@ edit time. These are indicative qc/Rf zones, not a verified soil description.
 Legacy desktop-binary raw GEF/BRO import and GEF writing have been disabled.
 Submit a validated `.ifcgeo` snapshot to that service; use this library or the
 shared desktop exporter for GEF. No Node executable is spawned by the desktop.
+
+
+## Container and releases (#40)
+
+Build locally from the repository root:
+
+```sh
+docker build -f deploy/Dockerfile -t geotechniek-core .
+# Set OGS_API_TOKEN in your shell first; Docker passes it without printing it.
+docker run --rm -p 127.0.0.1:8788:8788 --env OGS_API_TOKEN geotechniek-core
+```
+
+The container runs as `node`, exposes port 8788 and has an HTTP `/health`
+HEALTHCHECK. Binding outside loopback without a nonempty token fails at startup.
+Use a TLS/authentication gateway for remote access. No volumes are needed: the
+service is stateless and has no Docs/storage integration. It is an API service,
+not the graphical desktop container requested in #22. Existing Fargate settings
+remain a deployment candidate, not an assertion of an AWS deployment.
+
+The **Geotechniek core container** workflow builds and runs a smoke test for
+`linux/amd64` and `linux/arm64` on pull requests affecting the service. It tests
+Docker health, the non-root user, token enforcement, OpenAPI and a calculation.
+After a published non-prerelease, both tested architectures are published as
+`ghcr.io/openaec-foundation/geotechniek-core:<release-version>` and `:latest`,
+with provenance and an SBOM. The source commit and core/app versions are checked
+against the release tag. The image becomes available only after the first
+release containing this workflow; adding the workflow does not backfill older
+releases. Manual runs only test a branch commit or an explicitly selected tag;
+they never publish or deploy anything.
