@@ -184,7 +184,8 @@ jobs:
             --cmd "report.export={\"path\":\"$here/report.pdf\"}" \
             --out "$here/done.ifcx"
           head -c 4 report.pdf | grep -q '%PDF'
-          python openaec/check/check_ifcx_lossless.py "$here/done.ifcx"
+          apps/desktop/src-tauri/target/debug/geo-cli.exe run --in "$here/work.ifcx" --cmd document.inspect --out "$here/same.ifcx"
+          python openaec/check/check_ifcx_lossless.py "$here/work.ifcx" "$here/same.ifcx"
 
   native-sdk:
     strategy:
