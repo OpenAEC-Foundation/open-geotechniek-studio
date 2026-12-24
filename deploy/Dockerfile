@@ -10,7 +10,7 @@ RUN node scripts/build-core.mjs
 
 FROM node:22-bookworm-slim
 WORKDIR /app
-ENV NODE_ENV=production OGS_HOST=0.0.0.0 PORT=8788
+ENV NODE_ENV=production OGS_HOST=0.0.0.0 PORT=8788 OGS_MAX_BODY_MIB=2 OGS_MAX_CONCURRENT=2
 COPY --from=build --chown=node:node /src/packages/core/dist ./dist
 USER node
 EXPOSE 8788

@@ -156,7 +156,7 @@ test("MCP external stdio client initializes, lists tools and calls settlement", 
       ).result.serverInfo.name,
       "openaec-geotechniek-core",
     );
-    assert.equal((await call(2, "tools/list", {})).result.tools.length, 4);
+    assert.equal((await call(2, "tools/list", {})).result.tools.length, 8);
     const reply = await call(3, "tools/call", {
       name: "settlement",
       arguments: {

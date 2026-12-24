@@ -1,4 +1,5 @@
 import { version } from "./index";
+import { tools } from "./tools";
 
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
 const json = (schema: object) => ({ "application/json": { schema } });
@@ -7,7 +8,7 @@ const response = (description: string, schema: object) => ({ description, conten
 const errors = {
   "400": response("Invalid JSON or input", ref("Error")),
   "401": response("Missing or invalid bearer token", ref("Error")),
-  "413": response("Request body exceeds 8 MiB", ref("Error")),
+  "413": response("Request body exceeds the limit of this service", ref("Error")),
 };
 const upstreamErrors = {
   "502": response("Upstream HTTP, network, format or size error; upstreamStatus is present for HTTP errors", ref("Error")),
@@ -19,6 +20,10 @@ const numberObject = (properties: Record<string, object>) => ({ type: "object", 
 const positive = { type: "number", exclusiveMinimum: true, minimum: 0 };
 const nonnegative = { type: "number", minimum: 0 };
 
+/** JSON Schema 2020-12 has a number for exclusiveMinimum, OpenAPI 3.0 a boolean. */
+const asOpenApi = (schema: object): object => JSON.parse(JSON.stringify(schema), (_key, value) =>
+  value && typeof value === "object" && typeof value.exclusiveMinimum === "number" ? { ...value, minimum: value.exclusiveMinimum, exclusiveMinimum: true } : value);
+
 export const openapi = {
   openapi: "3.0.3",
   info: { title: "Open Geotechniek Core API", version, description:
@@ -29,7 +34,7 @@ export const openapi = {
     "/health": { get: { operationId: "health", security: [], responses: { "200": response("Process is running", ref("Health")) } } },
     "/v1/health": { get: { operationId: "healthV1", security: [], responses: { "200": response("Process is running", ref("Health")) } } },
     "/v1/version": { get: { operationId: "version", responses: { "200": response("Release and API version", { type: "object", required: ["version", "api"], properties: { version: { type: "string" }, api: { type: "integer", enum: [1] } } }), "401": errors[401] } } },
-    "/v1/openapi.json": { get: { operationId: "openapi", responses: { "200": response("This OpenAPI document", { type: "object" }), "401": errors[401] } } },
+    "/v1/openapi.json": { get: { operationId: "openapi", security: [], responses: { "200": response("This OpenAPI document", { type: "object" }), "401": errors[401] } } },
     "/v1/parse": { post: { operationId: "parse", requestBody: body({ type: "object", required: ["content", "filename"], properties: { content: { type: "string" }, filename: { type: "string" } } }),
       responses: { "200": response("Parsed GEF or CPT JSON snapshot; validation preserves recovery diagnostics", { type: "object", required: ["cpt", "validation"], properties: { cpt: ref("Cpt"), validation: { type: "object" } } }), ...errors } } },
     "/v1/validate": { post: { operationId: "validate", requestBody: body({ description: "Any JSON value to validate against the CPT snapshot contract." }), responses: {
@@ -51,12 +56,20 @@ export const openapi = {
       { name: "q", in: "query", required: true, schema: { type: "string", minLength: 1, maxLength: 200 } },
       { name: "rows", in: "query", schema: { type: "integer", default: 10, minimum: 1, maximum: 50 } },
     ], responses: { "200": response("PDOK JSON response, unchanged", { type: "object" }), "400": errors[400], "401": errors[401], ...upstreamErrors } } },
+    "/v1/tools": { get: { operationId: "tools", responses: { "200": response("Every tool with its input", { type: "object", required: ["tools"], properties: { tools: { type: "array", items: { type: "object" } } } }), "401": errors[401] } } },
+    ...Object.fromEntries(tools.map((tool) => [`/v1/tools/${tool.name}`, { post: {
+      operationId: `tool_${tool.name}`, description: tool.description, requestBody: body(asOpenApi(tool.inputSchema)),
+      responses: { "200": response("The result", { type: "object" }), "422": response("Incomplete or invalid input, or the tool failed", ref("Error")), "503": response("Too many requests at the same time", ref("Error")),
+        ...errors, ...(tool.publicData ? upstreamErrors : {}) },
+    } }])),
+    "/mcp": { post: { operationId: "mcp", description: "MCP over HTTP (Streamable HTTP, one JSON message per request, no session) with the same tools.", requestBody: body({ type: "object" }),
+      responses: { "200": response("JSON-RPC response", { type: "object" }), "202": { description: "Notification accepted" }, ...errors } } },
   },
   components: {
     securitySchemes: { bearerAuth: { type: "http", scheme: "bearer" } },
     schemas: {
-      Health: { type: "object", required: ["status", "version"], properties: { status: { type: "string", enum: ["ok"] }, version: { type: "string" } } },
-      Error: { type: "object", required: ["error", "code"], properties: { error: { type: "string" }, code: { type: "string" }, upstreamStatus: { type: "integer" } } },
+      Health: { type: "object", required: ["status", "name", "version"], properties: { status: { type: "string", enum: ["ok"] }, name: { type: "string" }, version: { type: "string" } } },
+      Error: { type: "object", required: ["error_code", "melding", "remedie", "error", "code"], properties: { error_code: { type: "string" }, melding: { type: "string" }, remedie: { type: "string", nullable: true }, error: { type: "string" }, code: { type: "string" }, upstreamStatus: { type: "integer" } } },
       CalculationError: { type: "object", required: ["ok", "error"], properties: { ok: { type: "boolean", enum: [false] }, error: { type: "string" } } },
       Cpt: { type: "object", required: ["id", "metadata", "points"], properties: {
         id: { type: "string", minLength: 1 }, metadata: { type: "object", required: ["source_file"], properties: { source_file: { type: "string" } }, additionalProperties: true },

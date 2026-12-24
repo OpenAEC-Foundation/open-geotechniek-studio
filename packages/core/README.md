@@ -45,7 +45,7 @@ node packages/core/dist/server.mjs
 OGS_API_TOKEN=your-existing-token node packages/core/dist/server.mjs
 ```
 
-Configuration: `PORT` (8788), `OGS_HOST` (127.0.0.1), `OGS_API_TOKEN`, `OGS_UPSTREAM_TIMEOUT_MS` (10000, integer 1–60000). Any bind outside loopback requires a token. Use a TLS proxy for remote access; there is no CORS allowance. All endpoints are stateless and write no files. JSON request bodies are limited to 8 MiB; request timeout is 30 seconds. Logs contain startup configuration, never imported file contents or tokens.
+Configuration: `PORT` (8788), `OGS_HOST` (127.0.0.1), `OGS_API_TOKEN`, `OGS_UPSTREAM_TIMEOUT_MS` (10000, integer 1–60000). `API_KEY_SHA256` (SHA-256 of the key in hex, instead of `OGS_API_TOKEN`, so the service does not know the key), `OGS_MAX_BODY_MIB` (8; 2 in the container) and `OGS_MAX_CONCURRENT` (no limit; 2 in the container, more requests get a 503). Any bind outside loopback requires a key. Use a TLS proxy for remote access; there is no CORS allowance. All endpoints are stateless and write no files. JSON request bodies are limited to 8 MiB; request timeout is 30 seconds. Logs contain startup configuration, never imported file contents or tokens.
 
 | Method | Path | Input / output |
 | --- | --- | --- |
@@ -58,8 +58,16 @@ Configuration: `PORT` (8788), `OGS_HOST` (127.0.0.1), `OGS_API_TOKEN`, `OGS_UPST
 
 `/v1/health` is a public alias of `/health`. Existing root calculation and
 `/version` endpoints remain compatible aliases. Fetch the OpenAPI 3.0.3 document
-from `GET /v1/openapi.json` (authenticated when a token is configured). Its version
+from `GET /v1/openapi.json` (public). Its version
 comes from the same package manifest as the running server.
+
+| GET | `/v1/tools` | Every tool with its `inputSchema` |
+| POST | `/v1/tools/{name}` | Runs a tool; the body is its input. Incomplete input is a 422 |
+| POST | `/mcp` | The same tools as MCP over HTTP: one JSON message per request, no session |
+
+`/v1/tools` and `/mcp` follow the contract of every OpenAEC service: errors are
+`{error_code, melding, remedie}` (the older `error` and `code` stay), and a request
+from a web page (`Origin`) is refused. `/v1/openapi.json` is public, like health.
 
 | Method | Public data path | Input / output |
 | --- | --- | --- |
@@ -98,7 +106,7 @@ Reproducible external HTTP and MCP client tests: `node --test packages/core/test
 
 ## MCP / Claude
 
-Transport: newline-delimited JSON-RPC over stdio, MCP 2024-11-05. Tools: `parse_gef`, `validate_cpt`, `settlement`, `pad_foundation`. No resources, prompts, file access, persistent state, mutation or undo. Launch permissions come from the host OS account; none of these tools fetches remote URLs.
+Transport: newline-delimited JSON-RPC over stdio, or `POST /mcp` of the server. Tools: `parse_gef`, `validate_cpt`, `analyze_layers`, `settlement`, `pad_foundation`, `bro_search`, `bro_object`, `pdok_search`. The last three read public data; none writes. No resources, prompts, file access, persistent state, mutation or undo. Launch permissions come from the host OS account; none of these tools fetches remote URLs.
 
 Claude Desktop `claude_desktop_config.json` example (replace both absolute paths):
 
@@ -166,6 +174,9 @@ docker build -f deploy/Dockerfile -t geotechniek-core .
 # Set OGS_API_TOKEN in your shell first; Docker passes it without printing it.
 docker run --rm -p 127.0.0.1:8788:8788 --env OGS_API_TOKEN geotechniek-core
 ```
+
+Give the container `API_KEY_SHA256` instead when it should not know the key. It runs
+with a read-only file system (`--read-only --tmpfs /tmp`) and less than 1 GB.
 
 The container runs as `node`, exposes port 8788 and has an HTTP `/health`
 HEALTHCHECK. Binding outside loopback without a nonempty token fails at startup.

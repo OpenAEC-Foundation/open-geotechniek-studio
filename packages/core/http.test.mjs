@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { createApiServer } from "./dist/http.mjs";
 import { PublicDataClient } from "./dist/public-data.mjs";
@@ -24,7 +25,7 @@ async function fixture(t, fetcher, upstreamTimeoutMs) {
 test("v1 retains legacy results, public health, auth and an internally resolvable OpenAPI contract", async t => {
   const api = await fixture(t, () => { throw new Error("Unexpected network request"); });
   for (const path of ["/health", "/v1/health"]) assert.equal((await fetch(api.base + path)).status, 200);
-  for (const path of ["/v1/version", "/v1/openapi.json", "/v1/pdok/search?q=test", "/v1/bro/cpt/CPT000000036564"])
+  for (const path of ["/v1/version", "/v1/tools", "/v1/pdok/search?q=test", "/v1/bro/cpt/CPT000000036564"])
     assert.equal((await fetch(api.base + path)).status, 401);
   assert.deepEqual(await (await api.get("/version")).json(), await (await api.get("/v1/version")).json());
   const input = { thicknessM: 2, stressIncreaseKpa: 50, constrainedModulusMpa: 5 };
@@ -53,6 +54,44 @@ test("v1 retains legacy results, public health, auth and an internally resolvabl
   }
   walk(spec);
   assert.equal(new Set(ids).size, ids.length);
+});
+
+test("tools and MCP share one list, check their input and use the common error shape", async t => {
+  const key = "service-key";
+  const base = await listen(t, createApiServer({ tokenSha256: createHash("sha256").update(key).digest("hex"), maxConcurrent: 2, maxBodyBytes: 2 * 1024 * 1024,
+    fetcher: async () => { await new Promise((resolve) => setTimeout(resolve, 150)); return Response.json({ response: { docs: [] } }); } }));
+  const auth = { authorization: `Bearer ${key}`, "content-type": "application/json" };
+  const post = (path, body, extra = {}) => fetch(base + path, { method: "POST", headers: { ...auth, ...extra }, body: JSON.stringify(body) });
+  assert.equal((await fetch(base + "/v1/openapi.json")).status, 200);
+  assert.equal((await fetch(base + "/v1/tools", { headers: { authorization: "Bearer other" } })).status, 401);
+  const { tools } = await (await fetch(base + "/v1/tools", { headers: auth })).json();
+  assert.deepEqual(tools.map((tool) => tool.name), ["parse_gef", "validate_cpt", "analyze_layers", "settlement", "pad_foundation", "bro_search", "bro_object", "pdok_search"]);
+  assert.ok(tools.every((tool) => tool.annotations.readOnlyHint));
+  const input = { thicknessM: 2, stressIncreaseKpa: 50, constrainedModulusMpa: 5 };
+  assert.equal((await (await post("/v1/tools/settlement", input)).json()).settlementMm, 20);
+  for (const [path, body, status, code] of [
+    ["/v1/tools/settlement", { thicknessM: 2 }, 422, "ARGUMENT_ONGELDIG"], ["/v1/tools/settlement", { ...input, thicknessM: "2" }, 422, "ARGUMENT_ONGELDIG"],
+    ["/v1/tools/settlement", { ...input, extra: 1 }, 422, "ARGUMENT_ONGELDIG"], ["/v1/tools/bro_object", { id: "https://example.com" }, 422, "ARGUMENT_ONGELDIG"],
+    ["/v1/tools/parse_gef", { content: "?", filename: "a.txt" }, 422, "TOOL_MISLUKT"], ["/v1/tools/unknown", {}, 404, "TOOL_ONBEKEND"], ["/v1/nothing", {}, 404, "ROUTE_ONBEKEND"],
+    ["/v1/tools/parse_gef", { content: "x".repeat(2 * 1024 * 1024), filename: "a" }, 413, "LICHAAM_TE_GROOT"],
+  ]) {
+    const reply = await post(path, body);
+    assert.equal(reply.status, status, path);
+    const error = await reply.json();
+    assert.equal(error.error_code, code);
+    assert.ok(error.melding && "remedie" in error);
+  }
+  assert.equal((await post("/mcp", {}, { origin: "https://example.com" })).status, 403);
+  assert.equal((await fetch(base + "/mcp", { headers: auth })).status, 405);
+  const rpc = async (method, params, id = 1) => (await post("/mcp", { jsonrpc: "2.0", id, method, params })).json();
+  assert.equal((await rpc("initialize", { protocolVersion: "2025-06-18" })).result.protocolVersion, "2025-06-18");
+  assert.equal((await post("/mcp", { jsonrpc: "2.0", method: "notifications/initialized" })).status, 202);
+  assert.deepEqual((await rpc("tools/list")).result.tools, tools);
+  assert.equal(JSON.parse((await rpc("tools/call", { name: "settlement", arguments: input })).result.content[0].text).settlementMm, 20);
+  assert.equal((await rpc("tools/call", { name: "settlement", arguments: {} })).result.isError, true);
+  const replies = await Promise.all([1, 2, 3].map(() => post("/v1/tools/pdok_search", { q: "Rotterdam" })));
+  assert.deepEqual(replies.map((reply) => reply.status).sort(), [200, 200, 503]);
+  assert.equal((await post("/v1/tools/pdok_search", { q: "Rotterdam" })).status, 200, "a finished request makes room");
 });
 
 test("BRO object/search requests and PDOK search use fixed services and preserve source responses", async t => {
@@ -128,9 +167,9 @@ test("timeouts cover both response headers and a stalled response body", async t
 });
 
 test("CLI refuses remote unauthenticated binds and invalid upstream timeouts", () => {
-  for (const env of [{ OGS_HOST: "0.0.0.0", OGS_API_TOKEN: "" }, { OGS_UPSTREAM_TIMEOUT_MS: "0" }, { OGS_UPSTREAM_TIMEOUT_MS: "NaN" }]) {
+  for (const env of [{ OGS_HOST: "0.0.0.0", OGS_API_TOKEN: "" }, { OGS_UPSTREAM_TIMEOUT_MS: "0" }, { OGS_UPSTREAM_TIMEOUT_MS: "NaN" }, { API_KEY_SHA256: "not-a-hash" }, { OGS_MAX_CONCURRENT: "0" }]) {
     const child = spawnSync(process.execPath, ["dist/server.mjs"], { cwd: new URL(".", import.meta.url), env: { ...process.env, ...env }, timeout: 5000 });
     assert.notEqual(child.status, 0);
-    assert.match(child.stderr.toString(), /OGS_API_TOKEN|OGS_UPSTREAM_TIMEOUT_MS/);
+    assert.match(child.stderr.toString(), /OGS_API_TOKEN|OGS_UPSTREAM_TIMEOUT_MS|API_KEY_SHA256|OGS_MAX_CONCURRENT/);
   }
 });
