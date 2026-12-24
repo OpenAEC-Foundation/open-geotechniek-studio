@@ -1,11 +1,13 @@
 // Export van de draagvermogentabel voor Pile Plan Studio: twee CSV-bestanden volgens het standaard-tabelcontract
-// (UTF-8, komma als scheiding, punt als decimaalteken, kopregel optioneel):
-//   sonderingen.csv       ID,X,Y              — numerieke ID, RD (EPSG:28992) in millimeters
-//   funderingsadvies.csv  CPT ID,Tip,Size,FRD — paalpunt in m NAP (hele mm), maat in mm, Rc;net;d in kN
-// Een ontbrekende weerstand krijgt een lege FRD-cel (Pile Plan Studio slaat die rij over met een waarschuwing),
-// zodat die nooit met een berekende nul verward wordt.
+// (UTF-8, komma als scheiding, punt als decimaalteken):
+//   sonderingen.csv       ID,X,Y,CPT Source ID                 — RD (EPSG:28992) in millimeters
+//   funderingsadvies.csv  CPT ID,Tip,Size,FRD,CPT Source ID    — paalpunt in m NAP (hele mm), maat in mm, Rc;net;d in kN
+//   met een trekberekening: CPT ID,Tip,Size,FRD,Rt;d,CPT Source ID
+// Pile Plan Studio koppelt op CPT Source ID. De numerieke ID blijft voor versies die die kolom nog niet kennen.
+// Een ontbrekende weerstand krijgt een lege cel, zodat die nooit met een berekende nul verward wordt.
 import type { Cpt } from "../../../types/cpt";
-import { invalidReason, type CapacityMatrix } from "./capacity-table";
+import type { CapacityMatrix } from "./capacity-table";
+import { adviceRows, type TensionSource } from "./pile-advice";
 
 export interface PilePlanMissing { cptId: string; sizeMm: number; toeNap: number; reason: string }
 export interface PilePlanExport {
@@ -15,10 +17,12 @@ export interface PilePlanExport {
   ids: { cptId: string; id: number }[];
   /** Sonderingen zonder bruikbare RD-positie; ze staan in geen van beide bestanden. */
   noPosition: string[];
-  /** Combinaties zonder berekende weerstand (lege FRD-cel). */
+  /** Combinaties zonder berekende drukweerstand (lege FRD-cel). */
   missing: PilePlanMissing[];
-  /** Aantal rijen met een berekende weerstand. */
+  /** Aantal rijen met een berekende drukweerstand. */
   rows: number;
+  /** Aantal rijen met een berekende trekweerstand; null zonder trekberekening. */
+  tensionRows: number | null;
 }
 
 /**
@@ -33,31 +37,29 @@ export function pilePlanIds(cptIds: string[]): Map<string, number> {
 
 const mm = (v: number) => String(Math.round(v * 1000));
 const tip = (v: number) => (Math.round(v * 1000) / 1000).toFixed(3);
-const kn = (v: number) => (Math.round(v * 10) / 10).toFixed(1);
+const kn = (v: number | null | undefined) => (v === null || v === undefined ? "" : (Math.round(v * 10) / 10).toFixed(1));
+const text = (v: string) => (/[",;\r\n]|^\s|\s$/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
 /** Beide CSV-bestanden uit de gerekende tabel van het hoofdtype. */
-export function buildPilePlanExport(m: CapacityMatrix, cpts: Map<string, Cpt>): PilePlanExport {
+export function buildPilePlanExport(m: CapacityMatrix, cpts: Map<string, Cpt>, tension: TensionSource | null = null): PilePlanExport {
   const ids = pilePlanIds(m.cpts.map((c) => c.cptId));
-  const noPosition: string[] = [];
-  const cptRows: string[] = ["ID,X,Y"], adviceRows: string[] = ["CPT ID,Tip,Size,FRD"];
-  const missing: PilePlanMissing[] = [];
-  let rows = 0;
-  for (const c of m.cpts) {
-    const pos = cpts.get(c.cptId)?.position;
-    if (!pos || !Number.isFinite(pos.x_rd) || !Number.isFinite(pos.y_rd)) { noPosition.push(c.cptId); continue; }
-    const id = ids.get(c.cptId)!;
-    cptRows.push(`${id},${mm(pos.x_rd)},${mm(pos.y_rd)}`);
-    m.sizesMm.forEach((size, si) => m.toeNaps.forEach((toe, li) => {
-      const r = c.cells[si][li].result;
-      const ok = !c.missing && r.ok && Number.isFinite(r.summary.rcNetD);
-      adviceRows.push(`${id},${tip(toe)},${Math.round(size)},${ok ? kn(r.summary.rcNetD) : ""}`);
-      if (ok) rows += 1;
-      else missing.push({ cptId: c.cptId, sizeMm: size, toeNap: toe, reason: c.missing ? "sondering ontbreekt" : invalidReason(r.error, r.errorCode) });
-    }));
+  const placed = m.cpts.map((c) => c.cptId).filter((id) => { const p = cpts.get(id)?.position; return p && Number.isFinite(p.x_rd) && Number.isFinite(p.y_rd); });
+  // De bron-ID is de naam waaronder de sondering in het project staat (bij de BRO het BRO-ID): die verandert niet.
+  const seen = new Set<string>();
+  for (const id of placed) {
+    if (seen.has(id.trim())) throw new Error(`Twee sonderingen hebben dezelfde bron-ID: ${id.trim()}.`);
+    seen.add(id.trim());
   }
+  const cptRows = placed.map((id) => { const p = cpts.get(id)!.position!; return `${ids.get(id)},${mm(p.x_rd)},${mm(p.y_rd)},${text(id.trim())}`; });
+  const rows = adviceRows(m, cpts, tension).filter((r) => placed.includes(r.cptId));
+  const adviceLines = rows.map((r) => [ids.get(r.cptId), tip(r.toeNap), Math.round(r.sizeMm), kn(r.rcNetDKn), ...(tension ? [kn(r.rtDKn)] : []), text(r.cptId.trim())].join(","));
   return {
-    cptsCsv: cptRows.join("\n") + "\n", adviceCsv: adviceRows.join("\n") + "\n",
-    ids: m.cpts.filter((c) => !noPosition.includes(c.cptId)).map((c) => ({ cptId: c.cptId, id: ids.get(c.cptId)! })),
-    noPosition, missing, rows,
+    cptsCsv: ["ID,X,Y,CPT Source ID", ...cptRows].join("\n") + "\n",
+    adviceCsv: [`CPT ID,Tip,Size,FRD,${tension ? "Rt;d," : ""}CPT Source ID`, ...adviceLines].join("\n") + "\n",
+    ids: placed.map((cptId) => ({ cptId, id: ids.get(cptId)! })),
+    noPosition: m.cpts.map((c) => c.cptId).filter((id) => !placed.includes(id)),
+    missing: rows.flatMap((r) => (r.rcNetDKn === null ? [{ cptId: r.cptId, sizeMm: r.sizeMm, toeNap: r.toeNap, reason: r.reason ?? "" }] : [])),
+    rows: rows.filter((r) => r.rcNetDKn !== null).length,
+    tensionRows: tension ? rows.filter((r) => typeof r.rtDKn === "number").length : null,
   };
 }

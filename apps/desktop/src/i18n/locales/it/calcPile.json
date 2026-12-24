@@ -210,13 +210,18 @@
   "pilePlan": {
     "button": "Esporta per Pile Plan Studio (CSV)",
     "filter": "CSV per Pile Plan Studio",
+    "group": "La resistenza a trazione vale per un gruppo di pali con maglia di {{x}} × {{y}} m, non per un palo singolo.",
     "hint": "Due file: sonderingen.csv (ID, X, Y in RD, millimetri) e funderingsadvies.csv (ID CPT, punta in m NAP, dimensione in mm, Rc;net;d in kN) del tipo principale.",
     "ids": "ID delle prove CPT in entrambi i file: {{list}}",
     "missing": "{{n}} combinazioni senza resistenza calcolata (cella FRD vuota, non zero)",
     "more": "e altre {{n}}",
     "noPosition": "Senza posizione RD, non esportate: {{list}}",
+    "noTension": "nessuna, solo compressione",
     "noneWithPosition": "Nessuna prova CPT ha una posizione RD; non è stato esportato nulla.",
     "onlyFirst": "È stato scritto solo sonderingen.csv; funderingsadvies.csv è stato annullato.",
+    "tension": "Resistenza a trazione Rt;d da",
+    "tensionTypes": "La compressione è calcolata per {{pile}}, la trazione per {{tension}}. Verificare che sia lo stesso palo.",
+    "tensionWritten": "Con resistenza a trazione calcolata: {{n}}.",
     "written": "Scritti: {{cpts}} prove CPT e {{rows}} resistenze. X e Y sono in RD in millimetri."
   },
   "profile": {

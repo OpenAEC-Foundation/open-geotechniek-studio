@@ -22,7 +22,11 @@
     "github": "GitHub",
     "license": "Licens",
     "stichting": "Stiftelsen OpenAEC Foundation (NL)",
-    "copyright": "© 2026 OpenAEC Foundation. Kod: MIT. Innehåll: CC BY-SA 4.0."
+    "copyright": "© 2026 OpenAEC Foundation. Kod: MIT. Innehåll: CC BY-SA 4.0.",
+    "schema": "IFCX-schema {{version}}",
+    "fileSchema": "{{name}}: gjord med schema {{version}}",
+    "fileNoSchema": "{{name}}: utan schemaversion",
+    "fileSchemaDiffers": "Filens huvud anger en annan version."
   },
   "importPanel": {
     "title": "Importera",

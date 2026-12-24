@@ -131,6 +131,8 @@ export interface PileInput {
     extraTypes?:Array<{pileTypeId:string;sizesMm:number[]}>;
     /** Voorbeeldberekeningen die volledig in de uitdraai komen; daarna alleen de tabellen. */
     examples?:Array<{cptId:string;sizeMm:number;toeNap:number}>;
+    /** Trekberekening (id) waarvan de trekweerstand met dit advies meegaat; ontbrekend = alleen druk. */
+    tensionCalcId?:string;
   };
   /** Ontbrekend: behoud het bestaande projectmodel. */
   standard?: "nen-6743-1991" | "nen-6743-2006" | "nen-9997-2012" | "nen-9997-2017" | "nen-9997-2025";

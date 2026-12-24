@@ -9,6 +9,7 @@ import {
   getAllLayerLive,
 } from "./tekeningState";
 import { useCalculationsStore } from "../calc/framework/store";
+import { projectAdvice } from "../calc/modules/pile-bearing-capacity/pile-advice";
 import { toIfcxArray } from "../calc/framework/persistence";
 import { subsurfaceForProject } from "../components/soil3d/subsurface/store";
 import { isObject, nodesText, writeNodes, type NodePaths } from "../ifcx/projectNodes";
@@ -108,7 +109,11 @@ export const activeProjectPayload = (docId?: string) => projectPayload(projectDo
 /** De tekst die de app van het project maakt, in de opbouw van zijn bestand. Dezelfde inhoud geeft dezelfde tekst. */
 export function projectText(doc: ProjectDocument, layout: Layout, paths: NodePaths, meta: ProjectMeta = doc.meta): string {
   const payload = projectPayload(doc, meta);
-  if (layout.kind === "nodes") return nodesText(writeNodes(payload, paths));
+  if (layout.kind === "nodes") {
+    // Het berekende advies gaat mee voor tools als Pile Plan Studio; bij het openen rekent deze app het zelf weer uit.
+    const advice = projectAdvice(useCalculationsStore.getState().byDoc.get(doc.id) ?? [], doc.cpts);
+    return nodesText(writeNodes({ ...payload, advice }, paths));
+  }
   if (layout.kind === "plain") return JSON.stringify(payload, null, 2);
   // Een ouder bestand met het hele project op één plek. openaec-file zet dit in het bestand zoals het was.
   const file = layout.kind === "header"
