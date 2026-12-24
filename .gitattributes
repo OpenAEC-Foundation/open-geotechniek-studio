@@ -4,3 +4,4 @@ openaec/** text eol=lf
 apps/desktop/src/openaec-kit/** text=auto eol=lf
 apps/desktop/src/store/__fixtures__/** text eol=lf
 openaec/**/fonts/** -text
+docs/voorbeelden/** text eol=lf

@@ -210,13 +210,18 @@
   "pilePlan": {
     "button": "Exporteer voor Pile Plan Studio (CSV)",
     "filter": "CSV voor Pile Plan Studio",
-    "hint": "Twee bestanden: sonderingen.csv (ID, X, Y in RD, millimeters) en funderingsadvies.csv (CPT ID, punt in m NAP, maat in mm, Rc;net;d in kN) van het hoofdtype.",
+    "group": "De trekweerstand geldt voor een paalgroep met een stramien van {{x}} × {{y}} m, niet voor een losse paal.",
+    "hint": "Twee bestanden: sonderingen.csv (ID, X, Y in RD, millimeters, bron-ID) en funderingsadvies.csv (CPT ID, punt in m NAP, maat in mm, Rc;net;d in kN) van het hoofdtype.",
     "ids": "Sonderings-ID’s in beide bestanden: {{list}}",
     "missing": "{{n}} combinaties zonder berekende weerstand (lege FRD-cel, geen nul)",
     "more": "en nog {{n}}",
     "noPosition": "Zonder RD-positie, niet geëxporteerd: {{list}}",
+    "noTension": "geen, alleen druk",
     "noneWithPosition": "Geen van de sonderingen heeft een RD-positie; er is niets geëxporteerd.",
     "onlyFirst": "Alleen sonderingen.csv is geschreven; funderingsadvies.csv is geannuleerd.",
+    "tension": "Trekweerstand Rt;d uit",
+    "tensionTypes": "Druk is berekend voor {{pile}}, trek voor {{tension}}. Controleer dat dit dezelfde paal is.",
+    "tensionWritten": "Met een berekende trekweerstand: {{n}}.",
     "written": "Geschreven: {{cpts}} sonderingen en {{rows}} weerstanden. X en Y staan in RD in millimeters."
   },
   "profile": {

@@ -21,6 +21,14 @@ export const IFCX_IMPORTS = [
   `https://github.com/OpenAEC-Foundation/ifcx-schema/releases/download/v${SCHEMA_RELEASE}/openaec.ifcx`,
 ] as const;
 
+/** De schemaversie waarmee een IFCX-bestand is geschreven: uit `imports`, bij oudere bestanden uit de kop. */
+export function schemaRelease(file: unknown): { release: string | null; differs: boolean } {
+  const { imports, header } = (file ?? {}) as { imports?: { uri?: string }[]; header?: { openaecSchema?: unknown } };
+  const named = (Array.isArray(imports) ? imports : []).map((i) => /\/ifcx-schema\/releases\/download\/v([\d.]+)\//.exec(i?.uri ?? "")?.[1]).find(Boolean) ?? null;
+  const old = /\d+\.\d+\.\d+/.exec(String(header?.openaecSchema ?? ""))?.[0] ?? null;
+  return { release: named ?? old, differs: !!named && !!old && named !== old };
+}
+
 const S = (dataType: SchemaValue["dataType"], quantityKind?: SchemaValue["quantityKind"]): SchemaValue => (quantityKind ? { dataType, quantityKind } : { dataType });
 const opt = (value: SchemaValue): SchemaValue => ({ ...value, optional: true });
 const obj = (values: Record<string, SchemaValue>): SchemaValue => ({ dataType: "Object", objectRestrictions: { values } });
@@ -49,6 +57,13 @@ export const PROJECT_FILE = "openaec::geotechniek::projectFile";
 
 /** Eigen begrippen van Open Geotechniek Studio. */
 export const OWN_SCHEMAS: IfcxSchemas = {
+  // Waar een funderingsadvies vandaan komt; de weerstanden zelf staan in openaec::foundation::bearingAdvice.
+  "openaec::geotechniek::advice": {
+    value: obj({
+      calculation: ref, pileTypeId: text, pileType: text, standard: opt(text), compression: text, verticalDatum: text, coordinateSystem: text,
+      tension: opt(text), tensionCalculation: opt(ref), tensionPileType: opt(text), pileGroup: opt(obj({ spacingXM: real, spacingYM: real })),
+    }),
+  },
   "openaec::geotechniek::bore": { value: record({ id: text, layers: arr(S("Object")), metadata: S("Object"), position: opt(S("Object")), final_depth: opt(length), groundwater_depth: opt(length) }) },
   "openaec::geotechniek::calculation": {
     value: record({ id: text, module_id: text, name: text, input: opt(S("Object")), created_at: opt(text), updated_at: opt(text), cpt_refs: opt(arr(text)), bore_refs: opt(arr(text)) }),

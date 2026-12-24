@@ -930,6 +930,20 @@ export function attachDissipationTest(test: DissipationTest, preferDocId: string
 }
 
 /**
+ * Een andere sondering met een naam die het project al kent krijgt een volgnummer, zodat geen van beide verdwijnt.
+ * Dezelfde sondering (op minder dan een meter) vervangt de vorige, zoals bij opnieuw inlezen.
+ */
+function keptApart(cpts: Map<string, Cpt>, cpt: Cpt): Cpt {
+  const elsewhere = (other?: Cpt) => {
+    const a = other?.position, b = cpt.position;
+    return !!a && !!b && Math.hypot(a.x_rd - b.x_rd, a.y_rd - b.y_rd) > 1;
+  };
+  let id = cpt.id;
+  for (let n = 2; elsewhere(cpts.get(id)); n++) id = `${cpt.id} (${n})`;
+  return id === cpt.id ? cpt : { ...cpt, id };
+}
+
+/**
  * Zet een al opgebouwde sondering in het actieve project, of opent haar als
  * losse tab als er geen project actief is. Gebruikt door het inlezen van
  * bestanden.
@@ -966,6 +980,7 @@ export function placeCpt(cpt: Cpt, filename: string, targetDocId: string | null 
     const target = s.documents.find((d) => d.id === active.id);
     if (!target || target.kind !== "project") return s;
     const next = new Map(target.cpts);
+    cpt = keptApart(target.cpts, cpt);
     next.set(cpt.id, cpt);
     const documents = s.documents.map((d) => {
       if (d.id !== target.id || d.kind !== "project") return d;
@@ -1411,7 +1426,8 @@ export async function mergeIntoNewProject(
     // Build the project document containing both CPTs (existing first).
     const cpts = new Map<string, Cpt>();
     cpts.set(existingCpt.id, existingCpt);
-    cpts.set(newCpt.id, newCpt);
+    const added = keptApart(cpts, newCpt);
+    cpts.set(added.id, added);
     const meta: ProjectMeta = {
       ...DEFAULT_PROJECT_META,
       title: i18next.t("common:newProjectWithCpts", { defaultValue: "Nieuw project ({{count}} sonderingen)", count: cpts.size }),
@@ -1424,7 +1440,7 @@ export async function mergeIntoNewProject(
       meta,
       cpts,
       bores: new Map(),
-      activeCptId: newCpt.id,
+      activeCptId: added.id,
     };
     createdDoc = projectDoc;
 

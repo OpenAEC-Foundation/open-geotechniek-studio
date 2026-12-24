@@ -1,3 +1,4 @@
+import { IFCX_IMPORTS, SCHEMA_RELEASE, schemaRelease } from "./schema";
 import { describe, expect, it } from "vitest";
 import type { Cpt, ProjectMeta } from "../types/cpt";
 import { buildSoilModel } from "../components/soil3d/soilModel";
@@ -181,4 +182,12 @@ describe("buildProjectIfcx", () => {
     expect(stableUuid("x")).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(stableUuid("x")).not.toBe(stableUuid("y"));
   });
+});
+
+it("leest de schemaversie uit imports, en bij oudere bestanden uit de kop", () => {
+  const imports = [{ uri: IFCX_IMPORTS[0] }];
+  expect(schemaRelease({ imports, header: {} })).toEqual({ release: SCHEMA_RELEASE, differs: false });
+  expect(schemaRelease({ imports, header: { openaecSchema: "v2026.52.0" } })).toEqual({ release: SCHEMA_RELEASE, differs: true });
+  expect(schemaRelease({ imports: [], header: { openaecSchema: "2026.52.0" } })).toEqual({ release: "2026.52.0", differs: false });
+  expect(schemaRelease({ imports: [{ uri: "urn:example:ifcpp:1.0.0" }] })).toEqual({ release: null, differs: false });
 });
