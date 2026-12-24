@@ -1,14 +1,12 @@
 name: CI
 
 # Snelle poort op elke push/PR naar main: typecheck + unit-tests van de
-# frontend. Bewust GEEN cargo build — die heeft de crates-warehouse-
-# checkout en een volledige Tauri-toolchain nodig (zie release.yml) en
-# duurt tienvoudig; die dekking komt bij de release-build.
+# frontend, en de tests van de native kant (src-tauri) op Linux. De
+# volledige build met installers staat in release.yml.
 on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read
@@ -81,6 +79,33 @@ jobs:
             fi
           done
           echo "Publieke bundle bevat paaldraagvermogen; poer en zetting zijn uitgesloten."
+
+  native-app:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: app
+      - uses: actions/checkout@v5
+        with:
+          repository: OpenAEC-Foundation/crates-warehouse
+          ref: 6e8738c075719e2fc8fcf918d969406f98927b07
+          path: crates-warehouse
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/apps/desktop/src-tauri
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libssl-dev build-essential
+      - name: Tests of the native side
+        working-directory: app/apps/desktop
+        env:
+          CARGO_PROFILE_DEV_DEBUG: 0
+        run: |
+          mkdir -p dist
+          cargo test --locked --lib --manifest-path src-tauri/Cargo.toml
 
   native-sdk:
     strategy:
