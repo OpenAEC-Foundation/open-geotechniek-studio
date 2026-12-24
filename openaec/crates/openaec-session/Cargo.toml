@@ -1,0 +1,26 @@
+[package]
+name = "openaec-session"
+version = "2026.45.0"
+edition = "2021"
+description = "An OpenAEC tool without a window: open, change, undo and save its .ifcx without losing anything. The tool brings its own commands, in Rust or as a bundle of its TypeScript"
+license = "LGPL-3.0-only"
+publish = false
+
+[features]
+# A tool whose module is TypeScript: it runs inside the program, so nobody has to install Node.
+js = ["dep:v8", "dep:deno_core_icudata", "dep:getrandom", "dep:url"]
+
+[dependencies]
+serde_json = "1"
+openaec-command = { path = "../openaec-command" }
+openaec-file = { path = "../openaec-file" }
+v8 = { version = "158.1", optional = true }
+# The dates, numbers and languages of that V8: its first number is the ICU of the engine (`set_common_data_78`).
+deno_core_icudata = { version = "0.78", optional = true }
+url = { version = "2", optional = true }
+getrandom = { version = "0.3", optional = true }
+
+[[test]]
+name = "tool"
+path = "tests/tool/main.rs"
+required-features = ["js"]

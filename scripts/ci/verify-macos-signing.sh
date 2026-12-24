@@ -12,5 +12,10 @@ codesign --verify --deep --strict --verbose=2 "$app"
 codesign -dv --verbose=4 "$app" 2>&1 | grep -F 'Authority=Developer ID Application:'
 spctl --assess --type execute --verbose=4 "$app"
 xcrun stapler validate "$app"
-architectures=$(lipo -archs "$app/Contents/MacOS/open-geo-studio")
-for arch in x86_64 arm64; do [[ " $architectures " == *" $arch "* ]]; done
+for program in open-geo-studio geo-cli; do
+  architectures=$(lipo -archs "$app/Contents/MacOS/$program")
+  for arch in x86_64 arm64; do [[ " $architectures " == *" $arch "* ]]; done
+done
+# geo-cli runs the module of the app in V8; without this right the hardened runtime stops it.
+codesign -d --entitlements - "$app/Contents/MacOS/geo-cli" 2>/dev/null | grep -F 'com.apple.security.cs.allow-jit'
+"$app/Contents/MacOS/geo-cli" run --cmd document.inspect

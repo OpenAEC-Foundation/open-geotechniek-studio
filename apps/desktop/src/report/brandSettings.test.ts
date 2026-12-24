@@ -1,34 +1,34 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { applyBrandMode, getBrandMode, saveOwnBrand, setBrandMode } from "./brandSettings";
-import { DEFAULT_BRAND, mergeBrand, useReportBrand } from "./reportBrand";
+import { DEFAULT_BRAND, mergeBrand, reportBrand } from "./reportBrand";
 
 const png = "data:image/png;base64,iVBORw0KGgo=";
 const jpg = "data:image/jpeg;base64,/9j/4AAQ";
 
 describe("bron van de huisstijl", () => {
-  beforeEach(() => { window.localStorage.clear(); useReportBrand.getState().reset(); });
+  beforeEach(() => { window.localStorage.clear(); reportBrand.getState().reset(); });
 
   it("begint met de standaard OpenAEC-stijl", async () => {
     expect(await getBrandMode()).toBe("standaard");
-    expect(useReportBrand.getState().brand.organization).toBe(DEFAULT_BRAND.organization);
+    expect(reportBrand.getState().brand.organization).toBe(DEFAULT_BRAND.organization);
   });
 
   it("past een eigen huisstijl met voorblad en briefpapier direct toe en gaat terug naar standaard", async () => {
     await setBrandMode("eigen");
     await saveOwnBrand({ organization: "Bureau Eigen", accent: [10, 20, 30], logoDataUrl: png, coverImage: jpg, pageImage: jpg });
-    let b = useReportBrand.getState().brand;
+    let b = reportBrand.getState().brand;
     expect(b.organization).toBe("Bureau Eigen");
     expect(b.accent).toEqual([10, 20, 30]);
     expect(b.coverImage).toBe(jpg);
     expect(b.pageImage).toBe(jpg);
-    expect(useReportBrand.getState().source).toBe("Eigen huisstijl");
+    expect(reportBrand.getState().source).toBe("Eigen huisstijl");
     await setBrandMode("standaard");
-    b = useReportBrand.getState().brand;
+    b = reportBrand.getState().brand;
     expect(b.organization).toBe(DEFAULT_BRAND.organization);
     expect(b.coverImage).toBeUndefined();
     // De eigen huisstijl blijft bewaard voor een volgende keer.
     await applyBrandMode("eigen");
-    expect(useReportBrand.getState().brand.organization).toBe("Bureau Eigen");
+    expect(reportBrand.getState().brand.organization).toBe("Bureau Eigen");
   });
 
   it("weigert achtergronden die geen afbeelding zijn", () => {

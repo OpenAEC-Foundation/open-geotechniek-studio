@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useCptStore } from "../store/useCptStore";
 import "./StatusBar.css";
-import { useReportBrand } from "../report/reportBrand";
+import { useReportBrand } from "../report/useReportBrand";
 import { openSettings } from "./settings/SettingsDialog";
 import { StudioMcpIndicator } from "../mcp/StudioMcpIndicator";
 

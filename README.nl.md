@@ -134,6 +134,19 @@ De app stuurt geen gebruiksgegevens. Verbinding maakt hij alleen voor wat de geb
 en PDOK (sonderingen, boringen, kaarten, adressen), de kaartachtergronden, de ondergrondmodellen,
 het feedbackformulier en, na aanmelden, de omgeving van het bedrijf.
 
+## Opdrachtregel
+
+`geo-cli` wordt naast de app geïnstalleerd en werkt zonder venster: GEF en BRO-XML lezen, berekeningen toevoegen en wijzigen, en rapporten en `.ifcx` schrijven. Een script, een AI-assistent en een ander programma gebruiken dezelfde opdrachten; `geo-cli commands` noemt ze.
+
+```
+geo-cli commands
+geo-cli run --in project.ifcx --cmd 'calculation.add={"module":"tension-pile"}' --cmd 'report.export={"path":"C:/work/report.pdf"}' --out project.ifcx --overwrite
+geo-cli mcp --headless --read-root C:/work --write-root C:/work
+geo-cli serve
+```
+
+`mcp` en `serve` lezen en schrijven alleen in de mappen die je noemt. Ze werken op een bestand, niet op het geopende venster: daarvoor is `--mcp-studio` hierboven. De overzichtskaart in een rapport toont het RD-raster zonder luchtfoto, omdat de module niet bij het netwerk kan.
+
 ## Testen en betrouwbaarheid
 
 - **707 unit- en componenttests in 86 bestanden** in `apps/desktop/src`, met Vitest bij elke pull request en elke push naar `main`.

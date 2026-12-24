@@ -7,7 +7,7 @@
 import { load, type Store } from "@tauri-apps/plugin-store";
 import { getSetting, setSetting } from "../store";
 import { IS_TAURI } from "../utils/platform";
-import { useReportBrand, type ReportBrand } from "./reportBrand";
+import { reportBrand, type ReportBrand } from "./reportBrand";
 import { applyStyle, chosenStyle, cloudStatus, fetchStyle } from "./companyBrand";
 
 export type BrandMode = "standaard" | "eigen" | "bedrijf";
@@ -30,7 +30,7 @@ export async function getOwnBrand(): Promise<Partial<ReportBrand>> {
 export async function saveOwnBrand(brand: Partial<ReportBrand>) {
   if (IS_TAURI) await (await brandStore()).set(KEY_OWN, brand);
   else window.localStorage.setItem(BROWSER_KEY, JSON.stringify(brand));
-  if ((await getBrandMode()) === "eigen") useReportBrand.getState().setBrand(brand, "Eigen huisstijl");
+  if ((await getBrandMode()) === "eigen") reportBrand.getState().setBrand(brand, "Eigen huisstijl");
 }
 
 export async function getBrandMode(): Promise<BrandMode> {
@@ -48,7 +48,7 @@ export async function setBrandMode(mode: BrandMode) {
 }
 
 export async function applyBrandMode(mode: BrandMode) {
-  const state = useReportBrand.getState();
+  const state = reportBrand.getState();
   if (mode === "eigen") state.setBrand(await getOwnBrand(), "Eigen huisstijl");
   else if (mode === "bedrijf") {
     const style = await chosenStyle();
@@ -70,6 +70,6 @@ export async function initBrand() {
     const fresh = await fetchStyle(host, tradeName || null, false);
     if ((await getBrandMode()) === "bedrijf") await applyStyle(fresh);
   } catch (err) {
-    useReportBrand.setState({ error: err instanceof Error ? err.message : String(err) });
+    reportBrand.setState({ error: err instanceof Error ? err.message : String(err) });
   }
 }

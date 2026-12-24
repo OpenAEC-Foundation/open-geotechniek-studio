@@ -73,6 +73,9 @@
       "../../../THIRD-PARTY-NOTICES.txt": "licenses/THIRD-PARTY-NOTICES.txt",
       "../../../licenses/**/*": "licenses/third-party/"
     },
+    "macOS": {
+      "entitlements": "Entitlements.plist"
+    },
     "windows": {
       "webviewInstallMode": {
         "type": "embedBootstrapper",

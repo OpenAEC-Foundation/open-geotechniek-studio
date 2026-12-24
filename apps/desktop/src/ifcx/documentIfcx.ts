@@ -4,7 +4,7 @@
 // en de MCP-tool, zodat ze allemaal hetzelfde bestand opleveren.
 import type { Cpt, ProjectMeta } from "../types/cpt";
 import { buildSoilModel, type SoilModel } from "../components/soil3d/soilModel";
-import { useCalculationsStore } from "../calc/framework/store";
+import type { CalculationInstance } from "../calc/framework/types";
 import { computePile } from "../calc/modules/pile-bearing-capacity/compute";
 import { pileTypeName, resolvePileType } from "../calc/modules/pile-bearing-capacity/catalog";
 import type { PileInput } from "../calc/modules/pile-bearing-capacity/types";
@@ -16,11 +16,11 @@ export interface IfcxSource {
   id: string;
   meta: ProjectMeta;
   cpts: Cpt[];
+  calculations: CalculationInstance[];
 }
 
 /** Criterium voor de draagkrachtige laag: uit een funderingsadvies, anders de standaard. */
-export function bearingCriterion(docId: string): { qcMpa: number; minThicknessM: number } {
-  const calcs = useCalculationsStore.getState().byDoc.get(docId) ?? [];
+export function bearingCriterion(calcs: CalculationInstance[]): { qcMpa: number; minThicknessM: number } {
   const advice = calcs.find((c) => c.moduleId === "foundation-advice");
   const input = advice?.input as { bearingQcMpa?: number; bearingMinThicknessM?: number } | undefined;
   return {
@@ -30,8 +30,7 @@ export function bearingCriterion(docId: string): { qcMpa: number; minThicknessM:
 }
 
 /** Palen uit de paalberekeningen van het document, met Rc;net;d als die berekend is. */
-export function pilesOf(docId: string, cpts: Cpt[]): PileExport[] {
-  const calcs = useCalculationsStore.getState().byDoc.get(docId) ?? [];
+export function pilesOf(calcs: CalculationInstance[], cpts: Cpt[]): PileExport[] {
   const byId = new Map(cpts.map((c) => [c.id, c]));
   return calcs
     .filter((c) => c.moduleId === "pile-bearing-capacity")
@@ -55,7 +54,7 @@ export function pilesOf(docId: string, cpts: Cpt[]): PileExport[] {
 
 /** Bouwt het IFCX-document; geeft ook het grondmodel terug (null zonder sonderingen). */
 export function documentIfcx(source: IfcxSource, timestamp = new Date().toISOString()): { doc: IfcxDocument; model: SoilModel | null } {
-  const criterion = bearingCriterion(source.id);
+  const criterion = bearingCriterion(source.calculations);
   let model: SoilModel | null = null;
   if (source.cpts.length) {
     try {
@@ -68,7 +67,7 @@ export function documentIfcx(source: IfcxSource, timestamp = new Date().toISOStr
     meta: source.meta,
     cpts: source.cpts,
     model,
-    piles: pilesOf(source.id, source.cpts),
+    piles: pilesOf(source.calculations, source.cpts),
     zoneName: (z) => zoneName(z),
     timestamp,
     version: APP_VERSION,

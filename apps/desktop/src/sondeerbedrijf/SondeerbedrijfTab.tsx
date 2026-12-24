@@ -5,7 +5,7 @@ import RibbonGroup from "../components/ribbon/RibbonGroup";
 import RibbonButton from "../components/ribbon/RibbonButton";
 import { useCptStore } from "../store/useCptStore";
 import { reports } from "../utils/platform";
-import { useReportBrand } from "../report/reportBrand";
+import { useReportBrand } from "../report/useReportBrand";
 import { COMPANY_CHANGED_EVENT, openCompanyProfile } from "./CompanyDialog";
 import { matchCoordinates, parseCoordinates, withPosition } from "./coordinates";
 import { CPT_REPORT_SECTIONS, loadProfile } from "./profile";

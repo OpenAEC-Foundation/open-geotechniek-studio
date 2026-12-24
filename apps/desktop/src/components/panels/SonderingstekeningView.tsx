@@ -21,7 +21,7 @@ import PdfCropDialog from "./PdfCropDialog";
 import OffertesDialog from "./OffertesDialog";
 import IfcxPreviewDialog from "./IfcxPreviewDialog";
 import "./SonderingstekeningView.css";
-import { useReportBrand } from "../../report/reportBrand";
+import { useReportBrand } from "../../report/useReportBrand";
 import {
   getPlaceSoort,
   resolveSoort,

@@ -211,7 +211,7 @@ describe("wat een ander in het bestand zette", () => {
   it("leest de sonderingen uit de eigen export", async () => {
     const id = everything();
     const doc = projectDocument(id);
-    await openContentByFilename(documentIfcxText({ id, meta: doc.meta, cpts: [...doc.cpts.values()] }), "export.ifcx");
+    await openContentByFilename(documentIfcxText({ id, meta: doc.meta, cpts: [...doc.cpts.values()], calculations: [] }), "export.ifcx");
     expect(projectDocument().cpts.get("S01")).toMatchObject({ position: { x_rd: 120000.123 }, points: expect.arrayContaining([expect.objectContaining({ depth: 0.06, qc: 0 })]) });
   });
 });

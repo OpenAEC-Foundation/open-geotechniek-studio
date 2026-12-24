@@ -32,8 +32,18 @@ Three.js
   licenses/three-MIT.txt, available offline in the desktop frontend as well.
 - Used for the interactive pile geometry and spring selection.
 
-openaec-file
-- Source: OpenAEC Blueprint (OpenAEC Foundation), copied unchanged to openaec/crates/openaec-file;
+xmldom
+- Source: https://github.com/xmldom/xmldom
+- MIT License: licenses/xmldom-MIT.txt.
+- Reads BRO-XML in geo-cli, where there is no browser.
+
+V8, with its Rust binding and the ICU data of Deno
+- Sources: https://github.com/v8/v8, https://github.com/denoland/rusty_v8, https://github.com/denoland/deno_core
+- BSD-3-Clause (V8), MIT (binding and data), Unicode License v3 (ICU).
+- Runs the module of the app in geo-cli.
+
+openaec-file, openaec-command, openaec-session
+- Source: OpenAEC Blueprint (OpenAEC Foundation), copied unchanged to openaec/crates;
   apps/desktop/src/openaec-kit holds its WebAssembly build and TypeScript side.
 - Uses ifcx-save: https://github.com/OpenAEC-Foundation/ifcx
 - License: LGPL-3.0-only, https://www.gnu.org/licenses/lgpl-3.0.txt
