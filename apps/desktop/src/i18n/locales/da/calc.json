@@ -154,5 +154,17 @@
       "noThickness": "Biblioteket angiver ingen flange- og krops­tykkelse for denne profil; korrosionen kan ikke medtages.",
       "tooLarge": "Tykkelsestabet ({{loss}} mm) er næsten hele pladetykkelsen ({{t}} mm): tværsnittet kan ikke længere eftervises."
     }
+  },
+  "basis": {
+    "title": "Normgrundlag",
+    "concept": "udkast",
+    "amendment": "Rettelsesblad",
+    "unknown": "Ikke angivet for disse faktorer",
+    "annex": "Nationalt anneks",
+    "included": "Indeholdt i NEN 9997-1",
+    "none": "Ikke relevant",
+    "factors": "Faktorer",
+    "table": "Tabel {{table}}",
+    "note": "Faktorerne er ikke kontrolleret uafhængigt. Kontrollér dem mod normen, før de bruges i et design."
   }
 }

@@ -154,5 +154,17 @@
       "noThickness": "La libreria non fornisce lo spessore di ala e anima di questo profilo; la corrosione non può essere applicata.",
       "tooLarge": "La perdita di spessore ({{loss}} mm) è quasi l'intero spessore ({{t}} mm): la sezione non è più verificabile."
     }
+  },
+  "basis": {
+    "title": "Base normativa",
+    "concept": "bozza",
+    "amendment": "Aggiornamento",
+    "unknown": "Non registrato con questi coefficienti",
+    "annex": "Appendice nazionale",
+    "included": "Inclusa nella NEN 9997-1",
+    "none": "Non applicabile",
+    "factors": "Coefficienti",
+    "table": "Tabella {{table}}",
+    "note": "I coefficienti non sono stati verificati in modo indipendente. Confrontali con la norma prima di usarli in un progetto."
   }
 }

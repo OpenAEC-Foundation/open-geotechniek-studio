@@ -154,5 +154,17 @@
       "noThickness": "The library gives no flange and web thickness for this profile; the corrosion cannot be applied.",
       "tooLarge": "The thickness loss ({{loss}} mm) is almost the whole plate thickness ({{t}} mm): the section can no longer be checked."
     }
+  },
+  "basis": {
+    "title": "Code basis",
+    "concept": "draft",
+    "amendment": "Amendment",
+    "unknown": "Not recorded with these factors",
+    "annex": "National annex",
+    "included": "Included in NEN 9997-1",
+    "none": "Not applicable",
+    "factors": "Factors",
+    "table": "Table {{table}}",
+    "note": "The factors have not been reviewed independently. Check them against the code before using them in a design."
   }
 }

@@ -154,5 +154,17 @@
       "noThickness": "La biblioteca no da el espesor de ala y alma de este perfil; la corrosión no puede aplicarse.",
       "tooLarge": "La pérdida de espesor ({{loss}} mm) es casi todo el espesor ({{t}} mm): la sección ya no puede comprobarse."
     }
+  },
+  "basis": {
+    "title": "Base normativa",
+    "concept": "borrador",
+    "amendment": "Modificación",
+    "unknown": "No registrada con estos coeficientes",
+    "annex": "Anexo nacional",
+    "included": "Incluido en NEN 9997-1",
+    "none": "No aplicable",
+    "factors": "Coeficientes",
+    "table": "Tabla {{table}}",
+    "note": "Los coeficientes no se han revisado de forma independiente. Compruébelos con la norma antes de usarlos en un proyecto."
   }
 }

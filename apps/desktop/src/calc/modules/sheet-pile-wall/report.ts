@@ -1,6 +1,7 @@
 // PDF-uitdraai damwand, met dezelfde kop, voet en opmaak als de andere rekenbladen.
 import { reportDoc } from "../../../report/reportDoc";
 import type { ProjectContext } from "../../framework/types";
+import { renderBasis } from "../../basis";
 import { M, TOTAL_PAGES_TOKEN, type Cursor, formula, kv, makeCursor, nl, paragraph, sectionTitle, table } from "../pile-bearing-capacity/parts/pile-report-pdf";
 import type { BlumCase } from "./blum";
 import { DEFAULT_FACTORS, GAMMA_WATER, anchorAngle, anchorStiffness, hasAnchor, normalizeWallInput, supportStiffness, type RunSample, type WallInput, type WallResult, type WallRun } from "./compute";
@@ -236,6 +237,7 @@ export function buildWallReport(raw: WallInput, r: WallResult, ctx: ProjectConte
   if (posts) paragraph(c, "Palen met schotten zijn per m wand gerekend: de buigstijfheid van de paal gedeeld door de hart-op-hartafstand; moment en dwarskracht per paal zijn de uitkomst per m wand maal de hart-op-hartafstand. De drukken onder de schotten in de tabellen en de figuur zijn omgerekend naar de paalbreedte.", { size: 7.5 });
   paragraph(c, "Niet in deze berekening: fasering en voorspanning, meer ankerrijen, het stappenplan 6.1 tot en met 6.5 van CUR 166 met lage en hoge stijfheid, een berekening van de grondwaterstroming, de stabiliteit van het diepe glijvlak (Kranz), belastingen op afstand, hellend maaiveld en een aflopende waterbodem, verticaal evenwicht, algehele stabiliteit, het ontwerp van anker, ankerschot en gording, plooi van koudgevormde profielen, kruip van hout en kunststof en de toets van de vervorming tegen een eis.", { italic: true, size: 7.5 });
 
+  renderBasis(c, "sheet-pile-wall", i, r);
   if (typeof doc.putTotalPages === "function") doc.putTotalPages(TOTAL_PAGES_TOKEN);
   return new Uint8Array(doc.output("arraybuffer"));
 }

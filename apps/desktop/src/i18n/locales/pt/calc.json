@@ -154,5 +154,17 @@
       "noThickness": "A biblioteca não indica a espessura do banzo e da alma deste perfil; a corrosão não pode ser aplicada.",
       "tooLarge": "A perda de espessura ({{loss}} mm) é quase toda a espessura ({{t}} mm): a secção já não pode ser verificada."
     }
+  },
+  "basis": {
+    "title": "Base normativa",
+    "concept": "rascunho",
+    "amendment": "Emenda",
+    "unknown": "Não registada com estes coeficientes",
+    "annex": "Anexo nacional",
+    "included": "Incluído na NEN 9997-1",
+    "none": "Não aplicável",
+    "factors": "Coeficientes",
+    "table": "Tabela {{table}}",
+    "note": "Os coeficientes não foram revistos de forma independente. Verifique-os com a norma antes de os utilizar num projeto."
   }
 }

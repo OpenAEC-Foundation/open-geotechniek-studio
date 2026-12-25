@@ -154,5 +154,17 @@
       "noThickness": "Biblioteket anger ingen fläns- och livtjocklek för denna profil; korrosionen kan inte beaktas.",
       "tooLarge": "Tjockleksförlusten ({{loss}} mm) är nästan hela plåttjockleken ({{t}} mm): tvärsnittet kan inte längre kontrolleras."
     }
+  },
+  "basis": {
+    "title": "Normgrund",
+    "concept": "utkast",
+    "amendment": "Ändringsblad",
+    "unknown": "Inte angivet för dessa faktorer",
+    "annex": "Nationell bilaga",
+    "included": "Ingår i NEN 9997-1",
+    "none": "Ej tillämpligt",
+    "factors": "Faktorer",
+    "table": "Tabell {{table}}",
+    "note": "Faktorerna har inte granskats oberoende. Kontrollera dem mot normen innan de används i en dimensionering."
   }
 }

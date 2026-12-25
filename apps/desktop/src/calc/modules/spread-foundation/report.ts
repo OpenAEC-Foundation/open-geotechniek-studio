@@ -1,6 +1,7 @@
 // PDF-uitdraai fundering op staal, met dezelfde kop, voet en opmaak als de andere rekenbladen.
 import { reportDoc } from "../../../report/reportDoc";
 import type { ProjectContext } from "../../framework/types";
+import { renderBasis } from "../../basis";
 import { CONTENT_W, M, TOTAL_PAGES_TOKEN, type Cursor, formula, kv, makeCursor, nl, paragraph, sectionTitle, table } from "../pile-bearing-capacity/parts/pile-report-pdf";
 import { DEFAULT_FACTORS } from "./catalog";
 import type { SpreadInput, SpreadResult } from "./compute";
@@ -131,6 +132,7 @@ export function buildSpreadReport(i: SpreadInput, r: SpreadResult, ctx: ProjectC
   }
   paragraph(c, "Zettingen, algehele stabiliteit, zijdelings wegpersen en het ontwerp van de betonvoet zijn geen onderdeel van deze berekening.", { italic: true, size: 7.5 });
 
+  renderBasis(c, "spread-foundation", i, r);
   if (typeof doc.putTotalPages === "function") doc.putTotalPages(TOTAL_PAGES_TOKEN);
   return new Uint8Array(doc.output("arraybuffer"));
 }

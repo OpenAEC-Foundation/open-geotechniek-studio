@@ -2,6 +2,7 @@
 // Met een tabel: de gekozen voorbeelden volledig uitgewerkt, daarna de tabellen per paalmaat.
 import { reportDoc } from "../../../report/reportDoc";
 import type { ProjectContext } from "../../framework/types";
+import { renderBasis } from "../../basis";
 import { TOTAL_PAGES_TOKEN, formula, kv, makeCursor, nl, paragraph, renderInterpretation, sectionTitle, table, type Cursor } from "../pile-bearing-capacity/parts/pile-report-pdf";
 import { SOIL_LABELS, computeTension, correlationFactors, tensionInterpretation, type TensionAppliedOverride, type TensionInput, type TensionOk, type TensionResult, type TensionSoil } from "./compute";
 import { cellInput, computeTensionTable, sizeLabel, type TensionTable } from "./table";
@@ -51,6 +52,7 @@ export function buildTensionReport(input: TensionInput, result: TensionResult, c
     const applied = t.config.cptIds.flatMap((id) => { const cpt = ctx.cpts.get(id); return cpt ? tensionInterpretation(input, cpt).applied : []; });
     renderTables(c, input, t, picks.length > 0 || result.ok, applied);
   }
+  renderBasis(c, "tension-pile", input, result);
   if (typeof doc.putTotalPages === "function") doc.putTotalPages(TOTAL_PAGES_TOKEN);
   return new Uint8Array(doc.output("arraybuffer"));
 }

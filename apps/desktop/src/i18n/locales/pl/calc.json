@@ -154,5 +154,17 @@
       "noThickness": "Biblioteka nie podaje grubości półki i środnika tego profilu; korozji nie można uwzględnić.",
       "tooLarge": "Ubytek grubości ({{loss}} mm) to prawie cała grubość ({{t}} mm): przekroju nie można już sprawdzić."
     }
+  },
+  "basis": {
+    "title": "Podstawa normowa",
+    "concept": "wersja robocza",
+    "amendment": "Poprawka",
+    "unknown": "Nie zapisano przy tych współczynnikach",
+    "annex": "Załącznik krajowy",
+    "included": "Zawarty w NEN 9997-1",
+    "none": "Nie dotyczy",
+    "factors": "Współczynniki",
+    "table": "Tabela {{table}}",
+    "note": "Współczynniki nie zostały niezależnie zweryfikowane. Sprawdź je z normą przed użyciem w projekcie."
   }
 }

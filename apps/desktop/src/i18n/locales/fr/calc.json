@@ -154,5 +154,17 @@
       "noThickness": "La bibliothèque ne donne pas l'épaisseur de semelle et d'âme de ce profil ; la corrosion ne peut pas être prise en compte.",
       "tooLarge": "La perte d'épaisseur ({{loss}} mm) représente presque toute l'épaisseur ({{t}} mm) : la section ne peut plus être vérifiée."
     }
+  },
+  "basis": {
+    "title": "Base normative",
+    "concept": "provisoire",
+    "amendment": "Amendement",
+    "unknown": "Non consigné pour ces facteurs",
+    "annex": "Annexe nationale",
+    "included": "Intégrée à la NEN 9997-1",
+    "none": "Sans objet",
+    "factors": "Facteurs",
+    "table": "Tableau {{table}}",
+    "note": "Les facteurs n'ont pas fait l'objet d'une vérification indépendante. Contrôlez-les par rapport à la norme avant toute utilisation dans un projet."
   }
 }
