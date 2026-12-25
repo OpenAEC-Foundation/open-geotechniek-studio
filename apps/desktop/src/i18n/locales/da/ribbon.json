@@ -1,4 +1,6 @@
 {
+  "groundCamera": "Jord i\nkameraet",
+  "groundCameraHint": "Kamerabillede med jordlagene fra GeoTOP på din nuværende position",
   "startTab": "Start",
   "kaartTab": "Kort",
   "ifcTab": "IFC",

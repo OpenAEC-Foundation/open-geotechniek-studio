@@ -1,0 +1,32 @@
+{
+  "title": "Suelo en cámara",
+  "close": "Cerrar",
+  "again": "Volver a determinar la posición",
+  "column": "Columna de suelo",
+  "depth": "Profundidad bajo el terreno",
+  "locating": "Determinando la posición…",
+  "loading": "Cargando las capas del suelo…",
+  "noCamera": "Sin imagen de la cámara. Permita el acceso a la cámara para ver la columna sobre la imagen.",
+  "surface": "Nivel del terreno en el modelo: {{level}} m NAP. Las profundidades son bajo el terreno.",
+  "accuracy": "Posición ±{{gps}} m. El modelo tiene celdas de {{cell}} × {{cell}} m y pasos de {{step}} m.",
+  "neighbour": "El error de posición es mayor que la distancia al borde de la celda: esta columna puede ser de la celda vecina.",
+  "model": "GeoTOP (TNO): el tipo de suelo más probable, no una medición en este punto.",
+  "problem": {
+    "denied": "Sin acceso a su ubicación. Permítalo en los ajustes del navegador o del teléfono.",
+    "unavailable": "No se puede determinar su posición. Inténtelo de nuevo al aire libre.",
+    "outside": "Está fuera de los Países Bajos. GeoTOP solo describe el subsuelo neerlandés.",
+    "noData": "GeoTOP no tiene datos en este punto.",
+    "offline": "No se puede acceder a GeoTOP. Compruebe su conexión."
+  },
+  "litho": {
+    "0": "Relleno",
+    "1": "Turba",
+    "2": "Arcilla",
+    "3": "Arena arcillosa / arcilla arenosa",
+    "5": "Arena fina",
+    "6": "Arena media",
+    "7": "Arena gruesa",
+    "8": "Grava",
+    "9": "Conchas"
+  }
+}

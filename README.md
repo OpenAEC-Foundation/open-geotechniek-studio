@@ -68,6 +68,10 @@ The screenshots show the Dutch interface.
 - **Map.** PDOK background maps, aerial photos 2016–2025, BAG buildings, cadastral parcels, zoning plans, BGT and elevation, with a live measuring tool. Load the BRO CPTs and boreholes in the visible area.
 - **Site plan.** A fixed A2 or A3 sheet at a true scale, with CPT markers, a CPT grid, dimension lines, RD coordinate tags, overlays from PDF or images, snapping to buildings and parcels, and a title block.
 
+**Ground on camera** (on a phone: open the web app with `#grondcamera` after the address) shows the
+camera image with the soil column of GeoTOP at your position, with the accuracy of the position and
+of the model. The column is not placed at its real spot in the image.
+
 ## 3D soil model
 
 - **Built from the CPTs.** Every CPT with RD coordinates becomes a column in its layer colours, with the cone resistance beside it. Between the CPTs the soil type per cell is interpolated by inverse-distance weighted voting. The model is indicative: between CPTs the layering is an assumption.

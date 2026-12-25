@@ -1,0 +1,32 @@
+{
+  "title": "Ground on camera",
+  "close": "Close",
+  "again": "Find position again",
+  "column": "Ground column",
+  "depth": "Depth below ground level",
+  "locating": "Finding your position…",
+  "loading": "Loading the ground layers…",
+  "noCamera": "No camera image. Give the app access to the camera to see the column over the image.",
+  "surface": "Ground level in the model: {{level}} m NAP. Depths are below ground level.",
+  "accuracy": "Position ±{{gps}} m. The model has cells of {{cell}} × {{cell}} m and steps of {{step}} m.",
+  "neighbour": "The position error is larger than the distance to the cell edge: this column may belong to the next cell.",
+  "model": "GeoTOP (TNO): the most likely soil type, not a measurement at this spot.",
+  "problem": {
+    "denied": "No access to your location. Allow it in the settings of your browser or phone.",
+    "unavailable": "Your position could not be found. Try again outside.",
+    "outside": "You are outside the Netherlands. GeoTOP only describes the Dutch subsurface.",
+    "noData": "GeoTOP has no data at this spot.",
+    "offline": "GeoTOP cannot be reached. Check your connection."
+  },
+  "litho": {
+    "0": "Man-made ground",
+    "1": "Peat",
+    "2": "Clay",
+    "3": "Clayey sand / sandy clay",
+    "5": "Fine sand",
+    "6": "Medium sand",
+    "7": "Coarse sand",
+    "8": "Gravel",
+    "9": "Shells"
+  }
+}

@@ -1,4 +1,6 @@
 {
+  "groundCamera": "Suelo en\ncámara",
+  "groundCameraHint": "Imagen de la cámara con las capas del suelo de GeoTOP en su posición actual",
   "startTab": "Inicio",
   "kaartTab": "Mapa",
   "ifcTab": "IFC",

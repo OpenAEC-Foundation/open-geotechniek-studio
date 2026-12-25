@@ -1,4 +1,6 @@
 {
+  "groundCamera": "Mark i\nkameran",
+  "groundCameraHint": "Kamerabild med marklagren från GeoTOP på din nuvarande position",
   "startTab": "Start",
   "kaartTab": "Karta",
   "ifcTab": "IFC",

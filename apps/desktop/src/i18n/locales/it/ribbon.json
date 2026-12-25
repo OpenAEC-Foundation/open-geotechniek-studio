@@ -1,4 +1,6 @@
 {
+  "groundCamera": "Terreno in\ncamera",
+  "groundCameraHint": "Immagine della fotocamera con gli strati di GeoTOP nella posizione attuale",
   "startTab": "Home",
   "kaartTab": "Mappa",
   "ifcTab": "IFC",

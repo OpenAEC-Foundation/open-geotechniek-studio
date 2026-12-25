@@ -1,4 +1,6 @@
 {
+  "groundCamera": "Grond op\ncamera",
+  "groundCameraHint": "Camerabeeld met de grondopbouw uit GeoTOP op je huidige positie",
   "startTab": "Home",
   "kaartTab": "Kaart",
   "ifcTab": "IFC",

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import RibbonGroup from "./RibbonGroup";
 import RibbonButton from "./RibbonButton";
+import { OPEN_GROUND_CAMERA } from "../../groundCamera/GroundCamera";
 
 // Ruler icon — for the measurement-tool button.
 
@@ -29,6 +30,13 @@ export default function KaartTab() {
             label={t("exportImage", "Exporteer\nals afbeelding")}
             size="large"
             onClick={() => window.dispatchEvent(new CustomEvent("ogs:export-map"))}
+          />
+          <RibbonButton
+            icon="construction.layer-down"
+            label={t("groundCamera", "Grond op\ncamera")}
+            title={t("groundCameraHint", "Camerabeeld met de grondopbouw uit GeoTOP op je huidige positie")}
+            size="large"
+            onClick={() => window.dispatchEvent(new CustomEvent(OPEN_GROUND_CAMERA))}
           />
         </RibbonGroup>
       </div>

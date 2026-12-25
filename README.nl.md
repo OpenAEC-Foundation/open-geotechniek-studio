@@ -66,6 +66,10 @@ Er is nog geen ingebouwde updater: installeer een nieuwe versie over de oude hee
 - **Kaart.** PDOK-achtergrondkaarten, luchtfoto's 2016–2025, BAG-gebouwen, kadastrale percelen, bestemmingsplannen, BGT en hoogtes, met een meetlat. Laad de BRO-sonderingen en -boringen in het zichtbare gebied.
 - **Situatietekening.** Een vast A2- of A3-blad op ware schaal, met sonderingsmarkeringen, een sonderingsraster, maatlijnen, RD-coördinaten, onderleggers uit PDF of afbeeldingen, snappen op gebouwen en percelen, en een titelbalk.
 
+**Grond op camera** (op de telefoon: open de webapp met `#grondcamera` achter het adres) toont het
+camerabeeld met de grondkolom uit GeoTOP op je positie, met de nauwkeurigheid van de positie en van
+het model. De kolom staat niet op zijn echte plek in het beeld.
+
 ## 3D-grondmodel
 
 - **Opgebouwd uit de sonderingen.** Elke sondering met RD-coördinaten wordt een kolom in haar laagkleuren, met de conusweerstand ernaast. Tussen de sonderingen wordt de grondsoort per cel geïnterpoleerd met inverse-afstandsweging. Het model is indicatief: tussen sonderingen is de laagopbouw een aanname.

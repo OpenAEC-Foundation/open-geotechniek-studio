@@ -1,4 +1,6 @@
 {
+  "groundCamera": "Boden in\nder Kamera",
+  "groundCameraHint": "Kamerabild mit dem Bodenaufbau aus GeoTOP an Ihrer aktuellen Position",
   "startTab": "Start",
   "kaartTab": "Karte",
   "ifcTab": "IFC",

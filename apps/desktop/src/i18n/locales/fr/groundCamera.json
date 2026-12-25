@@ -1,0 +1,32 @@
+{
+  "title": "Sol à la caméra",
+  "close": "Fermer",
+  "again": "Redéterminer la position",
+  "column": "Colonne de sol",
+  "depth": "Profondeur sous le terrain",
+  "locating": "Recherche de la position…",
+  "loading": "Chargement des couches de sol…",
+  "noCamera": "Pas d'image de la caméra. Autorisez l'accès à la caméra pour voir la colonne sur l'image.",
+  "surface": "Niveau du terrain dans le modèle : {{level}} m NAP. Les profondeurs sont sous le terrain.",
+  "accuracy": "Position ±{{gps}} m. Le modèle a des cellules de {{cell}} × {{cell}} m et des pas de {{step}} m.",
+  "neighbour": "L'erreur de position dépasse la distance au bord de la cellule : cette colonne peut être celle de la cellule voisine.",
+  "model": "GeoTOP (TNO) : le type de sol le plus probable, pas une mesure à cet endroit.",
+  "problem": {
+    "denied": "Pas d'accès à votre position. Autorisez-le dans les réglages du navigateur ou du téléphone.",
+    "unavailable": "Position introuvable. Réessayez à l'extérieur.",
+    "outside": "Vous êtes hors des Pays-Bas. GeoTOP ne décrit que le sous-sol néerlandais.",
+    "noData": "GeoTOP n'a pas de données à cet endroit.",
+    "offline": "GeoTOP est injoignable. Vérifiez votre connexion."
+  },
+  "litho": {
+    "0": "Remblai",
+    "1": "Tourbe",
+    "2": "Argile",
+    "3": "Sable argileux / argile sableuse",
+    "5": "Sable fin",
+    "6": "Sable moyen",
+    "7": "Sable grossier",
+    "8": "Gravier",
+    "9": "Coquillages"
+  }
+}

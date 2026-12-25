@@ -1,0 +1,24 @@
+/* Over het camerabeeld: vaste donkere vlakken, zodat de tekst op elk beeld leesbaar is. */
+.ground-camera { position: fixed; inset: 0; z-index: 10000; overflow: hidden; display: flex; flex-direction: column; background: #27272a; color: #fafaf9; font-size: 14px; }
+.ground-camera-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ground-camera > :not(video) { position: relative; }
+.ground-camera p, .ground-camera h2 { margin: 0; }
+.ground-camera button { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+.ground-camera button:disabled { opacity: 0.4; }
+.ground-camera button:focus-visible { outline: 2px solid #d97706; outline-offset: -2px; }
+.ground-camera-bar { display: flex; align-items: center; padding: env(safe-area-inset-top) 4px 0 16px; background: rgba(39, 39, 42, 0.82); }
+.ground-camera-bar h2 { flex: 1; font-size: 16px; }
+.ground-camera-note { padding: 8px 16px; background: rgba(39, 39, 42, 0.82); }
+.ground-camera-column { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 16px; border-top: 3px solid #fafaf9; }
+.ground-camera-layer { flex: 0 0 0; min-height: 0; display: flex; align-items: stretch; }
+.ground-camera-soil { flex: 0 0 88px; opacity: 0.85; border-bottom: 1px solid rgba(39, 39, 42, 0.6); }
+.ground-camera-label { align-self: center; margin-left: 8px; padding: 2px 8px; border-radius: 4px; background: rgba(39, 39, 42, 0.82); font-variant-numeric: tabular-nums; }
+.ground-camera-range { white-space: nowrap; }
+.ground-camera-info { display: grid; gap: 4px; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); background: rgba(39, 39, 42, 0.82); font-size: 13px; line-height: 1.4; }
+.ground-camera-depths { display: flex; gap: 4px; margin: 0 -8px; }
+.ground-camera-depths button { flex: 1; }
+.ground-camera-depths button[aria-pressed="true"] { background: #d97706; color: #27272a; font-weight: 600; }
+.ground-camera-warning { color: #fbbf24; }
+.ground-camera-warning svg { vertical-align: -3px; }
+.ground-camera-status { margin: auto; max-width: 320px; padding: 16px 20px; border-radius: 6px; background: rgba(39, 39, 42, 0.82); text-align: center; line-height: 1.5; }
+.ground-camera-status button { margin-top: 12px; padding: 0 20px; background: #d97706; color: #27272a; font-weight: 600; }

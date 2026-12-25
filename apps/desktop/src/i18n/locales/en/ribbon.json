@@ -1,4 +1,6 @@
 {
+  "groundCamera": "Ground on\ncamera",
+  "groundCameraHint": "Camera image with the ground layers from GeoTOP at your current position",
   "startTab": "Home",
   "kaartTab": "Map",
   "ifcTab": "IFC",

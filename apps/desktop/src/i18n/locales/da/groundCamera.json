@@ -1,0 +1,32 @@
+{
+  "title": "Jord i kameraet",
+  "close": "Luk",
+  "again": "Find positionen igen",
+  "column": "Jordsøjle",
+  "depth": "Dybde under terræn",
+  "locating": "Finder positionen…",
+  "loading": "Henter jordlagene…",
+  "noCamera": "Intet kamerabillede. Giv appen adgang til kameraet for at se søjlen over billedet.",
+  "surface": "Terræn i modellen: {{level}} m NAP. Dybder er under terræn.",
+  "accuracy": "Position ±{{gps}} m. Modellen har celler på {{cell}} × {{cell}} m og trin på {{step}} m.",
+  "neighbour": "Positionsfejlen er større end afstanden til cellens kant: søjlen kan tilhøre nabocellen.",
+  "model": "GeoTOP (TNO): den mest sandsynlige jordart, ikke en måling på dette sted.",
+  "problem": {
+    "denied": "Ingen adgang til din placering. Tillad det i browserens eller telefonens indstillinger.",
+    "unavailable": "Din position kan ikke findes. Prøv igen udendørs.",
+    "outside": "Du er uden for Nederlandene. GeoTOP beskriver kun den nederlandske undergrund.",
+    "noData": "GeoTOP har ingen data på dette sted.",
+    "offline": "GeoTOP kan ikke nås. Kontrollér forbindelsen."
+  },
+  "litho": {
+    "0": "Fyld",
+    "1": "Tørv",
+    "2": "Ler",
+    "3": "Leret sand / sandet ler",
+    "5": "Fint sand",
+    "6": "Mellemkornet sand",
+    "7": "Groft sand",
+    "8": "Grus",
+    "9": "Skaller"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "title": "Mark i kameran",
+  "close": "Stäng",
+  "again": "Bestäm positionen igen",
+  "column": "Jordpelare",
+  "depth": "Djup under markytan",
+  "locating": "Bestämmer positionen…",
+  "loading": "Hämtar marklagren…",
+  "noCamera": "Ingen kamerabild. Ge appen tillgång till kameran för att se pelaren över bilden.",
+  "surface": "Markyta i modellen: {{level}} m NAP. Djup är under markytan.",
+  "accuracy": "Position ±{{gps}} m. Modellen har celler på {{cell}} × {{cell}} m och steg på {{step}} m.",
+  "neighbour": "Positionsfelet är större än avståndet till cellkanten: pelaren kan höra till cellen intill.",
+  "model": "GeoTOP (TNO): den mest sannolika jordarten, ingen mätning på denna plats.",
+  "problem": {
+    "denied": "Ingen tillgång till din plats. Tillåt det i webbläsarens eller telefonens inställningar.",
+    "unavailable": "Din position kan inte bestämmas. Försök igen utomhus.",
+    "outside": "Du är utanför Nederländerna. GeoTOP beskriver bara den nederländska undergrunden.",
+    "noData": "GeoTOP har inga data på denna plats.",
+    "offline": "GeoTOP kan inte nås. Kontrollera anslutningen."
+  },
+  "litho": {
+    "0": "Fyllning",
+    "1": "Torv",
+    "2": "Lera",
+    "3": "Lerig sand / sandig lera",
+    "5": "Fin sand",
+    "6": "Mellansand",
+    "7": "Grov sand",
+    "8": "Grus",
+    "9": "Skal"
+  }
+}
