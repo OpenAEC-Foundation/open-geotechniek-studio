@@ -1,4 +1,4 @@
-.ai-content { display: flex; flex-direction: column; gap: 12px; }
+.ai-content { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px; }
 .ai-content p { margin: 0; line-height: 1.5; }
 .ai-muted, .ai-copy-head > span, .ai-choice > :first-child { color: var(--theme-text-secondary); }
 .ai-copy { display: flex; flex-direction: column; gap: 4px; }
