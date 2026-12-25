@@ -35,7 +35,7 @@ Elke release staat op de [releasepagina](https://github.com/OpenAEC-Foundation/o
 | **macOS** | `.dmg` (universeel: Apple silicon en Intel) |
 | **Linux** | `.deb`, `.AppImage` (x64) |
 
-Er is nog geen ingebouwde updater: installeer een nieuwe versie over de oude heen. Je projecten zijn gewone bestanden en blijven staan waar ze staan. Elk bestand is ondertekend: Windows met Authenticode en een tijdstempel, macOS met een Developer ID en door Apple genotariseerd, Linux met de OpenPGP-sleutel van OpenAEC en een buildattestatie. `SHA256SUMS.txt` bevat de controlesom van elk bestand.
+De OpenAEC-launcher houdt de app bij; zonder de launcher installeer je een nieuwe versie over de oude heen. Je projecten zijn gewone bestanden en blijven staan waar ze staan. Elk bestand is ondertekend: Windows met Authenticode en een tijdstempel, macOS met een Developer ID en door Apple genotariseerd, Linux met de OpenPGP-sleutel van OpenAEC en een buildattestatie. `SHA256SUMS.txt` bevat de controlesom van elk bestand.
 
 ## Waarom deze app?
 
