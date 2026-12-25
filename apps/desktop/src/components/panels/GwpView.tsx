@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Gwp } from "../../types/gwp";
+import { publicDataFetch } from "../../utils/publicDataFetch";
 import "./GwpView.css";
 
 /**
@@ -219,7 +220,7 @@ function GldTimeseriesPanel({ gwp }: { gwp: Gwp }) {
     const url =
       "https://api.pdok.nl/tno/bro-grondwatermonitoring-in-samenhang-karakteristieken/ogc/v1/collections/gm_gld/items" +
       `?bbox=${bbox}&limit=50&f=json`;
-    fetch(url)
+    publicDataFetch(url)
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
@@ -269,7 +270,7 @@ function GldTimeseriesPanel({ gwp }: { gwp: Gwp }) {
     setBusy(true);
     Promise.all(
       summaries.map(async (s) => {
-        const r = await fetch(s.csvUrl);
+        const r = await publicDataFetch(s.csvUrl);
         if (!r.ok) throw new Error(`${s.broId}: HTTP ${r.status}`);
         const text = await r.text();
         return { broId: s.broId, points: parseGldCsv(text) };

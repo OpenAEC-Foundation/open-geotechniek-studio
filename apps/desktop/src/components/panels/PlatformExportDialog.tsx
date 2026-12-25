@@ -78,7 +78,8 @@ export default function PlatformExportDialog({ open, onClose }: Props) {
     setBusy(true);
     setMessage(null);
     try {
-      window.localStorage.setItem(keyOf(project), JSON.stringify(form));
+      // Onthouden lukt niet overal (afgeschermd frame); de export gaat dan toch door.
+      try { window.localStorage.setItem(keyOf(project), JSON.stringify(form)); } catch { /* niet onthouden */ }
       const done = await give<{ project?: string; folder?: string; cpts: number; reports: number; files: string[] }>("model.toPlatform", {
         ...(folder === undefined ? { project: target?.id, address: form.address } : { folder }), ...(placement ? { placement } : {}), reports: form.reports, overwrite: true,
       });
