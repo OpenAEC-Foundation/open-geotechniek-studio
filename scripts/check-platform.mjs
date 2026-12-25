@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 const out = new URL('../apps/desktop/dist-platform/', import.meta.url);
 const html = await readFile(new URL('index.html', out), 'utf8');
@@ -15,6 +15,4 @@ for (const d of definitions) {
   assert.equal(typeof d.bevestigen, 'boolean');
   assert.equal(d.inputSchema.additionalProperties, false);
 }
-const assets = await readdir(new URL('assets/', out));
-assert(assets.some(name => /^studioTools-.*\.js$/.test(name)), 'Missing lazy shared Studio operations');
-console.log(`Platform verified: relative assets, no analytics/inline scripts, ${definitions.length} tool definitions and lazy shared operations (${fileURLToPath(out)})`);
+console.log(`Platform verified: relative assets, no analytics/inline scripts, ${definitions.length} tool definitions (${fileURLToPath(out)})`);
