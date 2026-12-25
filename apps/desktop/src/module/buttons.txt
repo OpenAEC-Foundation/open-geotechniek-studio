@@ -84,6 +84,7 @@ src/dissipatie/DissipationDialog.tsx # gives cpt.update for the measurement, thr
 src/dissipatie/DissipationPanel.tsx # gives cpt.update for the measurement, through src/module/screen.ts: what changes in a store is given as a command
 src/dissipatie/DissipationRibbonGroup.tsx # gives cpt.update for the measurement, through src/module/screen.ts: what changes in a store is given as a command
 src/ErrorBoundary.tsx # about the screen: starts the app, or shows an error
+src/groundCamera/GroundCamera.tsx # about the screen: asks for the motion sensor and switches between the column and the shaft
 src/magnetometer/MagnetometerRibbonGroup.tsx # gives cpt.update, through src/module/screen.ts: what changes in a store is given as a command
 src/magnetometer/MagnetometerView.tsx # gives cpt.update, through src/module/screen.ts: what changes in a store is given as a command
 src/main.tsx # about the screen: starts the app, or shows an error

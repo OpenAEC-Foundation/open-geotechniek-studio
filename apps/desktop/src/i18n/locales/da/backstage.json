@@ -62,6 +62,8 @@
     "openTitle": "Åbn",
     "openAnyHint": "CPT-sondering (GEF / BRO-XML) eller projekt/sondering (.ifcx) — hver fil åbnes i sin egen fane",
     "noRecent": "Ingen seneste filer",
-    "remove": "Fjern"
+    "remove": "Fjern",
+    "schema": "IFCX-skema {{version}}",
+    "noSchema": "Uden skemaversion"
   }
 }

@@ -36,7 +36,7 @@ describe("het document", () => {
     expect(write("ifcx")).toBe(everything);
   });
 
-  it("houdt bij een ouder bestand de eigen opbouw, en schrijft een nieuw project alleen als IFCX", () => {
+  it("houdt bij een ouder bestand de eigen opbouw, en schrijft een nieuw project als IFCX", () => {
     const old = JSON.stringify({ project: { title: "Oud" }, cpts: [], iets_anders: { a: 1 } });
     open(old, "ifcgeo");
     run("project.update", { client: "Bureau" });
@@ -45,7 +45,8 @@ describe("het document", () => {
     open(write("ifcx"), "ifcx");
     expect(JSON.parse(write("ifcgeo"))).toMatchObject({ project: { title: "Oud" } });
     create();
-    expect(() => write("ifcgeo")).toThrow(".ifcx");
+    expect(write("ifcgeo")).toBe(write("ifcx"));
+    expect(() => write("ifcgis")).toThrow(".ifcx");
   });
 
   it("opent een bestand van andere software en laat het vorige staan als een bestand niet te lezen is", () => {
@@ -68,6 +69,37 @@ describe("de opdrachten", () => {
     expect(inspect()).toEqual(before);
     expect(write("ifcx")).toBe(text);
     expect(run("cpt.remove", { id: ids[0] })).toMatchObject({ usedBy: expect.arrayContaining([expect.objectContaining({ id: before.calculations[0].id })]) });
+  });
+
+  it("zetten in een .ifcgeo het berekende advies bij elke sondering, voor een ander programma", async () => {
+    const sounding = (id: string, qc: number, x_rd: number, y_rd: number) => ({
+      id, metadata: { source_file: id, ground_level_nap: 0 }, position: { x_rd, y_rd },
+      points: Array.from({ length: 151 }, (_, i) => ({ depth: i * 0.1, depth_nap: -i * 0.1, qc, fs: qc * 0.007, rf: 0.7 })),
+    });
+    const ids = ["DKM101"];
+    await run("cpt.add", { cpt: sounding("DKM101", 10, 126_200, 426_600) });
+    await run("cpt.add", { cpt: sounding("007", 15, 126_210.5, 426_590) });
+    await add("pile-bearing-capacity", { capacityTable: { cptIds: ["DKM101", "007"], toeNaps: [-13, -14.25], sizesMm: [220, 290] } });
+    const file = JSON.parse(write("ifcgeo")) as { data: { path: string; attributes: Record<string, any> }[] };
+    const cpts = new Map(file.data.filter((node) => node.attributes["openaec::cpt"]).map((node) => [node.path, node.attributes["openaec::cpt"]]));
+    expect([...cpts.values()].map((cpt) => cpt.sourceId).sort()).toEqual(["007", ids[0]].sort());
+    expect(cpts.get([...cpts.keys()].find((path) => cpts.get(path).sourceId === "007")!)).toMatchObject({ x: 126_210_500, y: 426_590_000 });
+    const advices = file.data.filter((node) => node.attributes["openaec::foundation::bearingAdvice"]);
+    expect(advices.length).toBeGreaterThan(0);
+    const entries = advices.flatMap((node) => node.attributes["openaec::foundation::bearingAdvice"].entries as { cpt: string; pileSize: number; tipLevel: number; direction: string; availability: string; resistance?: number }[]);
+    // Elke regel wijst naar een sondering in dit bestand; een berekende waarde is een getal, ook als dat nul is.
+    expect(new Set(entries.map((entry) => entry.cpt))).toEqual(new Set(cpts.keys()));
+    expect(entries.filter((entry) => entry.direction === "compression")).toHaveLength(2 * 2 * 2 * advices.length);
+    for (const entry of entries) {
+      expect(entry.pileSize).toBeGreaterThan(0);
+      expect(Number.isFinite(entry.tipLevel)).toBe(true);
+      expect(entry.availability === "available" ? typeof entry.resistance : entry.resistance).toBe(entry.availability === "available" ? "number" : undefined);
+    }
+    expect(entries.some((entry) => entry.direction === "compression" && entry.availability === "available" && entry.resistance! > 0)).toBe(true);
+    // Na openen en opslaan hebben de sonderingen en adviezen hetzelfde pad: verwijzingen van een ander blijven kloppen.
+    const text = write("ifcgeo");
+    open(text, "ifcgeo");
+    expect(write("ifcgeo")).toBe(text);
   });
 
   it("hangen een dissipatietest aan zijn sondering", async () => {

@@ -11,20 +11,32 @@ on:
       - 'deploy/Dockerfile'
       - '.dockerignore'
       - '.github/workflows/core-image.yml'
-  release:
-    types: [published]
+  # The release workflow calls this after it has published the release. A release made by a
+  # workflow does not start other workflows, so `release: published` would never arrive.
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      publish:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Optional existing release tag to test; empty tests this workflow commit. Never publishes.'
+        description: 'Optional existing release tag; empty tests this workflow commit.'
         required: false
         default: ''
+      publish:
+        description: 'Publish the image of that release tag to ghcr.io (repair route; needs a tag)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: core-image-${{ github.event.release.tag_name || github.ref }}
+  group: core-image-${{ inputs.tag || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -36,14 +48,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
+          ref: ${{ inputs.tag || github.sha }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Pin source commit and validate release version
         id: source
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
           node --input-type=module <<'JS'
           import fs from 'node:fs';
@@ -85,7 +97,7 @@ jobs:
       - name: Verify container health, authentication and API
         run: node scripts/test-core-container.mjs geotechniek-core:test-${{ matrix.arch }} linux/${{ matrix.arch }}
   publish:
-    if: github.event_name == 'release' && !github.event.release.prerelease
+    if: ${{ inputs.publish && inputs.tag != '' }}
     needs: [source, smoke]
     runs-on: ubuntu-24.04
     timeout-minutes: 30

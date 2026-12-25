@@ -62,6 +62,8 @@
     "openTitle": "Ouvrir",
     "openAnyHint": "Essai CPT (GEF / BRO-XML) ou projet/essai (.ifcx) — chaque fichier s'ouvre dans son propre onglet",
     "noRecent": "Aucun fichier récent",
-    "remove": "Retirer"
+    "remove": "Retirer",
+    "schema": "Schéma IFCX {{version}}",
+    "noSchema": "Sans version de schéma"
   }
 }

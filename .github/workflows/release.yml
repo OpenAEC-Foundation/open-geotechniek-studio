@@ -103,9 +103,17 @@ jobs:
       - name: Compile Windows application
         if: runner.os == 'Windows'
         run: npm run tauri -- build --no-bundle
+      # The check names geo-cli itself as the OpenAEC launcher; without a launcher-cli next to it, `connect` starts itself
+      # without end. The stand-in is removed again, so it never reaches the installer.
       - name: Verify the command line, the MCP server and the API
         if: runner.os == 'Windows'
-        run: python ../../openaec/check/check_tool.py src-tauri/target/release/geo-cli.exe --file src/store/__fixtures__/everything.ifcx --commands-only
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          printf 'fn main() { std::process::exit(2) }\n' > "$RUNNER_TEMP/launcher-cli.rs"
+          rustc -o src-tauri/target/release/launcher-cli.exe "$RUNNER_TEMP/launcher-cli.rs"
+          python ../../openaec/check/check_tool.py src-tauri/target/release/geo-cli.exe --file src/store/__fixtures__/everything.ifcx --commands-only
+          rm -f src-tauri/target/release/launcher-cli.exe src-tauri/target/release/launcher-cli.pdb
       - name: Stage Windows SDK for signing
         if: runner.os == 'Windows'
         shell: pwsh
@@ -159,6 +167,19 @@ jobs:
           printf '%s' "$APPLE_API_KEY_CONTENT" > "$RUNNER_TEMP/apple-api-key.p8"
           node --input-type=module -e 'import fs from "node:fs"; fs.writeFileSync("src-tauri/tauri.signing.conf.json",JSON.stringify({bundle:{macOS:{signingIdentity:process.env.APPLE_SIGNING_IDENTITY,hardenedRuntime:true}}}));'
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      # Tauri joins only the app itself for both processors; the command line that goes in the bundle is joined here.
+      - name: Build the command line for both processors
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          npm run build
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --locked --release --bin geo-cli --features tauri/custom-protocol --target "$target" --manifest-path src-tauri/Cargo.toml
+          done
+          mkdir -p src-tauri/target/universal-apple-darwin/release
+          lipo -create -output src-tauri/target/universal-apple-darwin/release/geo-cli \
+            src-tauri/target/aarch64-apple-darwin/release/geo-cli src-tauri/target/x86_64-apple-darwin/release/geo-cli
+          lipo -archs src-tauri/target/universal-apple-darwin/release/geo-cli
       - name: Build signed and notarized macOS application
         if: runner.os == 'macOS'
         uses: tauri-apps/tauri-action@action-v0.6.1
@@ -264,3 +285,14 @@ jobs:
           body_path: environment/memory.md
           fail_on_unmatched_files: true
           generate_release_notes: true
+  # The image of the calculation service, for the same release.
+  core-image:
+    if: ${{ !inputs.candidate }}
+    needs: publish
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/core-image.yml
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
+      publish: true

@@ -62,6 +62,8 @@
     "openTitle": "Openen",
     "openAnyHint": "Sondering (GEF / BRO-XML) of project/sondering (.ifcx) — elk bestand opent in een eigen tab",
     "noRecent": "Geen recente bestanden",
-    "remove": "Verwijderen"
+    "remove": "Verwijderen",
+    "schema": "IFCX-schema {{version}}",
+    "noSchema": "Zonder schemaversie"
   }
 }

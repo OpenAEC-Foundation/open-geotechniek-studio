@@ -13,17 +13,17 @@ import { useCptStore, type ProjectDocument } from "./useCptStore";
 const extension = (path: string) => /\.([^.\\/]+)$/.exec(path)?.[1].toLowerCase() ?? "";
 export const projectNameFromFilename = (path: string) => (path.split(/[\\/]/).pop() ?? path).replace(/\.(ifcgeo|ifcgis|ifcx|json)$/i, "").trim() || "project";
 
-/** De soorten om uit te kiezen: `.ifcx` vooraan, en het formaat dat het bestand al had. */
+/** De soorten om uit te kiezen: `.ifcx` vooraan, dan `.ifcgeo` (dezelfde inhoud), en het formaat dat het bestand al had. */
 export function saveKinds(doc: ProjectDocument): string[] {
   const own = extension(doc.path ?? "");
-  return own && own !== "ifcx" ? ["ifcx", own] : ["ifcx"];
+  return own && own !== "ifcx" && own !== "ifcgeo" ? ["ifcx", "ifcgeo", own] : ["ifcx", "ifcgeo"];
 }
 
 /** Laat de persoon kiezen waar het project heen gaat. Niets als die annuleert. */
 async function choose(doc: ProjectDocument, saveAs: boolean): Promise<{ path: string; target?: BrowserTarget } | null> {
   const own = doc.path, kinds = saveKinds(doc), name = own ? projectNameFromFilename(own) : doc.meta.title || "project";
   if (!inApp) {
-    const suggested = `${name}.${saveAs ? kinds[0] : kinds.at(-1)}`;
+    const suggested = `${name}.${saveAs ? kinds[0] : extension(own ?? "") || kinds[0]}`;
     const target = siteHost() || IS_PLATFORM ? docsTarget(doc.id, suggested, saveAs) : await chooseBrowserTarget(suggested, { "application/json": [`.${extension(suggested)}`] });
     return target && { path: target.name, target };
   }

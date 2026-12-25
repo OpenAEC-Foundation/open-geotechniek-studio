@@ -45,12 +45,11 @@ Release workflow is fail-closed: publication requires every platform build and v
 
 ## Remaining research / verification
 
-Issue #14 remains open for independent engineering review of factors and the
-withheld pile module's second reference / pile-plan result-export requirements.
-The user requested that unreleased calculations be removed from this release;
-only settlement and the concept poer worksheet are exposed. A request for an
-approved independent factor/reference source is pending. No normative approval
-or pile capability is inferred from concept status or successful software tests.
+Issue #14 remains open for two things that code cannot settle: an independent
+engineering review of the partial factors, and a second complete reference
+calculation of a pile from its CPT. The pile module, its export for a pile plan
+and the differential GEF tests are in the app. Every calculation is marked as
+concept; no normative approval is inferred from successful software tests.
 
 Issue #15 was closed for the authorized release scope using actual evidence in
 [release run 40805343347](https://github.com/OpenAEC-Foundation/open-geotechniek-studio/actions/runs/40805343347)
@@ -80,9 +79,8 @@ Release 2026.44.3 also passed its complete signing run 40811070824. Release 2026
   excluded from interpretation with an error; known units convert explicitly.
 
 Open #14 items remain open rather than being marked complete by a release tag.
-The old pile module remains withheld, including its unresolved independent
-reference, factor review and pile-plan export requirements. The new poer module
-is a concept calculation and does not replace an independent engineering review.
+The calculations are concept calculations and do not replace an independent
+engineering review.
 
 
 ## Additional source / interpretation controls in 2026.44.3

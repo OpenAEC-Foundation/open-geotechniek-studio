@@ -70,7 +70,8 @@ The screenshots show the Dutch interface.
 
 **Ground on camera** (on a phone: open the web app with `#grondcamera` after the address) shows the
 camera image with the soil column of GeoTOP at your position, with the accuracy of the position and
-of the model. The column is not placed at its real spot in the image.
+of the model. With **Shaft** you look into a round shaft under your feet: its wall shows the layers at
+their depth and follows the tilt of the phone. Its place in the image is approximate.
 
 ## 3D soil model
 
