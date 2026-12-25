@@ -3695,7 +3695,7 @@ dependencies = [
 
 [[package]]
 name = "open-geo-studio"
-version = "2026.48.2"
+version = "2026.52.0"
 dependencies = [
  "acadrust",
  "axum",
