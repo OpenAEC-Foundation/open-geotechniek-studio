@@ -39,6 +39,8 @@ docs/*
 # REST/MCP-API-documentatie hoort in de repo.
 !docs/API.md
 !docs/READINESS.md
+!docs/funderingsadvies-ifcx.md
+!docs/voorbeelden/
 # README-beelden (OpenAEC README-standaard) en de releaseprocedure.
 !docs/images/
 !docs/RELEASE.md

@@ -79,7 +79,7 @@ function find(value: unknown): Found {
 export function hasForeignNodes(text: string): boolean {
   const file = readJson(text);
   if (!object(file) || !Array.isArray(file.data)) return true;
-  const known = new Set([...Object.keys(OWN_SCHEMAS), ...Object.keys(IFC_SCHEMAS), "bsi::ifc::class", "bsi::ifc::prop::Name", "openaec::project::metadata",
+  const known = new Set([...Object.keys(OWN_SCHEMAS), ...Object.keys(IFC_SCHEMAS), "bsi::ifc::class", "bsi::ifc::prop::Name", "openaec::project::metadata", "openaec::cpt", "openaec::foundation::bearingAdvice",
     "bsi::ifc::presentation::diffuseColor", "bsi::ifc::presentation::opacity", "usd::usdgeom::mesh", "usd::usdgeom::basiscurves", "usd::xformop"]);
   const parts = new Set(["path", "children", "inherits", "attributes"]);
   return Object.keys(file).some(key => !["header", "imports", "schemas", "data"].includes(key)) || file.data.some(node => {

@@ -210,13 +210,18 @@
   "pilePlan": {
     "button": "Eksportuj dla Pile Plan Studio (CSV)",
     "filter": "CSV dla Pile Plan Studio",
+    "group": "Nośność na wyciąganie dotyczy grupy pali o siatce {{x}} × {{y}} m, a nie pala pojedynczego.",
     "hint": "Dwa pliki: sonderingen.csv (ID, X, Y w RD, milimetry) i funderingsadvies.csv (ID CPT, podstawa w m NAP, wymiar w mm, Rc;net;d w kN) typu głównego.",
     "ids": "ID sondowań w obu plikach: {{list}}",
     "missing": "{{n}} kombinacji bez obliczonej nośności (pusta komórka FRD, nie zero)",
     "more": "i jeszcze {{n}}",
     "noPosition": "Bez położenia RD, nie wyeksportowano: {{list}}",
+    "noTension": "brak, tylko ściskanie",
     "noneWithPosition": "Żadne sondowanie nie ma położenia RD; nic nie wyeksportowano.",
     "onlyFirst": "Zapisano tylko sonderingen.csv; funderingsadvies.csv anulowano.",
+    "tension": "Nośność na wyciąganie Rt;d z",
+    "tensionTypes": "Ściskanie obliczono dla {{pile}}, wyciąganie dla {{tension}}. Sprawdź, czy to ten sam pal.",
+    "tensionWritten": "Z obliczoną nośnością na wyciąganie: {{n}}.",
     "written": "Zapisano: {{cpts}} sondowań CPT i {{rows}} nośności. X i Y są w RD w milimetrach."
   },
   "profile": {

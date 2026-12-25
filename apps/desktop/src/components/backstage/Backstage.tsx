@@ -1,6 +1,8 @@
 import { dissipationLast } from "../../dissipatie/cptDissipation";
 import { exportGef } from "../../types/gefWriter";
 import { APP_VERSION } from "../../version";
+import { readJson } from "../../types/projectFile";
+import { SCHEMA_RELEASE, schemaRelease } from "../../ifcx/schema";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import i18next from "i18next";
@@ -470,6 +472,11 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
 
 function AboutPanel() {
   const { t } = useTranslation("backstage");
+  const file = useCptStore((s) => { const doc = s.documents.find((d) => d.id === s.activeDocId); return doc?.kind === "project" ? doc.file?.opened : undefined; });
+  const opened = useMemo(() => {
+    if (!file) return null;
+    try { return { name: file.path.split(/[\\/]/).pop() ?? file.path, ...schemaRelease(readJson(file.text)) }; } catch { return null; }
+  }, [file]);
 
   const openExternal = (url: string) => async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -491,6 +498,8 @@ function AboutPanel() {
         <div className="bs-about-app-info">
           <h1 className="bs-about-app-name">{t("aboutPanel.appName")}</h1>
           <p className="bs-about-version">{t("aboutPanel.version")} {APP_VERSION}</p>
+          <p className="bs-about-version">{t("aboutPanel.schema", { version: SCHEMA_RELEASE })}</p>
+          {opened && <p className="bs-about-version">{opened.release ? t("aboutPanel.fileSchema", { name: opened.name, version: opened.release }) : t("aboutPanel.fileNoSchema", { name: opened.name })}{opened.differs && ` ${t("aboutPanel.fileSchemaDiffers")}`}</p>}
         </div>
       </div>
       <p className="bs-about-tagline">{t("aboutPanel.tagline")}</p>

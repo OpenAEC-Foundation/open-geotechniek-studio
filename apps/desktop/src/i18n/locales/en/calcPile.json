@@ -210,13 +210,18 @@
   "pilePlan": {
     "button": "Export for Pile Plan Studio (CSV)",
     "filter": "CSV for Pile Plan Studio",
-    "hint": "Two files: sonderingen.csv (ID, X, Y in RD, millimetres) and funderingsadvies.csv (CPT ID, toe in m NAP, size in mm, Rc;net;d in kN) of the main type.",
+    "group": "The tension resistance applies to a pile group with a grid of {{x}} × {{y}} m, not to a single pile.",
+    "hint": "Two files: sonderingen.csv (ID, X, Y in RD, millimetres, source ID) and funderingsadvies.csv (CPT ID, toe in m NAP, size in mm, Rc;net;d in kN) of the main type.",
     "ids": "CPT IDs in both files: {{list}}",
     "missing": "{{n}} combinations without a computed resistance (empty FRD cell, not zero)",
     "more": "and {{n}} more",
     "noPosition": "Without RD position, not exported: {{list}}",
+    "noTension": "none, compression only",
     "noneWithPosition": "None of the CPTs has an RD position; nothing was exported.",
     "onlyFirst": "Only sonderingen.csv was written; funderingsadvies.csv was cancelled.",
+    "tension": "Tension resistance Rt;d from",
+    "tensionTypes": "Compression is calculated for {{pile}}, tension for {{tension}}. Check that this is the same pile.",
+    "tensionWritten": "With a calculated tension resistance: {{n}}.",
     "written": "Written: {{cpts}} CPTs and {{rows}} resistances. X and Y are in RD in millimetres."
   },
   "profile": {

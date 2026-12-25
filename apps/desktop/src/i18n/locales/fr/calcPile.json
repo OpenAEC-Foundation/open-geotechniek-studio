@@ -210,13 +210,18 @@
   "pilePlan": {
     "button": "Exporter pour Pile Plan Studio (CSV)",
     "filter": "CSV pour Pile Plan Studio",
+    "group": "La résistance à la traction vaut pour un groupe de pieux avec une trame de {{x}} × {{y}} m, pas pour un pieu isolé.",
     "hint": "Deux fichiers : sonderingen.csv (ID, X, Y en RD, millimètres) et funderingsadvies.csv (ID CPT, pointe en m NAP, dimension en mm, Rc;net;d en kN) du type principal.",
     "ids": "ID des essais CPT dans les deux fichiers : {{list}}",
     "missing": "{{n}} combinaisons sans résistance calculée (cellule FRD vide, pas zéro)",
     "more": "et {{n}} de plus",
     "noPosition": "Sans position RD, non exporté : {{list}}",
+    "noTension": "aucune, compression seule",
     "noneWithPosition": "Aucun essai CPT n’a de position RD ; rien n’a été exporté.",
     "onlyFirst": "Seul sonderingen.csv a été écrit ; funderingsadvies.csv a été annulé.",
+    "tension": "Résistance à la traction Rt;d de",
+    "tensionTypes": "La compression est calculée pour {{pile}}, la traction pour {{tension}}. Vérifiez qu'il s'agit du même pieu.",
+    "tensionWritten": "Avec une résistance à la traction calculée : {{n}}.",
     "written": "Écrit : {{cpts}} essais CPT et {{rows}} résistances. X et Y sont en RD en millimètres."
   },
   "profile": {

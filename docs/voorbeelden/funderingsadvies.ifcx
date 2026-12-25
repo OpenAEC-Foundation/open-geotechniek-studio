@@ -1,0 +1,361 @@
+{
+  "header": {
+    "id": "urn:uuid:a5361313-a536-8313-a536-1313a5361313",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "1.0.0",
+    "author": "Open Geotechniek Studio",
+    "timestamp": ""
+  },
+  "imports": [
+    {
+      "uri": "https://github.com/OpenAEC-Foundation/ifcx-schema/releases/download/v2026.52.1/openaec.ifcx"
+    }
+  ],
+  "schemas": {
+    "openaec::geotechniek::advice": {
+      "value": {
+        "dataType": "Object",
+        "objectRestrictions": {
+          "values": {
+            "calculation": {
+              "dataType": "Reference"
+            },
+            "pileTypeId": {
+              "dataType": "String"
+            },
+            "pileType": {
+              "dataType": "String"
+            },
+            "standard": {
+              "dataType": "String",
+              "optional": true
+            },
+            "compression": {
+              "dataType": "String"
+            },
+            "verticalDatum": {
+              "dataType": "String"
+            },
+            "coordinateSystem": {
+              "dataType": "String"
+            },
+            "tension": {
+              "dataType": "String",
+              "optional": true
+            },
+            "tensionCalculation": {
+              "dataType": "Reference",
+              "optional": true
+            },
+            "tensionPileType": {
+              "dataType": "String",
+              "optional": true
+            },
+            "pileGroup": {
+              "dataType": "Object",
+              "objectRestrictions": {
+                "values": {
+                  "spacingXM": {
+                    "dataType": "Real"
+                  },
+                  "spacingYM": {
+                    "dataType": "Real"
+                  }
+                }
+              },
+              "optional": true
+            }
+          }
+        }
+      }
+    },
+    "openaec::geotechniek::calculation": {
+      "value": {
+        "dataType": "Object",
+        "objectRestrictions": {
+          "values": {
+            "id": {
+              "dataType": "String"
+            },
+            "module_id": {
+              "dataType": "String"
+            },
+            "name": {
+              "dataType": "String"
+            },
+            "input": {
+              "dataType": "Object",
+              "optional": true
+            },
+            "created_at": {
+              "dataType": "String",
+              "optional": true
+            },
+            "updated_at": {
+              "dataType": "String",
+              "optional": true
+            },
+            "cpt_refs": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "String"
+                }
+              },
+              "optional": true
+            },
+            "bore_refs": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "String"
+                }
+              },
+              "optional": true
+            }
+          }
+        }
+      }
+    },
+    "openaec::geotechniek::cpt::depth": {
+      "value": {
+        "dataType": "Object",
+        "objectRestrictions": {
+          "values": {
+            "unit": {
+              "dataType": "String"
+            },
+            "value": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "Real",
+                  "quantityKind": "Length"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "openaec::geotechniek::cpt::depthNap": {
+      "value": {
+        "dataType": "Object",
+        "objectRestrictions": {
+          "values": {
+            "unit": {
+              "dataType": "String"
+            },
+            "depth": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "Real",
+                  "quantityKind": "Length"
+                }
+              }
+            },
+            "value": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "Real"
+                }
+              }
+            },
+            "index": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "Integer"
+                }
+              },
+              "optional": true
+            }
+          }
+        }
+      }
+    },
+    "openaec::geotechniek::cpt::record": {
+      "value": {
+        "dataType": "Object",
+        "objectRestrictions": {
+          "values": {
+            "id": {
+              "dataType": "String"
+            },
+            "metadata": {
+              "dataType": "Object"
+            },
+            "position": {
+              "dataType": "Object",
+              "optional": true
+            },
+            "dissipation_tests": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "Object"
+                }
+              },
+              "optional": true
+            }
+          }
+        }
+      }
+    },
+    "openaec::geotechniek::cpt::fs": {
+      "value": {
+        "dataType": "Object",
+        "objectRestrictions": {
+          "values": {
+            "unit": {
+              "dataType": "String"
+            },
+            "depth": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "Real",
+                  "quantityKind": "Length"
+                }
+              }
+            },
+            "value": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "Real"
+                }
+              }
+            },
+            "index": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "Integer"
+                }
+              },
+              "optional": true
+            }
+          }
+        }
+      }
+    },
+    "openaec::geotechniek::cpt::qc": {
+      "value": {
+        "dataType": "Object",
+        "objectRestrictions": {
+          "values": {
+            "unit": {
+              "dataType": "String"
+            },
+            "depth": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "Real",
+                  "quantityKind": "Length"
+                }
+              }
+            },
+            "value": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "Real"
+                }
+              }
+            },
+            "index": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "Integer"
+                }
+              },
+              "optional": true
+            }
+          }
+        }
+      }
+    },
+    "openaec::geotechniek::cpt::rf": {
+      "value": {
+        "dataType": "Object",
+        "objectRestrictions": {
+          "values": {
+            "unit": {
+              "dataType": "String"
+            },
+            "depth": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "Real",
+                  "quantityKind": "Length"
+                }
+              }
+            },
+            "value": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "Real"
+                }
+              }
+            },
+            "index": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "Integer"
+                }
+              },
+              "optional": true
+            }
+          }
+        }
+      }
+    },
+    "openaec::geotechniek::project": {
+      "value": {
+        "dataType": "Object",
+        "objectRestrictions": {
+          "values": {
+            "location": {
+              "dataType": "String",
+              "optional": true
+            },
+            "date": {
+              "dataType": "String",
+              "optional": true
+            },
+            "introduction": {
+              "dataType": "String",
+              "optional": true
+            },
+            "levelling": {
+              "dataType": "String",
+              "optional": true
+            },
+            "groundwater": {
+              "dataType": "String",
+              "optional": true
+            }
+          }
+        }
+      }
+    }
+  },
+  "data": [
+    {"path":"a5361313-a536-8313-a536-1313a5361313","children":{"CPT_S01":"31228c9b-3122-8c9b-b122-8c9b31228c9b","CPT_007":"e220ac60-e220-8c60-a220-ac60e220ac60","Calculation_druk":"021be7d4-021b-87d4-821b-e7d4021be7d4","Calculation_trek":"88cf9eb0-88cf-8eb0-88cf-9eb088cf9eb0","Calculation_uitbreiding":"237e1d9e-237e-8d9e-a37e-1d9e237e1d9e","Advice_Hal_Prefab_betonpaal":"38235313-3823-8313-b823-531338235313","Advice_Uitbreiding_Avegaarpaal":"6da6cc5e-6da6-8c5e-ada6-cc5e6da6cc5e"},"attributes":{"bsi::ifc::class":{"code":"IfcProject","uri":"https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcProject"},"bsi::ifc::prop::Name":"Voorbeeld funderingsadvies","openaec::project::metadata":{"name":"Voorbeeld funderingsadvies"},"openaec::geotechniek::project":{}}},
+    {"path":"31228c9b-3122-8c9b-b122-8c9b31228c9b","attributes":{"bsi::ifc::class":{"code":"IfcBorehole","uri":"https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcBorehole"},"bsi::ifc::prop::Name":"S01","openaec::geotechniek::cpt::record":{"id":"S01","metadata":{"source_file":"S01","ground_level_nap":0},"position":{"x_rd":155000,"y_rd":463000}},"openaec::geotechniek::cpt::depth":{"unit":"m","value":[0,0.1,0.2]},"openaec::geotechniek::cpt::depthNap":{"unit":"m","depth":[0,0.1,0.2],"value":[0,-0.1,-0.2]},"openaec::geotechniek::cpt::qc":{"unit":"MPa","depth":[0,0.1,0.2],"value":[10,10,10]},"openaec::geotechniek::cpt::fs":{"unit":"MPa","depth":[0,0.1,0.2],"value":[0.07,0.07,0.07]},"openaec::geotechniek::cpt::rf":{"unit":"%","depth":[0,0.1,0.2],"value":[0.7,0.7,0.7]},"openaec::cpt":{"number":1,"sourceId":"S01","x":155000000,"y":463000000}}},
+    {"path":"e220ac60-e220-8c60-a220-ac60e220ac60","attributes":{"bsi::ifc::class":{"code":"IfcBorehole","uri":"https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcBorehole"},"bsi::ifc::prop::Name":"007","openaec::geotechniek::cpt::record":{"id":"007","metadata":{"source_file":"007","ground_level_nap":0},"position":{"x_rd":155020.5,"y_rd":463010}},"openaec::geotechniek::cpt::depth":{"unit":"m","value":[0,0.1,0.2]},"openaec::geotechniek::cpt::depthNap":{"unit":"m","depth":[0,0.1,0.2],"value":[0,-0.1,-0.2]},"openaec::geotechniek::cpt::qc":{"unit":"MPa","depth":[0,0.1,0.2],"value":[12,12,12]},"openaec::geotechniek::cpt::fs":{"unit":"MPa","depth":[0,0.1,0.2],"value":[0.084,0.084,0.084]},"openaec::geotechniek::cpt::rf":{"unit":"%","depth":[0,0.1,0.2],"value":[0.7,0.7,0.7]},"openaec::cpt":{"number":2,"sourceId":"007","x":155020500,"y":463010000}}},
+    {"path":"021be7d4-021b-87d4-821b-e7d4021be7d4","attributes":{"bsi::ifc::prop::Name":"Hal","openaec::geotechniek::calculation":{"id":"druk","module_id":"pile-bearing-capacity","name":"Hal"}}},
+    {"path":"88cf9eb0-88cf-8eb0-88cf-9eb088cf9eb0","attributes":{"bsi::ifc::prop::Name":"Hal, trek","openaec::geotechniek::calculation":{"id":"trek","module_id":"tension-pile","name":"Hal, trek"}}},
+    {"path":"237e1d9e-237e-8d9e-a37e-1d9e237e1d9e","attributes":{"bsi::ifc::prop::Name":"Uitbreiding","openaec::geotechniek::calculation":{"id":"uitbreiding","module_id":"pile-bearing-capacity","name":"Uitbreiding"}}},
+    {"path":"38235313-3823-8313-b823-531338235313","attributes":{"bsi::ifc::prop::Name":"Hal – Prefab betonpaal","openaec::foundation::bearingAdvice":{"entries":[{"order":0,"cpt":"31228c9b-3122-8c9b-b122-8c9b31228c9b","pileSize":320,"tipLevel":-17.5,"direction":"compression","availability":"available","resistance":655.2},{"order":1,"cpt":"31228c9b-3122-8c9b-b122-8c9b31228c9b","pileSize":320,"tipLevel":-17.5,"direction":"tension","availability":"available","resistance":182.4},{"order":2,"cpt":"31228c9b-3122-8c9b-b122-8c9b31228c9b","pileSize":320,"tipLevel":-18,"direction":"compression","availability":"available","resistance":801.7},{"order":3,"cpt":"31228c9b-3122-8c9b-b122-8c9b31228c9b","pileSize":320,"tipLevel":-18,"direction":"tension","availability":"available","resistance":0},{"order":4,"cpt":"e220ac60-e220-8c60-a220-ac60e220ac60","pileSize":320,"tipLevel":-17.5,"direction":"compression","availability":"available","resistance":590},{"order":5,"cpt":"e220ac60-e220-8c60-a220-ac60e220ac60","pileSize":320,"tipLevel":-17.5,"direction":"tension","availability":"available","resistance":171.3},{"order":6,"cpt":"e220ac60-e220-8c60-a220-ac60e220ac60","pileSize":320,"tipLevel":-18,"direction":"compression","availability":"missing"},{"order":7,"cpt":"e220ac60-e220-8c60-a220-ac60e220ac60","pileSize":320,"tipLevel":-18,"direction":"tension","availability":"missing"}]},"openaec::geotechniek::advice":{"calculation":"021be7d4-021b-87d4-821b-e7d4021be7d4","pileTypeId":"concrete-prefab-prestressed-driven","pileType":"Prefab betonpaal","standard":"nen-9997-2025","compression":"Rc;net;d","verticalDatum":"NAP","coordinateSystem":"EPSG:28992","tension":"Rt;d","tensionCalculation":"88cf9eb0-88cf-8eb0-88cf-9eb088cf9eb0","tensionPileType":"Prefab beton, geheid"}}},
+    {"path":"6da6cc5e-6da6-8c5e-ada6-cc5e6da6cc5e","attributes":{"bsi::ifc::prop::Name":"Uitbreiding – Avegaarpaal","openaec::foundation::bearingAdvice":{"entries":[{"order":0,"cpt":"31228c9b-3122-8c9b-b122-8c9b31228c9b","pileSize":320,"tipLevel":-17.5,"direction":"compression","availability":"available","resistance":327.6},{"order":1,"cpt":"31228c9b-3122-8c9b-b122-8c9b31228c9b","pileSize":320,"tipLevel":-18,"direction":"compression","availability":"available","resistance":400.85},{"order":2,"cpt":"e220ac60-e220-8c60-a220-ac60e220ac60","pileSize":320,"tipLevel":-17.5,"direction":"compression","availability":"available","resistance":295},{"order":3,"cpt":"e220ac60-e220-8c60-a220-ac60e220ac60","pileSize":320,"tipLevel":-18,"direction":"compression","availability":"missing"}]},"openaec::geotechniek::advice":{"calculation":"237e1d9e-237e-8d9e-a37e-1d9e237e1d9e","pileTypeId":"concrete-auger","pileType":"Avegaarpaal","compression":"Rc;net;d","verticalDatum":"NAP","coordinateSystem":"EPSG:28992"}}}
+  ]
+}

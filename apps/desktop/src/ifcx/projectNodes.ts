@@ -2,6 +2,7 @@
 // `writeNodes` maakt de nodes, `readNodes` leest ze terug. src-tauri/src/project_nodes.rs leest dezelfde indeling:
 // wijzig ze samen. De opslag zelf (niets van een ander kwijtraken) doet openaec-file, zie src/store/projectSave.ts.
 import { idFrom, newId } from "../openaec-kit/ids";
+import type { PileAdvice } from "../calc/modules/pile-bearing-capacity/pile-advice";
 import { childName, type IfcxDocument, type IfcxEntry } from "./projectIfcx";
 import { IFCX_IMPORTS, schemasFor } from "./schema";
 
@@ -22,7 +23,7 @@ const CHANNELS: [field: string, attribute: string, unit: string][] = [
 /** Lijsten van de tekening waarvan elk object een eigen node is. */
 const DRAWING_LISTS = { markers: "marker", rasters: "raster", lines: "line", coord_tags: "coordTag", vlakken: "area", notes: "note" } as const;
 /** Wat in een eigen node staat; al het andere bovenaan het project gaat mee in `carriedOver`. */
-const KNOWN = new Set(["header", "project", "crs", "cpts", "bores", "calculations", "tekening", "title_block", "subsurface", "gis"]);
+const KNOWN = new Set(["header", "project", "crs", "cpts", "bores", "calculations", "tekening", "title_block", "subsurface", "gis", "advice"]);
 const META_FIELDS: [field: string, key: string][] = [["title", "name"], ["project_number", "number"], ["client", "client"], ["author", "author"]];
 const TEXTS = ["introduction", "levelling", "groundwater"];
 
@@ -107,6 +108,33 @@ function cptFrom(attributes: Json): Json | null {
   };
 }
 
+/** Het gedeelde begrip voor een sondering: volgnummer in dit bestand, bron-ID en RD-positie in mm. */
+function sharedCpt(cpt: Json, number: number): Json {
+  const position = isObject(cpt.position) ? cpt.position : {};
+  if (!isNumber(position.x_rd) || !isNumber(position.y_rd)) return {};
+  return { "openaec::cpt": { number, sourceId: String(cpt.id).trim(), x: Math.round(position.x_rd * 1000), y: Math.round(position.y_rd * 1000) } };
+}
+
+/** Het berekende advies in het gedeelde begrip; zie docs/funderingsadvies-ifcx.md. */
+function adviceAttributes(advice: PileAdvice, pathOf: (key: string) => string): Json {
+  const round = (value: number) => Math.round(value * 1000) / 1000;
+  const entries = advice.rows.flatMap((row) => [["compression", row.rcNetDKn], ["tension", row.rtDKn]].flatMap(([direction, value]) => (value === undefined ? [] : [{
+    cpt: pathOf(`cpt ${row.cptId}`), pileSize: Math.round(row.sizeMm), tipLevel: round(row.toeNap), direction,
+    ...(typeof value === "number" ? { availability: "available", resistance: round(value) } : { availability: "missing" }),
+  }])));
+  const { tension } = advice;
+  return {
+    [NAME]: `${advice.name} – ${advice.pileType}`,
+    "openaec::foundation::bearingAdvice": { entries: entries.map((entry, order) => ({ order, ...entry })) },
+    [`${G}advice`]: {
+      calculation: pathOf(`calculation ${advice.calculationId}`), pileTypeId: advice.pileTypeId, pileType: advice.pileType,
+      ...(advice.standard ? { standard: advice.standard } : {}), compression: "Rc;net;d", verticalDatum: "NAP", coordinateSystem: "EPSG:28992",
+      ...(tension ? { tension: "Rt;d", tensionCalculation: pathOf(`calculation ${tension.calculationId}`), tensionPileType: tension.pileType,
+        ...(tension.group ? { pileGroup: tension.group } : {}) } : {}),
+    },
+  };
+}
+
 /** Het project als IFCX. Dezelfde inhoud geeft dezelfde tekst; een nieuw ding krijgt een nieuw pad in `paths`. */
 export function writeNodes(project: Json, paths: NodePaths, make: (key: string) => string = newId): IfcxDocument {
   const pathOf = (key: string) => {
@@ -131,12 +159,15 @@ export function writeNodes(project: Json, paths: NodePaths, make: (key: string) 
   const extra = without(meta, ["type", "date", "location", "report_texts", ...META_FIELDS.map(([field]) => field)]);
   const carried = { ...without(project, KNOWN), ...crs, ...(Object.keys(extra).length ? { project: extra } : {}) };
 
-  for (const item of list(project.cpts) as Json[]) into(children, `cpt ${item.id}`, `CPT_${item.id}`, cptAttributes(item));
+  (list(project.cpts) as Json[]).forEach((item, i) => into(children, `cpt ${item.id}`, `CPT_${item.id}`, { ...cptAttributes(item), ...sharedCpt(item, i + 1) }));
   for (const item of list(project.bores) as Json[]) {
     into(children, `bore ${item.id}`, `Bore_${item.id}`, { [CLASS]: ifcClass("IfcBorehole"), [NAME]: item.id, [`${G}bore`]: without(item, []) });
   }
   for (const item of list(project.calculations) as Json[]) {
     into(children, `calculation ${item.id}`, `Calculation_${item.id}`, { [NAME]: item.name, [`${G}calculation`]: without(item, []) });
+  }
+  for (const item of list(project.advice) as PileAdvice[]) {
+    into(children, `advice ${item.calculationId} ${item.pileTypeId}`, `Advice_${item.name}_${item.pileType}`, adviceAttributes(item, pathOf));
   }
   const { tekening, title_block: titleBlock, subsurface } = project;
   if (isObject(tekening) || isObject(titleBlock)) {
@@ -203,6 +234,7 @@ export function readNodes(file: { data: Json[] }): { project: Json; paths: NodeP
   let tekening: Json | undefined, titleBlock: Json | undefined, subsurface: Json | undefined;
   const objects: Record<string, Json[]> = {};
   let root: [string, Json] | undefined;
+  const advices: [calculation: string, pileTypeId: string, path: string][] = [];
   /** Twee mensen kunnen hetzelfde ding hebben toegevoegd: allebei blijven te zien. */
   const add = (kind: string, to: Json[], path: string, item: Json) => {
     let id = String(item.id);
@@ -220,6 +252,9 @@ export function readNodes(file: { data: Json[] }): { project: Json; paths: NodeP
     if (bore) add("bore", bores, path, bore);
     const calculation = of("calculation");
     if (calculation) add("calculation", calculations, path, calculation);
+    // Het advies volgt uit de berekeningen; alleen de plek in het bestand telt.
+    const advice = of("advice");
+    if (advice && typeof advice.calculation === "string") advices.push([advice.calculation, String(advice.pileTypeId), path]);
     if (!paths.has("drawing") && (of("drawing") || of("titleBlock"))) {
       paths.set("drawing", path);
       tekening = of("drawing");
@@ -239,6 +274,11 @@ export function readNodes(file: { data: Json[] }): { project: Json; paths: NodeP
       subsurface = { ...of("subsurface") };
       for (const part of ["regis", "geotop", "wells"]) subsurface[part] = attributes[`${G}subsurface::${part}`] ?? null;
     }
+  }
+  const keyAt = new Map([...paths].map(([key, path]) => [path, key]));
+  for (const [calculation, pileTypeId, path] of advices) {
+    const key = keyAt.get(calculation)?.replace("calculation ", "advice ");
+    if (key && !paths.has(`${key} ${pileTypeId}`)) paths.set(`${key} ${pileTypeId}`, path);
   }
   const [, attributes] = root ?? ["", {} as Json];
   if (root) paths.set("project", root[0]);

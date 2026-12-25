@@ -65,7 +65,7 @@ export function levelRange(fromNap:number,toNap:number,stepM:number):number[] {
  return Array.from({length:n+1},(_,i)=>Math.round((top-i*stepM)*1000)/1000);
 }
 
-export function defaultCapacityConfig(input:PileInput,cptIds:string[]):Required<CapacityTableConfig> {
+export function defaultCapacityConfig(input:PileInput,cptIds:string[]):Required<Omit<CapacityTableConfig,'tensionCalcId'>>&Pick<CapacityTableConfig,'tensionCalcId'> {
  const c=input.capacityTable;
  const target=input.nEd>0?{minKn:Math.round(input.nEd),maxKn:Math.round(2*input.nEd)}:{minKn:500,maxKn:1000};
  return {
@@ -76,6 +76,7 @@ export function defaultCapacityConfig(input:PileInput,cptIds:string[]):Required<
   targetsKn:c?.targetsKn??[],
   extraTypes:c?.extraTypes??[],
   examples:c?.examples??[],
+  ...(c?.tensionCalcId?{tensionCalcId:c.tensionCalcId}:{}),
  };
 }
 
