@@ -160,23 +160,38 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libssl-dev build-essential
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libssl-dev build-essential xvfb xauth
       - name: Build geo-cli
+        if: runner.os == 'Windows'
         env:
           CARGO_PROFILE_DEV_DEBUG: 0
         run: mkdir -p apps/desktop/dist && cargo build --locked --bin geo-cli --manifest-path apps/desktop/src-tauri/Cargo.toml
+      # With its screen inside: without custom-protocol the app looks for the development server.
+      - name: Build geo-cli and the app
+        if: runner.os == 'Linux'
+        env:
+          CARGO_PROFILE_DEV_DEBUG: 0
+        run: |
+          npm --prefix apps/desktop run build
+          cargo build --locked --bins --features tauri/custom-protocol --manifest-path apps/desktop/src-tauri/Cargo.toml
       # The check names geo-cli itself as the OpenAEC launcher; without a launcher-cli next to it, `connect` starts itself
       # without end.
       - name: Every command, the way a script, an assistant and another program use it
         if: runner.os == 'Linux'
-        timeout-minutes: 10
+        timeout-minutes: 15
+        env:
+          DBUS_SESSION_BUS_ADDRESS: unix:path=/nonexistent
+          GTK_USE_PORTAL: '0'
+          NO_AT_BRIDGE: '1'
+          WEBKIT_DISABLE_DMABUF_RENDERER: '1'
         run: |
           printf '#!/bin/sh\nexit 2\n' > apps/desktop/src-tauri/target/debug/launcher-cli
           chmod +x apps/desktop/src-tauri/target/debug/launcher-cli
-          python openaec/check/check_tool.py apps/desktop/src-tauri/target/debug/geo-cli \
+          xvfb-run -a python openaec/check/check_tool.py apps/desktop/src-tauri/target/debug/geo-cli \
             --file apps/desktop/src/store/__fixtures__/everything.ifcx \
             --change 'project.update={"client":"Check"}' \
-            --change 'calculation.add={"module":"laterally-loaded-pile"}'
+            --change 'calculation.add={"module":"laterally-loaded-pile"}' \
+            --app apps/desktop/src-tauri/target/debug/open-geo-studio
       - name: A project, a CPT, a calculation and its reports on Windows
         if: runner.os == 'Windows'
         timeout-minutes: 10

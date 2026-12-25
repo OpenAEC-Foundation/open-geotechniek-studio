@@ -14,7 +14,6 @@
 //! daar zelf aan — hij bezit de base64 immers al).
 
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
 
 use acadrust::entities::{
     BoundaryEdge, BoundaryPath, EntityType, Hatch, Line, LwPolyline, Point, PolylineEdge,
@@ -226,47 +225,34 @@ pub fn build_document(payload: &DwgPayload) -> Result<BuiltDocument, String> {
 }
 
 /// Bouw het document en geef het CAD-bestand als bytes terug ("dxf" of
-/// "dwg"). Gaat via een tijdelijk bestand omdat de acadrust-writers naar
-/// paden schrijven. De sidecars worden hier bewust NIET geschreven — de
-/// caller (REST-client) bezit de afbeeldingsbytes zelf al.
+/// "dwg"). De afbeeldingen ontbreken hier — de caller (REST-client) bezit
+/// de afbeeldingsbytes zelf al.
 pub fn export_dwg_bytes(payload: &DwgPayload, format: &str) -> Result<Vec<u8>, String> {
-    let built = build_document(payload)?;
-    let ext = if format.eq_ignore_ascii_case("dwg") { "dwg" } else { "dxf" };
-    let mut tmp = std::env::temp_dir();
-    tmp.push(format!("ogs-dwg-export-{}.{ext}", std::process::id()));
-    if ext == "dxf" {
-        DxfWriter::new(&built.doc)
-            .write_to_file(&tmp)
-            .map_err(|e| e.to_string())?;
-    } else {
-        DwgWriter::write_to_file(&tmp, &built.doc).map_err(|e| e.to_string())?;
-    }
-    let bytes = std::fs::read(&tmp).map_err(|e| e.to_string())?;
-    let _ = std::fs::remove_file(&tmp);
-    Ok(bytes)
+    document_bytes(&build_document(payload)?.doc, format)
 }
 
-/// Tauri-command: bouw het document, schrijf sidecars naast het doel-pad
-/// en schrijf het CAD-bestand. De bestandsextensie bepaalt het formaat:
-/// `.dxf` → DXF (ASCII), anders DWG (binair).
-#[tauri::command]
-pub fn export_dwg(payload: DwgPayload, path: String) -> Result<(), String> {
-    let built = build_document(&payload)?;
-
-    if let Some(dir) = Path::new(&path).parent() {
-        for (fname, bytes) in &built.sidecars {
-            std::fs::write(dir.join(fname), bytes)
-                .map_err(|e| format!("sidecar {fname}: schrijven mislukt: {e}"))?;
-        }
-    }
-
-    let lower = path.to_lowercase();
-    if lower.ends_with(".dxf") {
-        DxfWriter::new(&built.doc)
-            .write_to_file(&path)
-            .map_err(|e| e.to_string())?;
+/// Gaat via een tijdelijk bestand omdat de acadrust-writers naar paden schrijven.
+fn document_bytes(doc: &CadDocument, format: &str) -> Result<Vec<u8>, String> {
+    let ext = if format.eq_ignore_ascii_case("dwg") { "dwg" } else { "dxf" };
+    let mut tmp = std::env::temp_dir();
+    tmp.push(format!("ogs-dwg-export-{}.{ext}", uuid::Uuid::new_v4()));
+    let written = if ext == "dxf" {
+        DxfWriter::new(doc).write_to_file(&tmp).map_err(|e| e.to_string())
     } else {
-        DwgWriter::write_to_file(&path, &built.doc).map_err(|e| e.to_string())?;
-    }
-    Ok(())
+        DwgWriter::write_to_file(&tmp, doc).map_err(|e| e.to_string())
+    };
+    let bytes = written.and_then(|_| std::fs::read(&tmp).map_err(|e| e.to_string()));
+    let _ = std::fs::remove_file(&tmp);
+    bytes
+}
+
+/// Tauri-command: de tekening ("dxf" of "dwg", zonder naam) en de
+/// afbeeldingen die ernaast horen (met naam), als base64. Het scherm schrijft
+/// ze, zodat een assistent alleen in zijn eigen mappen komt.
+#[tauri::command(async)]
+pub fn export_dwg(payload: DwgPayload, format: String) -> Result<Vec<(String, String)>, String> {
+    let built = build_document(&payload)?;
+    let drawing = document_bytes(&built.doc, &format)?;
+    let encode = |bytes: &[u8]| base64::engine::general_purpose::STANDARD.encode(bytes);
+    Ok(std::iter::once((String::new(), encode(&drawing))).chain(built.sidecars.iter().map(|(name, bytes)| (name.clone(), encode(bytes)))).collect())
 }

@@ -1150,7 +1150,7 @@ export async function openPathByExtension(path: string, opts: { reload?: boolean
     return true;
   }
   if (lower.endsWith(".ifcgeo")) {
-    return openContentByFilename(await invoke<string>("document_read", { path }), path.split(/[\\/]/).pop() ?? path, path);
+    return openContentByFilename(await invoke<string>("document_read", { path, assistant: false }), path.split(/[\\/]/).pop() ?? path, path);
   }
   if (lower.endsWith(".gef") || lower.endsWith(".xml")) {
     const {text:content,diagnostics} = await readSourceFile(path);

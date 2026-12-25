@@ -45,7 +45,7 @@ Er is nog geen ingebouwde updater: installeer een nieuwe versie over de oude hee
 - **Rapporten die je kunt overdragen.** Voorblad, coördinatentabel, overzichtskaart en een pagina per sondering, in de huisstijl van OpenAEC.
 - **Berekeningen die je kunt nalopen.** Elke paalberekening toont de formule, de ingevulde waarden en de uitkomst, naast de invoer.
 - **Geverifieerd waar het telt.** De rekenkern van de horizontale paal komt binnen 0,005 % overeen met gesloten oplossingen en een onafhankelijke rekenmethode.
-- **Werkt met een AI-assistent.** Een MCP-server bedient het geopende venster op je eigen computer.
+- **Werkt met een AI-assistent.** Alles wat je met een knop doet, kan een assistent ook, in het geopende venster. Je ziet wat hij doet en maakt het met Ctrl+Z ongedaan.
 
 ## Schermafbeeldingen
 
@@ -112,9 +112,14 @@ De ondersteunde paalsystemen en hun grenzen staan in [PAALSOORTEN.md](apps/deskt
 
 Een projectbestand bewaart de sonderingen, de importmeldingen, de situatietekening en de berekeningen, elk als eigen node. Wat andere software in het bestand zette, blijft bij het opslaan staan, net als wijzigingen die iemand anders er intussen in opsloeg. Oudere `.ifcgeo`- en `.ifcgis`-projecten blijven te openen en houden hun formaat; met **Opslaan als** worden ze `.ifcx`.
 
-## MCP
+## Verbinden met AI
 
-De desktopapp heeft een MCP-server voor een AI-assistent. `open-geo-studio --mcp-studio` bedient het geopende Studio-venster: bestanden openen, projectgegevens wijzigen, paalberekeningen toevoegen en aanpassen, de draagvermogentabel lezen, een weergave openen en een PDF-rapport wegschrijven. Een indicator rechtsonder toont wanneer een client verbonden is en wat hij doet. De server draait alleen op je eigen computer, werkt met absolute paden en opent nooit een bestandsdialoog. `open-geo-studio --mcp` start een aparte modus zonder venster. Zie [docs/API.md](docs/API.md).
+Een AI-assistent werkt met dezelfde opdrachten als de knoppen: bestanden openen, berekeningen toevoegen en aanpassen, rapporten maken en opslaan. Is de app open, dan werkt hij in het document dat voorstaat; je ziet elke wijziging en kunt haar ongedaan maken.
+
+1. Klik in de statusbalk op **AI** en kopieer de zin voor je assistent, of voer `geo-cli connect` uit.
+2. Kies daar ook of een assistent erin mag, welke mappen hij mag gebruiken en wat er gebeurt als de app dicht is.
+
+De koppeling werkt alleen op je eigen computer, met een sleutel die bij elke start nieuw is. Is de OpenAEC-launcher geïnstalleerd, dan geldt de keuze die je daar maakte. Zie [docs/API.md](docs/API.md).
 
 ## Gedeelde Linux-omgeving
 
@@ -129,7 +134,7 @@ gestart en pas daarna gepubliceerd; het geheugengebruik in rust staat in de rele
 | `OPENAEC_BEHEERD=1` | De omgeving regelt de versies. De app zoekt zelf nooit naar updates |
 | `OPENAEC_MAP` | Map van de gebruiker; de bestandsvensters beginnen hier |
 | `OPENAEC_TAAL` | Taal, zoals `nl` of `en` |
-| `OPENAEC_MCP_POORT`, `OPENAEC_MCP_GEHEIM` | Vaste poort op `127.0.0.1` en geheim (minstens 16 tekens) van de MCP-brug. Verzoeken van een webpagina worden geweigerd |
+| `OPENAEC_MCP_POORT`, `OPENAEC_MCP_GEHEIM` | Vaste poort op `127.0.0.1` en geheim (minstens 16 tekens) waarmee de omgeving de open app bereikt: `/v1/tools/{opdracht}` en `/mcp`, met `Authorization: Bearer <geheim>`. Verzoeken van een webpagina worden geweigerd |
 
 Bij `SIGTERM` schrijft de app elk gewijzigd project naar `Herstel` in `OPENAEC_MAP` en stopt
 daarna. De bestanden die de gebruiker opende blijven zoals ze zijn.
@@ -149,7 +154,7 @@ geo-cli mcp --headless --read-root C:/work --write-root C:/work
 geo-cli serve
 ```
 
-`mcp` en `serve` lezen en schrijven alleen in de mappen die je noemt. Ze werken op een bestand, niet op het geopende venster: daarvoor is `--mcp-studio` hierboven. De overzichtskaart in een rapport toont het RD-raster zonder luchtfoto, omdat de module niet bij het netwerk kan.
+`mcp` en `serve` lezen en schrijven alleen in de mappen die je noemt. Zonder `--headless` werkt `mcp` in de open app, en `serve --app` ook; `geo-cli send` geeft de open app één opdracht. De overzichtskaart in een rapport toont het RD-raster zonder luchtfoto, omdat de module niet bij het netwerk kan.
 
 ## Testen en betrouwbaarheid
 
@@ -165,7 +170,7 @@ Bron van de tellingen: `npx vitest run` in `apps/desktop` op `main`, en de genoe
 - **De berekeningen zijn concept.** Ze zijn indicatief en dragen een conceptmarkering op het scherm en in elke PDF.
 - **De horizontale paal heeft geen standaard p-y-krommen voor klei en zand.** Hij rekent met lineaire veren of een hyperbolische projectwet; de gepubliceerde referentiegevallen die die krommen nodig hebben, staan op een lijst maar zijn nog niet vergeleken.
 - **De rekenmodules en hun rapporten zijn alleen Nederlandstalig.** De rest van de interface is in tien talen beschikbaar.
-- **Geen updater.** Installeer een nieuwe versie over de oude heen.
+- **Bijwerken gaat via de OpenAEC-launcher.** Zonder de launcher installeer je een nieuwe versie over de oude heen.
 - **De IFC4x3-export staat uit.** Gebruik de IFCX-momentopname tot er weer een schema-geldige export is.
 
 Iets gevonden? [Maak een issue aan](https://github.com/OpenAEC-Foundation/open-geotechniek-studio/issues).

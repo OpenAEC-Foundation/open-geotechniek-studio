@@ -23,6 +23,7 @@ tauri-plugin-store = "2.4.2"
 tauri-plugin-os = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
+tauri-plugin-updater = "2"
 # Single-instance — when a second invocation happens (e.g. double-clicking
 # a .gef file while the app is already running), forward the CLI args to
 # the running instance instead of spawning a second window.
@@ -34,18 +35,15 @@ serde_yaml = "0.9"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 chrono = { version = "0.4", features = ["serde"] }
 quick-xml = "0.36"
-# Tokio runtime is nodig in --mcp mode (zonder Tauri) zodat async commands
-# (BRO API, IFC-generatie, PDF rapport) ook via MCP-tools aanroepbaar zijn.
-# In GUI-mode levert Tauri zelf de runtime, dan is deze dep ongebruikt.
-# `net` is nodig voor de REST-server (--serve): tokio TcpListener.
+# Zonder Tauri is er geen runtime voor async werk (BRO API, rapporten): geo-cli
+# en de REST-server (--serve) maken er zelf een. `net`: tokio TcpListener.
 tokio = { version = "1", features = ["rt-multi-thread", "net", "signal", "sync", "time"] }
-# Base64 voor het encoderen van PDF-bytes in MCP-respons (stdio is text-only;
-# binary data moet als base64-string in JSON-respons).
+# Base64: bytes gaan als tekst tussen het scherm en Rust.
 base64 = "0.22"
-# PKCE (S256) voor het inloggen met het OpenAEC-account.
+# PKCE (S256) voor het inloggen met het OpenAEC-account, en de sleutel van de dienst.
 sha2 = "0.10"
 # REST/HTTP-API (--serve mode). axum bovenop tokio/hyper; spiegelt dezelfde
-# core-functies als de MCP-server, maar over HTTP. Lokaal (127.0.0.1) bedoeld.
+# core-functies als het scherm, maar over HTTP. Lokaal (127.0.0.1) bedoeld.
 axum = "0.7"
 dirs = "6"
 uuid = { version = "1.23.1", features = ["v4"] }

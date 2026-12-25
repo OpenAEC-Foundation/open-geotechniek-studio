@@ -2,11 +2,11 @@
 //!
 //! Elke functie bestaat in twee varianten:
 //!   - `*_core(...&AppState)` — pure-Rust functie die zowel vanuit een
-//!     Tauri-command-wrapper als vanuit de MCP-server kan worden aangeroepen
+//!     Tauri-command-wrapper als vanuit de REST-server kan worden aangeroepen
 //!   - `#[tauri::command] *_cmd(...State<'_, AppState>)` — dunne wrapper
 //!     die `state.inner()` doorgeeft aan `*_core`
 //!
-//! Dit pattern voorkomt duplicatie tussen GUI- en MCP-modes: één
+//! Dit pattern voorkomt duplicatie tussen het scherm en de REST-server: één
 //! implementatie, twee aanroep-vormen.
 
 use tauri::State;

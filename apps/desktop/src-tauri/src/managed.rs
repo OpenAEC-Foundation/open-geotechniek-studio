@@ -1,8 +1,11 @@
 //! The app as one of the tools in a shared Linux environment (OpenAEC Linux). The environment
 //! gives its settings as variables; without them nothing here changes the app.
 use serde::Serialize;
+use openaec_command::link::Settings;
+use sha2::{Digest, Sha256};
 use std::path::Path;
-use std::sync::Arc;
+use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex};
 use tauri::Emitter;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -27,8 +30,8 @@ pub fn read(get: impl Fn(&str) -> Option<String>) -> Managed {
     }
 }
 
-/// The fixed port and secret of the MCP bridge. None: a free port and a new secret for every start.
-pub fn mcp(get: impl Fn(&str) -> Option<String>) -> Result<Option<(u16, String)>, String> {
+/// The fixed port and key at which the environment reaches the open app. None: there is no service.
+pub fn service(get: impl Fn(&str) -> Option<String>) -> Result<Option<(u16, String)>, String> {
     let Some(port) = get("OPENAEC_MCP_POORT").filter(|v| !v.is_empty()) else {
         return Ok(None);
     };
@@ -40,8 +43,47 @@ pub fn mcp(get: impl Fn(&str) -> Option<String>) -> Result<Option<(u16, String)>
     Ok(Some((port, secret)))
 }
 
-pub fn valid_secret(secret: &str) -> bool {
+fn valid_secret(secret: &str) -> bool {
     (16..=256).contains(&secret.len()) && secret.bytes().all(|b| b.is_ascii_graphic())
+}
+
+/// `geo-cli serve --app` next to the app: the commands of the open app over HTTP (openaec/GIDS.md), at the port and with the
+/// key of the environment. The app itself has no fixed port.
+pub struct Service(Mutex<Option<Child>>);
+
+impl Service {
+    pub fn start() -> Self {
+        let child = service(env).and_then(|found| found.map(|(port, secret)| serve(port, &secret)).transpose());
+        Self(Mutex::new(child.unwrap_or_else(|error| {
+            eprintln!("The commands are not available to the environment: {error}");
+            None
+        })))
+    }
+
+    pub fn stop(&self) {
+        if let Some(mut child) = self.0.lock().unwrap_or_else(|e| e.into_inner()).take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+fn serve(port: u16, secret: &str) -> Result<Child, String> {
+    // Without a choice of the user, an assistant gets the folder of the environment and nothing else.
+    if let (Some(folder), Some(dir)) = (read(env).folder, openaec_command::settings_dir(crate::tool::APP)) {
+        if Settings::load(&dir) == Settings::default() {
+            Settings { read_folder: folder.clone(), write_folder: folder, ..Settings::default() }.save(&dir)?;
+        }
+    }
+    let program = std::env::current_exe().map_err(|e| e.to_string())?.with_file_name(format!("{}-cli{}", crate::tool::APP, std::env::consts::EXE_SUFFIX));
+    let key: String = Sha256::digest(secret).iter().map(|byte| format!("{byte:02x}")).collect();
+    Command::new(&program)
+        .args(["serve", "--app", "--port", &port.to_string()])
+        .env("API_KEY_SHA256", key)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("{}: {e}", program.display()))
 }
 
 pub fn env(name: &str) -> Option<String> {
@@ -96,7 +138,7 @@ mod tests {
     #[test]
     fn without_variables_the_app_is_not_managed() {
         assert_eq!(read(vars(&[])), Managed::default());
-        assert_eq!(mcp(vars(&[])), Ok(None));
+        assert_eq!(service(vars(&[])), Ok(None));
     }
 
     #[test]
@@ -114,9 +156,9 @@ mod tests {
     #[test]
     fn a_fixed_port_needs_a_real_secret() {
         let secret = "0123456789abcdef";
-        assert_eq!(mcp(vars(&[("OPENAEC_MCP_POORT", "4100"), ("OPENAEC_MCP_GEHEIM", secret)])), Ok(Some((4100, secret.into()))));
-        assert!(mcp(vars(&[("OPENAEC_MCP_POORT", "4100")])).is_err());
-        assert!(mcp(vars(&[("OPENAEC_MCP_POORT", "4100"), ("OPENAEC_MCP_GEHEIM", "short")])).is_err());
-        assert!(mcp(vars(&[("OPENAEC_MCP_POORT", "0"), ("OPENAEC_MCP_GEHEIM", secret)])).is_err());
+        assert_eq!(service(vars(&[("OPENAEC_MCP_POORT", "4100"), ("OPENAEC_MCP_GEHEIM", secret)])), Ok(Some((4100, secret.into()))));
+        assert!(service(vars(&[("OPENAEC_MCP_POORT", "4100")])).is_err());
+        assert!(service(vars(&[("OPENAEC_MCP_POORT", "4100"), ("OPENAEC_MCP_GEHEIM", "short")])).is_err());
+        assert!(service(vars(&[("OPENAEC_MCP_POORT", "0"), ("OPENAEC_MCP_GEHEIM", secret)])).is_err());
     }
 }

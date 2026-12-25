@@ -87,5 +87,16 @@
         "installerHooks": "nsis/installer-hooks.nsh"
       }
     }
+  },
+  "plugins": {
+    "openaec-update": {
+      "id": "open-geotechniek-studio"
+    },
+    "updater": {
+      "pubkey": "",
+      "endpoints": [
+        "https://github.com/OpenAEC-Foundation/open-geotechniek-studio/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

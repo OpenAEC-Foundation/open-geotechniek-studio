@@ -10,15 +10,11 @@
 //! rest of the codebase doesn't have to think in IFC entities. Conversion
 //! happens at the file boundary:
 //!
-//! * [`to_ifcx_json`] — `ProjectFile` → IFCX JSON string
-//! * [`from_ifcx_json`] — IFCX JSON string → `ProjectFile`
+//! * [`to_ifcx_json`] — `ProjectFile` → IFCX JSON string; the app itself reads and writes projects in src/ifcx
 //!
 //! The complete project sits in `openaec::geotechniek::projectFile` on the
 //! project node, so reopening loses nothing. Next to it the CPTs, borings,
 //! georeference and drawing are written in shared names for other programs.
-//!
-//! [`load`] also reads files from before this layout: IFCX with the project
-//! in `header.metadata.openGeoStudio`, and plain `ifcgis-0.x` JSON.
 //!
 //! File extension: `.ifcgis`
 //! Media type: `application/x.ifcgis+json`
@@ -441,125 +437,6 @@ pub struct CalculationDef {
     pub bore_refs: Option<Vec<String>>,
 }
 
-/// Serialise a project (metadata + CPTs + optional bores/tekening/
-/// title_block) to a pretty-printed `.ifcgis` JSON string.
-pub fn save(project: ProjectInfo, cpts: Vec<Cpt>) -> Result<String, CptError> {
-    save_full(project, cpts, Vec::new(), None, None)
-}
-
-/// Full save — including bores, tekening-layout, title-block.
-/// `save()` blijft als shortcut voor backward compat met bestaande
-/// Tauri-commands die alleen CPTs hebben.
-///
-/// **Wire-format**: emits real IFCX (IFC5 alpha) JSON via
-/// [`to_ifcx_json`]. The in-memory `ProjectFile` is the contract with
-/// the rest of the app — the IFC mapping is an output-only concern.
-pub fn save_full(
-    project: ProjectInfo,
-    cpts: Vec<Cpt>,
-    bores: Vec<BoreJson>,
-    tekening: Option<TekeningLayout>,
-    title_block: Option<TitleBlock>,
-) -> Result<String, CptError> {
-    let file = ProjectFile {
-        header: Header::new("Open Geotechniek Studio"),
-        project,
-        cpts,
-        bores,
-        crs: Crs::default(),
-        tekening,
-        title_block,
-        // 0.3-velden: dit pad is de "korte" save zonder GIS/
-        // deliverable. Frontend gebruikt save_project_ifcgis_full
-        // (serde_json::Value) wanneer ze die wél willen meegeven.
-        gis: None,
-        deliverable: None,
-        // 0.4-veld: berekeningen — leeg op de korte save-pad.
-        calculations: Vec::new(),
-    };
-    to_ifcx_json(&file)
-}
-
-/// Parse a `.ifcgis` JSON file into the project model.
-///
-/// Detects which on-disk format the input is:
-///   * **IFCX** (top-level `data` array, IFC4x3-style `header.schemaIdentifiers`)
-///     → routes to [`from_ifcx_json`]
-///   * **Legacy `ifcgis-0.1` / `0.2` / `0.3`** (top-level `header.schema`
-///     starting with `ifcgis-`, plus `project` / `cpts` / ...) → parsed
-///     directly into [`ProjectFile`] for forward-compat with existing
-///     user files
-pub fn load(text: &str) -> Result<ProjectFile, CptError> {
-    // Cheap sniff: parse as raw Value first so we can branch without
-    // committing to either format.
-    let raw: Value = serde_json::from_str(text)
-        .map_err(|e| CptError::InvalidGef(format!("ifcgis parse: {e}")))?;
-
-    if embedded_project(&raw).is_none() {
-        if let Some(project) = crate::project_nodes::project(&raw) {
-            return serde_json::from_value(project).map_err(|e| CptError::InvalidGef(format!("ifcx project: {e}")));
-        }
-    }
-    if looks_like_ifcx(&raw) {
-        return from_ifcx_json(text);
-    }
-
-    // Legacy route — schema 0.1/0.2/0.3 (rich struct on disk).
-    let file: ProjectFile = serde_json::from_value(raw)
-        .map_err(|e| CptError::InvalidGef(format!("ifcgis parse: {e}")))?;
-    if !file.header.schema.starts_with("ifcgis-") {
-        return Err(CptError::InvalidGef(format!(
-            "unrecognized schema '{}' (expected ifcgis-* or IFCX)",
-            file.header.schema
-        )));
-    }
-    Ok(file)
-}
-
-/// Heuristic: is this JSON IFCX (real IFC5-alpha shape) or legacy
-/// `ifcgis-0.x` (our old rich struct)?
-///
-/// IFCX has a top-level `data: [...]` array of entities. Legacy files
-/// have `project`, `cpts`, etc. The sniff prefers IFCX when both a
-/// `data` array exists AND it contains entities with `type` fields —
-/// that way we never false-positive on legacy files that happen to have
-/// a stray top-level `data` field.
-fn looks_like_ifcx(raw: &Value) -> bool {
-    let Some(obj) = raw.as_object() else { return false };
-    if embedded_project(raw).is_some() {
-        return true;
-    }
-    // Strong signal: header.schemaIdentifiers contains "IFC4X3..." or
-    // "IFCX..." → definitely IFCX shape.
-    if let Some(hdr) = obj.get("header").and_then(|h| h.as_object()) {
-        if let Some(ids) = hdr.get("schemaIdentifiers").and_then(|v| v.as_array()) {
-            if ids
-                .iter()
-                .filter_map(|v| v.as_str())
-                .any(|s| s.starts_with("IFC"))
-            {
-                return true;
-            }
-        }
-    }
-    // Otherwise require a non-empty `data` array of typed entities,
-    // and the absence of the legacy `project` key (which is always
-    // present on `ifcgis-0.x`).
-    let has_data_array = obj
-        .get("data")
-        .and_then(|d| d.as_array())
-        .map(|arr| {
-            arr.iter()
-                .any(|e| e.get("type").and_then(|t| t.as_str()).is_some())
-        })
-        .unwrap_or(false);
-    let has_legacy_project = obj
-        .get("project")
-        .map(|p| p.is_object())
-        .unwrap_or(false);
-    has_data_array && !has_legacy_project
-}
-
 // ────────────────────────────────────────────────────────────────────
 // IFCX (IFC5 alpha) wire-format
 // ────────────────────────────────────────────────────────────────────
@@ -573,20 +450,6 @@ const SCHEMAS: &str = include_str!("ifcx_schemas.json");
 const IFC_CLASS_URI: &str = "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/";
 /// Attribute on the project node that holds the complete project.
 pub const PROJECT_FILE: &str = "openaec::geotechniek::projectFile";
-
-/// The complete project as stored in an IFCX file, or `None` when the file
-/// does not come from Open Geotechniek Studio. Reads the current place and
-/// the older one in the header.
-pub fn embedded_project(raw: &Value) -> Option<&Value> {
-    raw.get("data")
-        .and_then(Value::as_array)
-        .and_then(|data| {
-            data.iter()
-                .rev()
-                .find_map(|e| e.get("attributes")?.get(PROJECT_FILE)?.get("content"))
-        })
-        .or_else(|| raw.pointer("/header/metadata/openGeoStudio"))
-}
 
 /// Mutable access to the stored project, to keep fields this crate doesn't know.
 pub fn embedded_project_mut(raw: &mut Value) -> Option<&mut Value> {
@@ -810,108 +673,6 @@ fn cpt_node(path: String, number: usize, cpt: &Cpt) -> (String, Value) {
     (name, json!({ "path": path, "attributes": attributes }))
 }
 
-/// Inverse of [`to_ifcx_json`]: parse an IFCX JSON string back into a
-/// [`ProjectFile`].
-///
-/// **Lossless path**: a file of our own holds the complete project (see
-/// [`embedded_project`]). We deserialise that directly.
-///
-/// **Lossy path** (third-party IFCX input): if the embedded block is
-/// missing, we reconstruct what we can from the IFC entities —
-/// IfcProject → ProjectInfo, IfcBorehole → minimal Cpt, etc. This is
-/// best-effort; users who hand-author IFCX without our header will
-/// lose tekening / GIS state.
-pub fn from_ifcx_json(text: &str) -> Result<ProjectFile, CptError> {
-    let raw: Value = serde_json::from_str(text)
-        .map_err(|e| CptError::InvalidGef(format!("ifcx parse: {e}")))?;
-
-    // Fast path — our own writer stores the complete project.
-    if let Some(embedded) = embedded_project(&raw) {
-        let mut file: ProjectFile = serde_json::from_value(embedded.clone())
-            .map_err(|e| CptError::InvalidGef(format!("ifcx embedded payload: {e}")))?;
-        // Preserve the IFCX schema marker on the header so downstream
-        // code can tell this file went through the IFCX pipeline.
-        if !file.header.schema.starts_with("ifcgis-") {
-            file.header.schema = SCHEMA_VERSION.into();
-        }
-        return Ok(file);
-    }
-
-    // Slow path — reconstruct from raw IFC entities. Third-party
-    // input; preserve whatever we can.
-    let data = raw
-        .get("data")
-        .and_then(|d| d.as_array())
-        .ok_or_else(|| CptError::InvalidGef("ifcx missing data array".into()))?;
-    reconstruct_from_entities(&raw, data)
-}
-
-/// Best-effort reconstruction from raw IFC entities when there's no
-/// embedded openGeoStudio block (third-party IFCX input).
-fn reconstruct_from_entities(raw: &Value, data: &[Value]) -> Result<ProjectFile, CptError> {
-    // Pick the IfcProject (or first project-like entity).
-    let project_ent = data
-        .iter()
-        .find(|e| e.get("type").and_then(|t| t.as_str()) == Some("IfcProject"));
-    let project = if let Some(p) = project_ent {
-        ProjectInfo {
-            kind: default_project_type(),
-            title: p.get("Name").and_then(|v| v.as_str()).unwrap_or("Untitled").to_string(),
-            client: p.get("Description").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-            location: p.get("LongName").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-            project_number: String::new(),
-            author: raw
-                .get("header")
-                .and_then(|h| h.get("author"))
-                .and_then(|a| a.as_array())
-                .and_then(|arr| arr.first())
-                .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .to_string(),
-            date: chrono::Local::now().date_naive(),
-        }
-    } else {
-        ProjectInfo {
-            kind: default_project_type(),
-            title: "Untitled".to_string(),
-            client: String::new(),
-            location: String::new(),
-            project_number: String::new(),
-            author: String::new(),
-            date: chrono::Local::now().date_naive(),
-        }
-    };
-
-    let timestamp = raw
-        .get("header")
-        .and_then(|h| h.get("timeStamp"))
-        .and_then(|v| v.as_str())
-        .unwrap_or(&chrono::Utc::now().to_rfc3339())
-        .to_string();
-
-    Ok(ProjectFile {
-        header: Header {
-            schema: SCHEMA_VERSION.into(),
-            originating_system: "Open Geotechniek Studio".into(),
-            timestamp,
-        },
-        project,
-        // Boreholes / strata / measurement-points round-trip would
-        // require parsing property-sets; that's only justified when we
-        // actually have third-party IFCX consumers. For now we leave
-        // the CPTs empty on this path — the embedded payload route
-        // covers the common case (our own files).
-        cpts: Vec::new(),
-        bores: Vec::new(),
-        crs: Crs::default(),
-        tekening: None,
-        title_block: None,
-        gis: None,
-        deliverable: None,
-        calculations: Vec::new(),
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -939,40 +700,6 @@ mod tests {
             author: "Open GEO Studio".into(),
             date: NaiveDate::from_ymd_opt(2026, 5, 15).unwrap(),
         }
-    }
-
-    #[test]
-    fn round_trip_empty_project() {
-        // `save()` writes IFCX; `load()` must recognise it.
-        let json = save(sample_project(), vec![]).unwrap();
-        let v: Value = serde_json::from_str(&json).unwrap();
-        assert_eq!(v["header"]["ifcxVersion"], "ifcx_alpha");
-        assert_eq!(v["imports"][0]["uri"], SCHEMA_IMPORT);
-        let back = load(&json).unwrap();
-        assert_eq!(back.project.title, "Test project");
-        assert_eq!(back.cpts.len(), 0);
-    }
-
-    #[test]
-    fn round_trip_with_cpts() {
-        let json = save(sample_project(), vec![sample_cpt("S01"), sample_cpt("S02")]).unwrap();
-        let back = load(&json).unwrap();
-        assert_eq!(back.cpts.len(), 2);
-        assert_eq!(back.cpts[0].id, "S01");
-        assert_eq!(back.cpts[0].points.len(), 2);
-        assert_eq!(back.cpts[0].position.unwrap().x_rd, 100_000.0);
-    }
-
-    #[test]
-    fn rejects_unknown_schema() {
-        // A document that has neither IFCX shape nor the legacy
-        // `ifcgis-*` schema marker must be rejected. Note: we
-        // intentionally include `cpts` but NOT a `data` array so the
-        // IFCX sniff doesn't match, forcing the legacy route which
-        // then fails the schema-prefix check.
-        let bad = r#"{"header":{"schema":"openfoo-1","originating_system":"X","timestamp":"2026-01-01T00:00:00Z"},"project":{"type":"OpenGeoProject","title":"T","date":"2026-01-01"},"cpts":[]}"#;
-        let err = load(bad).err().unwrap();
-        assert!(format!("{err}").contains("unrecognized schema"));
     }
 
     // ─── schema 0.3 tests ──────────────────────────────────────────
@@ -1054,85 +781,6 @@ mod tests {
     }
 
     #[test]
-    fn round_trip_ifcgis_0_3_full() {
-        // Bouw een 0.3-ProjectFile met alle nieuwe secties gevuld
-        // en bevestig dat ze allemaal overleven door save → load.
-        let file = ProjectFile {
-            header: Header::new("Open Geotechniek Studio"),
-            project: sample_project(),
-            cpts: vec![sample_cpt("S01")],
-            bores: Vec::new(),
-            crs: Crs::default(),
-            tekening: None,
-            title_block: Some(TitleBlock {
-                project: "Test project".into(),
-                project_number: "2026-001".into(),
-                ..Default::default()
-            }),
-            gis: Some(sample_gis()),
-            deliverable: Some(sample_deliverable()),
-            calculations: Vec::new(),
-        };
-        let json = serde_json::to_string_pretty(&file).unwrap();
-        assert!(json.contains("\"schema\": \"ifcgis-0.4\""));
-        assert!(json.contains("\"gis\""), "expected gis section in output");
-        assert!(json.contains("\"deliverable\""), "expected deliverable section");
-        assert!(json.contains("\"IfcDrawingSheet\""));
-        assert!(json.contains("\"topo\""));
-
-        let back = load(&json).unwrap();
-        let gis = back.gis.as_ref().expect("gis should round-trip");
-        assert_eq!(gis.epsg, 28992);
-        assert_eq!(gis.layers.len(), 2);
-        assert_eq!(gis.layers[0].id, "topo");
-        assert!(gis.layers[0].enabled);
-        assert_eq!(gis.layers[1].id, "kadaster");
-        assert!(!gis.layers[1].enabled);
-        assert_eq!(gis.layers[1].opacity, 0.6);
-        assert_eq!(gis.layers[0].layer_name.as_deref(), Some("standaard"));
-
-        let deliv = back.deliverable.as_ref().expect("deliverable should round-trip");
-        assert_eq!(deliv.ifc_class, "IfcDrawingSheet");
-        assert_eq!(deliv.scale, 500);
-        assert_eq!(deliv.annotations.len(), 2);
-        assert_eq!(deliv.annotations[0].ifc_class, "IfcAnnotation/Sondering");
-        assert_eq!(deliv.annotations[0].name, "S01");
-        assert_eq!(deliv.active_layer_ids, vec!["topo".to_string()]);
-    }
-
-    #[test]
-    fn loads_0_2_file_as_0_3() {
-        // Simuleer een echt 0.2-bestand zonder `gis` en `deliverable`
-        // velden — de 0.3-loader moet dat nog steeds accepteren en
-        // de nieuwe velden op None / default zetten.
-        let json_0_2 = r#"{
-            "header": {
-                "schema": "ifcgis-0.2",
-                "originating_system": "Open Geotechniek Studio",
-                "timestamp": "2026-05-15T10:00:00+00:00"
-            },
-            "project": {
-                "type": "OpenGeoProject",
-                "title": "Legacy 0.2 project",
-                "client": "ACME bv",
-                "location": "Utrecht",
-                "project_number": "2024-099",
-                "author": "OGS",
-                "date": "2024-12-01"
-            },
-            "cpts": [],
-            "crs": { "epsg": 28992, "name": "Amersfoort / RD New" }
-        }"#;
-        let back = load(json_0_2).expect("0.2 file must still load on 0.3 loader");
-        assert_eq!(back.header.schema, "ifcgis-0.2");
-        assert_eq!(back.project.title, "Legacy 0.2 project");
-        assert!(back.gis.is_none(), "gis defaults to None for 0.2 files");
-        assert!(back.deliverable.is_none(), "deliverable defaults to None");
-        assert!(back.bores.is_empty());
-        assert_eq!(back.crs.epsg, 28992);
-    }
-
-    #[test]
     fn deliverable_annotation_geometry_round_trips() {
         // Een IfcAnnotation met een lat/lon-array als geometry moet
         // bit-by-bit terugkomen — de waarden zijn open JSON, dus
@@ -1201,44 +849,6 @@ mod tests {
         }
     }
 
-    /// (1) Empty project survives the IFCX round-trip — confirms the
-    ///     header and infrastructure entities are enough on their own.
-    #[test]
-    fn to_ifcx_round_trips_empty_project() {
-        let file = ProjectFile {
-            header: Header::new("Open Geotechniek Studio"),
-            project: sample_project(),
-            cpts: Vec::new(),
-            bores: Vec::new(),
-            crs: Crs::default(),
-            tekening: None,
-            title_block: None,
-            gis: None,
-            deliverable: None,
-            calculations: Vec::new(),
-        };
-        let ifcx = to_ifcx_json(&file).expect("to_ifcx_json should succeed");
-        // The output is IFCX-shaped (not legacy).
-        let v: serde_json::Value = serde_json::from_str(&ifcx).unwrap();
-        assert!(v.get("header").is_some(), "missing header");
-        assert!(v.get("data").is_some(), "missing data array");
-        // Round-trip back.
-        let back = from_ifcx_json(&ifcx).expect("from_ifcx_json should succeed");
-        assert_eq!(back.project.title, file.project.title);
-        assert_eq!(back.project.client, file.project.client);
-        assert_eq!(back.project.location, file.project.location);
-        assert_eq!(back.project.project_number, file.project.project_number);
-        assert_eq!(back.project.author, file.project.author);
-        assert_eq!(back.project.date, file.project.date);
-        assert_eq!(back.cpts.len(), 0);
-        assert_eq!(back.bores.len(), 0);
-        assert!(back.tekening.is_none());
-        assert!(back.title_block.is_none());
-        assert!(back.gis.is_none());
-        assert!(back.deliverable.is_none());
-        assert_eq!(back.crs.epsg, 28992);
-    }
-
     /// All attributes of the node with this IFC class and name.
     fn node<'a>(v: &'a Value, class: &str, name: &str) -> &'a Value {
         v["data"].as_array().unwrap().iter()
@@ -1298,68 +908,10 @@ mod tests {
         assert_eq!(stable_uuid("ogs:Caf\u{e9} \u{1f3d7}:1:cpt:S01"), "2a2dd53c-d111-82a4-bcb7-e72c151f6b54");
     }
 
-    /// Files from before the shared names keep the project in the header.
-    #[test]
-    fn loads_ifcx_with_the_project_in_the_header() {
-        let file = full_project_file();
-        let old = json!({
-            "header": { "schemaIdentifiers": ["IFC4X3_ADD2"], "metadata": { "openGeoStudio": file } },
-            "data": [{ "type": "IfcProject", "id": "#project", "Name": "Test project" }],
-        });
-        let back = load(&old.to_string()).unwrap();
-        assert_eq!(serde_json::to_value(&back).unwrap(), serde_json::to_value(&file).unwrap());
-    }
-
-    #[test]
-    fn new_files_round_trip_completely() {
-        let file = full_project_file();
-        let back = load(&to_ifcx_json(&file).unwrap()).unwrap();
-        assert_eq!(serde_json::to_value(&back).unwrap(), serde_json::to_value(&file).unwrap());
-    }
-
     #[test]
     fn stored_project_can_be_replaced() {
         let mut v: Value = serde_json::from_str(&to_ifcx_json(&full_project_file()).unwrap()).unwrap();
         *embedded_project_mut(&mut v).unwrap() = json!({ "future": 1 });
-        assert_eq!(embedded_project(&v).unwrap(), &json!({ "future": 1 }));
-    }
-
-    /// (3) Legacy `ifcgis-0.3` files still load — confirms the
-    ///     load() sniff routes them to the legacy parser.
-    #[test]
-    fn from_ifcx_loads_legacy_0_3() {
-        // Hand-rolled 0.3 JSON exactly as it would appear on disk
-        // before the IFCX migration.
-        let legacy_0_3 = r#"{
-            "header": {
-                "schema": "ifcgis-0.3",
-                "originating_system": "Open Geotechniek Studio",
-                "timestamp": "2026-04-01T08:00:00+00:00"
-            },
-            "project": {
-                "type": "OpenGeoProject",
-                "title": "Legacy 0.3 project",
-                "client": "ACME bv",
-                "location": "Den Haag",
-                "project_number": "2026-099",
-                "author": "OGS",
-                "date": "2026-04-01"
-            },
-            "cpts": [],
-            "crs": { "epsg": 28992, "name": "Amersfoort / RD New" },
-            "gis": {
-                "epsg": 28992,
-                "name": "Amersfoort / RD New",
-                "layers": []
-            }
-        }"#;
-        let back = load(legacy_0_3)
-            .expect("legacy ifcgis-0.3 must still load on the new IFCX-aware loader");
-        assert_eq!(back.header.schema, "ifcgis-0.3");
-        assert_eq!(back.project.title, "Legacy 0.3 project");
-        assert_eq!(back.project.location, "Den Haag");
-        assert_eq!(back.crs.epsg, 28992);
-        assert!(back.gis.is_some(), "gis section should be parsed");
-        assert!(back.deliverable.is_none());
+        assert_eq!(v["data"].as_array().unwrap().iter().find_map(|e| e["attributes"][PROJECT_FILE].get("content")).unwrap(), &json!({ "future": 1 }));
     }
 }
