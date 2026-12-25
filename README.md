@@ -114,6 +114,28 @@ A project file keeps the CPTs, the import messages, the site plan and the calcul
 
 The desktop app has an MCP server for an AI assistant. `open-geo-studio --mcp-studio` controls the open Studio window: open files, edit project data, add and change pile calculations, read the capacity table, open a view and write a PDF report. A status indicator in the bottom right shows when a client is connected and what it is doing. The server runs only on your own computer, uses absolute file paths and never opens a file dialog. `open-geo-studio --mcp` runs a separate headless mode. See [docs/API.md](docs/API.md).
 
+## Shared Linux environment
+
+The Linux app also runs in a shared, streamed environment such as OpenAEC Linux in the
+SuperCloud. One image holds all tools there, so this app has no Docker image of its own: the
+AppImage of each release is unpacked with `--appimage-extract` and started with `AppRun [file]`.
+It needs no FUSE, GPU, tray, keyring or notification service. Every release is started this way
+before it is published; the release notes give its memory use at rest.
+
+| Variable | Meaning |
+|---|---|
+| `OPENAEC_BEHEERD=1` | The environment looks after versions. The app itself never checks for updates |
+| `OPENAEC_MAP` | Folder of the user; the file dialogs start here |
+| `OPENAEC_TAAL` | Language, such as `nl` or `en` |
+| `OPENAEC_MCP_POORT`, `OPENAEC_MCP_GEHEIM` | Fixed port on `127.0.0.1` and secret (16 characters or more) of the MCP bridge. Requests from a web page are refused |
+
+On `SIGTERM` the app writes every changed project to `Herstel` in `OPENAEC_MAP` and stops. The
+files the user opened stay as they are.
+
+The app sends no usage statistics. It connects only for what the user asks for: BRO and PDOK
+(CPTs, boreholes, maps, addresses), the map backgrounds, the subsurface models, the feedback form
+and, after signing in, the company environment.
+
 ## Testing and reliability
 
 - **707 unit and component tests in 86 files** in `apps/desktop/src`, run with Vitest on every pull request and push to `main`.

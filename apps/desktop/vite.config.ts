@@ -1,12 +1,18 @@
 /// <reference types="vitest" />
 import { defineConfig } from "vite";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 
 // @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
 
 export default defineConfig(async () => ({
-  plugins: [react()],
+  plugins: [react(), {
+    name: "no-analytics-in-the-desktop-app",
+    // @ts-expect-error process is a nodejs global
+    transformIndexHtml: (html: string) => (process.env.TAURI_ENV_PLATFORM ? html.replace(/\s*<script\b[^>]*id="openaec-analytics-loader"[^>]*><\/script>/, "") : html),
+  }],
+  resolve: { alias: [{ find: /^@tauri-apps\/plugin-dialog$/, replacement: fileURLToPath(new URL("./src/utils/dialog.ts", import.meta.url)) }] },
   clearScreen: false,
   server: {
     port: 3020,

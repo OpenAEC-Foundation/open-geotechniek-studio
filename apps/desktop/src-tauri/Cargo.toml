@@ -36,7 +36,7 @@ quick-xml = "0.36"
 # (BRO API, IFC-generatie, PDF rapport) ook via MCP-tools aanroepbaar zijn.
 # In GUI-mode levert Tauri zelf de runtime, dan is deze dep ongebruikt.
 # `net` is nodig voor de REST-server (--serve): tokio TcpListener.
-tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "signal", "sync", "time"] }
 # Base64 voor het encoderen van PDF-bytes in MCP-respons (stdio is text-only;
 # binary data moet als base64-string in JSON-respons).
 base64 = "0.22"

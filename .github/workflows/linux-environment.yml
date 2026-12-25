@@ -1,0 +1,87 @@
+name: Linux environment
+# The app in the shared Linux environment: unpacked AppImage, Wayland, no GPU. A release calls this
+# with its own signed AppImage before it is published; a pull request builds one.
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        type: string
+        required: true
+      ref:
+        type: string
+        required: true
+  pull_request:
+    paths:
+      - 'apps/desktop/src-tauri/**'
+      - 'scripts/ci/test-linux-environment.sh'
+      - '.github/workflows/linux-environment.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  appimage:
+    if: ${{ !inputs.artifact }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app/apps/desktop
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: app
+      - uses: actions/checkout@v5
+        with:
+          repository: OpenAEC-Foundation/crates-warehouse
+          ref: 6e8738c075719e2fc8fcf918d969406f98927b07
+          path: crates-warehouse
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/apps/desktop/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/apps/desktop/src-tauri -> target
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev build-essential
+      - run: npm ci
+      - env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          CARGO_PROFILE_RELEASE_LTO: 'off'
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: '1'
+        run: npm run tauri -- build --bundles appimage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-appimage
+          path: app/apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+          retention-days: 3
+  start:
+    needs: appimage
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact || 'test-appimage' }}
+          path: installer
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends labwc xwayland grim python3-pil libgl1-mesa-dri libegl1 fonts-dejavu-core
+      - run: bash scripts/ci/test-linux-environment.sh installer/*.AppImage result
+      - if: always()
+        run: cat result/memory.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-environment
+          path: result
+          retention-days: 7

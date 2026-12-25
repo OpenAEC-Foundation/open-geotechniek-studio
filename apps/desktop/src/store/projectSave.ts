@@ -42,6 +42,14 @@ function plan(doc: ProjectDocument, path: string): { layout: Layout; opened: Ope
   return { layout: file.layout, opened: { ...opened, path: opened.path.replace(/\.[^.\\/]+$/, `.${kind}`) }, overwrite: true };
 }
 
+/** Of er iets in staat dat nog niet in het eigen bestand is opgeslagen. */
+export function hasChanges(doc: ProjectDocument): boolean {
+  const own = ownFile(doc);
+  if (!own) return true;
+  const { layout, opened } = plan(doc, own);
+  return opened?.base !== projectText(doc, layout, doc.file?.paths ?? new Map(), doc.meta);
+}
+
 let last: Promise<unknown> = Promise.resolve();
 
 /** Sla het project op in `path`. Met `target` in de browser: de plek die de gebruiker koos. */
