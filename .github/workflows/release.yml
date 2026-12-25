@@ -159,6 +159,19 @@ jobs:
           printf '%s' "$APPLE_API_KEY_CONTENT" > "$RUNNER_TEMP/apple-api-key.p8"
           node --input-type=module -e 'import fs from "node:fs"; fs.writeFileSync("src-tauri/tauri.signing.conf.json",JSON.stringify({bundle:{macOS:{signingIdentity:process.env.APPLE_SIGNING_IDENTITY,hardenedRuntime:true}}}));'
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      # Tauri joins only the app itself for both processors; the command line that goes in the bundle is joined here.
+      - name: Build the command line for both processors
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          npm run build
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --locked --release --bin geo-cli --features tauri/custom-protocol --target "$target" --manifest-path src-tauri/Cargo.toml
+          done
+          mkdir -p src-tauri/target/universal-apple-darwin/release
+          lipo -create -output src-tauri/target/universal-apple-darwin/release/geo-cli \
+            src-tauri/target/aarch64-apple-darwin/release/geo-cli src-tauri/target/x86_64-apple-darwin/release/geo-cli
+          lipo -archs src-tauri/target/universal-apple-darwin/release/geo-cli
       - name: Build signed and notarized macOS application
         if: runner.os == 'macOS'
         uses: tauri-apps/tauri-action@action-v0.6.1
