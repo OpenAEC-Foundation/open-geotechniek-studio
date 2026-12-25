@@ -103,9 +103,17 @@ jobs:
       - name: Compile Windows application
         if: runner.os == 'Windows'
         run: npm run tauri -- build --no-bundle
+      # The check names geo-cli itself as the OpenAEC launcher; without a launcher-cli next to it, `connect` starts itself
+      # without end. The stand-in is removed again, so it never reaches the installer.
       - name: Verify the command line, the MCP server and the API
         if: runner.os == 'Windows'
-        run: python ../../openaec/check/check_tool.py src-tauri/target/release/geo-cli.exe --file src/store/__fixtures__/everything.ifcx --commands-only
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          printf 'fn main() { std::process::exit(2) }\n' > "$RUNNER_TEMP/launcher-cli.rs"
+          rustc -o src-tauri/target/release/launcher-cli.exe "$RUNNER_TEMP/launcher-cli.rs"
+          python ../../openaec/check/check_tool.py src-tauri/target/release/geo-cli.exe --file src/store/__fixtures__/everything.ifcx --commands-only
+          rm -f src-tauri/target/release/launcher-cli.exe src-tauri/target/release/launcher-cli.pdb
       - name: Stage Windows SDK for signing
         if: runner.os == 'Windows'
         shell: pwsh
