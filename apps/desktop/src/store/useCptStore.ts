@@ -707,7 +707,7 @@ export function scheduleIfcGenerate(doc: AppDocument): void {
         // Dynamisch geladen: de export trekt het rekenkader mee.
         const { documentIfcxText } = await import("../ifcx/documentIfcx");
         const cpts = doc.kind === "cpt" ? [doc.cpt] : Array.from(doc.cpts.values());
-        const content = documentIfcxText({ id: docId, meta, cpts });
+        const content = documentIfcxText({ id: docId, meta, cpts, calculations: useCalculationsStore.getState().getList(docId) });
         const result: GeneratedIfcResult = { content, format, filename: `${doc.title}.ifcx`,
           generated_at: new Date().toISOString(), byte_count: new TextEncoder().encode(content).length, full_path: "" };
         // Only commit if the doc is still around.

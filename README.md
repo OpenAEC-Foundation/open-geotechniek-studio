@@ -136,6 +136,19 @@ The app sends no usage statistics. It connects only for what the user asks for: 
 (CPTs, boreholes, maps, addresses), the map backgrounds, the subsurface models, the feedback form
 and, after signing in, the company environment.
 
+## Command line
+
+`geo-cli` is installed next to the app and does its work without a window: read GEF and BRO-XML, add and change calculations, and write reports and `.ifcx`. A script, an AI assistant and another program use the same commands; `geo-cli commands` lists them.
+
+```
+geo-cli commands
+geo-cli run --in project.ifcx --cmd 'calculation.add={"module":"tension-pile"}' --cmd 'report.export={"path":"C:/work/report.pdf"}' --out project.ifcx --overwrite
+geo-cli mcp --headless --read-root C:/work --write-root C:/work
+geo-cli serve
+```
+
+`mcp` and `serve` only read and write in the folders you name. They work on a file, not on the open window: for that there is `--mcp-studio` above. The overview map in a report shows the RD grid without an aerial photo, because the module has no network access.
+
 ## Testing and reliability
 
 - **707 unit and component tests in 86 files** in `apps/desktop/src`, run with Vitest on every pull request and push to `main`.

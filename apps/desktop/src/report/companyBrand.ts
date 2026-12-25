@@ -6,7 +6,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { IS_TAURI } from "../utils/platform";
 import { logoToImage, pageToImage } from "./brandAssets";
-import { useReportBrand, type ReportBrand, type Rgb } from "./reportBrand";
+import { reportBrand, type ReportBrand, type Rgb } from "./reportBrand";
 
 type Values = Record<string, string | null | undefined>;
 export interface CompanyStyle {
@@ -78,7 +78,7 @@ export const clearStyle = () => invoke<void>("huisstijl_clear");
 
 export async function applyStyle(style: CompanyStyle) {
   const from = style.summary.origin === "cloud" ? `SuperCloud · ${style.summary.host}` : style.dir.replace(/^\\\\\?\\(UNC\\)?/, (_, unc) => (unc ? "\\\\" : ""));
-  useReportBrand.getState().setBrand(await styleToBrand(style), from);
+  reportBrand.getState().setBrand(await styleToBrand(style), from);
 }
 
 /** De sleutel van de tekst bij een fout van de Rust-kant. */

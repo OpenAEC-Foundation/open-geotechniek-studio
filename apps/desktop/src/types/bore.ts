@@ -81,7 +81,7 @@ export interface Bore {
  */
 export function parseBhrgtXml(xml: string, sourceFile: string): Bore {
   const dom = new DOMParser().parseFromString(xml, "application/xml");
-  const err = dom.querySelector("parsererror");
+  const err = dom.getElementsByTagName("parsererror")[0];
   if (err) {
     throw new Error(m("bore.xmlParseError", "Boring XML kon niet worden gelezen: {{detail}}", { detail: err.textContent }));
   }

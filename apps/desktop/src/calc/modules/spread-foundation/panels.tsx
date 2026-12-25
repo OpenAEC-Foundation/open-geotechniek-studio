@@ -3,16 +3,16 @@ import { useState } from "react";
 import type { PanelProps } from "../../framework/types";
 import { Hint, More, NumberInput, Row, Section } from "../../framework/views/SheetForm";
 import { useCptStore } from "../../../store/useCptStore";
-import { numberLocale } from "../../i18n";
 import { DEFAULT_FACTORS, FACTOR_SETS, SOIL_TYPES, getSoilType, type SpreadFactors } from "./catalog";
 import { layersFromCpt, type SpreadCheck, type SpreadInput, type SpreadLayer, type SpreadResult } from "./compute";
+import { fmt } from "./format";
 import { SectionDrawing } from "./SectionDrawing";
 import { SpreadScene3D } from "./SpreadScene3D";
 import { slipExplanation, spreadScene, spreadSlip } from "./scene";
 import "./styles.css";
 
 type Props = PanelProps<SpreadInput, SpreadResult>;
-export const fmt = (v: number, d = 1) => (Number.isFinite(v) ? v.toLocaleString(numberLocale(), { minimumFractionDigits: d, maximumFractionDigits: d }) : "—");
+export { fmt };
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
 const FACTOR_FIELDS: Array<[keyof SpreadFactors, string, string]> = [

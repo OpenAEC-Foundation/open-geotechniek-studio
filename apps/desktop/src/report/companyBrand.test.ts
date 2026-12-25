@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_BRAND, mergeBrand, useReportBrand } from "./reportBrand";
+import { DEFAULT_BRAND, mergeBrand, reportBrand } from "./reportBrand";
 import { hexRgb, styleError, styleToBrand, type CompanyStyle } from "./companyBrand";
 import { reportDoc } from "./reportDoc";
 import { richWidth } from "./reportText";
@@ -25,7 +25,7 @@ const style: CompanyStyle = {
   files: { "logos/main.png": png, "logos/white.png": png, "stationery/content.png": png, "fonts/r.ttf": ttf("Inter-Regular.ttf"), "fonts/b.ttf": ttf("Inter-SemiBold.ttf") },
 };
 
-afterEach(() => useReportBrand.getState().reset());
+afterEach(() => reportBrand.getState().reset());
 
 describe("huisstijl van het bedrijf", () => {
   it("neemt naam, kleuren, logo's, briefpapier, lettertype en contact over", async () => {
@@ -51,7 +51,7 @@ describe("lettertype van het rapport", () => {
   const pdf = () => { const doc = reportDoc({ unit: "mm", format: "a4", compress: false }); doc.setFont("helvetica", "bold"); doc.text("Paal Ø320 — 12 m²", 10, 10); return { doc, text: doc.output() }; };
 
   it("gebruikt de letter van het bedrijf, ook waar een rapport de standaardletter kiest", async () => {
-    useReportBrand.getState().setBrand(await styleToBrand(style), "test");
+    reportBrand.getState().setBrand(await styleToBrand(style), "test");
     const { doc, text } = pdf();
     expect([...new Set([...text.matchAll(/\/FontName \/(\S+)/g)].map((m) => m[1]))]).toEqual(["Inter-Regular", "Inter-SemiBold"]);
     expect(text.length).toBeLessThan(400_000);
@@ -60,7 +60,7 @@ describe("lettertype van het rapport", () => {
 
   it("houdt de standaardletter zonder huisstijl of bij een onbruikbaar lettertype", () => {
     expect(pdf().text).not.toContain("FontFile2");
-    useReportBrand.getState().setBrand({ fonts: { normal: "data:font/ttf;base64,AAEAAAc=" } }, "test");
+    reportBrand.getState().setBrand({ fonts: { normal: "data:font/ttf;base64,AAEAAAc=" } }, "test");
     expect(pdf().text).not.toContain("FontFile2");
   });
 });

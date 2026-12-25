@@ -1,0 +1,92 @@
+# What a person does that gives no command, with the reason: only what is about the screen itself, or "not yet: …".
+src/App.tsx # not yet # not yet: gives file.*, cpt.import and bore.import when the screen goes through the session
+src/boorstaat/BoreEditorDialog.tsx # not yet # not yet: needs bore.update to draw up a borehole by hand
+src/boorstaat/BoreRibbonGroup.tsx # not yet # not yet: needs bore.update to draw up a borehole by hand
+src/broExport/BroExportDialog.tsx # not yet # not yet: needs cpt.exportBro and cpt.supplement
+src/calc/framework/views/CalculationsView.tsx # not yet # not yet: gives calculation.* when the screen goes through the session
+src/calc/framework/views/NewCalculationDialog.tsx # not yet # not yet: gives calculation.* when the screen goes through the session
+src/calc/framework/views/ProjectTreePanel.tsx # not yet # not yet: gives calculation.* when the screen goes through the session
+src/calc/framework/views/SheetForm.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/driving-assessment/module.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/foundation-advice/module.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/kalendering/ui/InputPanel.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/laterally-loaded-pile/InheritedNote.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/laterally-loaded-pile/LateralCorrosion.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/laterally-loaded-pile/LateralExplorer.tsx # about the screen # about the screen: what is shown and how, not the document
+src/calc/modules/laterally-loaded-pile/LateralInputPanel.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/laterally-loaded-pile/LateralSettingsPanel.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/laterally-loaded-pile/LateralSheet.tsx # about the screen # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/laterally-loaded-pile/LateralTable.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/laterally-loaded-pile/OptimizerDialog.tsx # not yet # not yet: needs calculation.optimize
+src/calc/modules/laterally-loaded-pile/VariantsPanel.tsx # not yet # not yet: needs calculation.optimize
+src/calc/modules/laterally-loaded-pile/WaterBedInput.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/pile-bearing-capacity/ui/CapacityTable.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/pile-bearing-capacity/ui/DrawingPanel.tsx # about the screen # about the screen: what is shown and how, not the document
+src/calc/modules/pile-bearing-capacity/ui/GoverningOverview.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/pile-bearing-capacity/ui/InputPanel.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/pile-bearing-capacity/ui/KoppejanView3D.tsx # about the screen # about the screen: what is shown and how, not the document
+src/calc/modules/pile-bearing-capacity/ui/PilePlanExportButton.tsx # not yet # not yet: gives calculation.exportPilePlan when the screen goes through the session
+src/calc/modules/pile-bearing-capacity/ui/SettingsPanel.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/pile-bearing-capacity/ui/VisualPanel.tsx # about the screen # about the screen: what is shown and how, not the document
+src/calc/modules/sheet-pile-wall/panels.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/sheet-pile-wall/WallScene3D.tsx # about the screen # about the screen: what is shown and how, not the document
+src/calc/modules/spread-foundation/panels.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/spread-foundation/SpreadScene3D.tsx # about the screen # about the screen: what is shown and how, not the document
+src/calc/modules/tension-pile/panels.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/modules/tension-pile/TensionTable.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/shared/CorrosionFace.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/calc/shared/interpretation/InterpretationEditor.tsx # not yet # not yet: gives calculation.update when the screen goes through the session
+src/components/backstage/Backstage.tsx # not yet # not yet: gives file.*, cpt.import and bore.import when the screen goes through the session
+src/components/backstage/ExtensionManagerPanel.tsx # about the screen # about the screen: what is shown and how, not the document
+src/components/chart/ChartCanvas.tsx # about the screen # about the screen: what is shown and how, not the document
+src/components/chart/OverlayChart.tsx # about the screen # about the screen: what is shown and how, not the document
+src/components/DocumentBar.tsx # not yet # not yet: gives file.*, cpt.import and bore.import when the screen goes through the session
+src/components/feedback/FeedbackDialog.tsx # about the screen # about the screen: feedback on the app, not in the document
+src/components/panels/BoreView.tsx # not yet # not yet: needs bore.update to draw up a borehole by hand
+src/components/panels/GisLayerPanel.tsx # not yet # not yet: needs drawing.*
+src/components/panels/ImageCropDialog.tsx # not yet # not yet: needs drawing.*
+src/components/panels/LayerPanel.tsx # not yet # not yet: needs drawing.*
+src/components/panels/LeftPanel.tsx # not yet # not yet: gives file.*, cpt.import and bore.import when the screen goes through the session
+src/components/panels/MapAddressSearch.tsx # about the screen # about the screen: what is shown and how, not the document
+src/components/panels/MapView.tsx # about the screen # not yet: needs cpt.importBro and bore.importBro for what is chosen on the map
+src/components/panels/OffertesDialog.tsx # about the screen # about the screen: opens a mail with a request, nothing in the document
+src/components/panels/PdfCropDialog.tsx # not yet # not yet: needs drawing.*
+src/components/panels/PlatformExportDialog.tsx # not yet # not yet: gives model.export when the screen goes through the session
+src/components/panels/ReportPreview.tsx # not yet # not yet: gives report.export when the screen goes through the session
+src/components/panels/SonderingstekeningView.tsx # not yet # not yet: needs drawing.*
+src/components/panels/TekeningProperties.tsx # not yet # not yet: needs drawing.*
+src/components/panels/TopotijdreisSlider.tsx # about the screen # about the screen: what is shown and how, not the document
+src/components/project/ProjectSettingsDialog.tsx # not yet # not yet: needs settings.* for what belongs to this computer
+src/components/ribbon/BerekeningenTab.tsx # not yet # not yet: gives calculation.* when the screen goes through the session
+src/components/ribbon/IfcTab.tsx # not yet # not yet: gives model.export when the screen goes through the session
+src/components/ribbon/KaartTab.tsx # not yet # not yet: needs drawing.*
+src/components/ribbon/Model3DTab.tsx # not yet # not yet: needs subsurface.*
+src/components/ribbon/RapportTab.tsx # not yet # not yet: gives report.export when the screen goes through the session
+src/components/ribbon/Ribbon.tsx # about the screen # about the screen: what is shown and how, not the document
+src/components/ribbon/SonderingstekeningTab.tsx # not yet # not yet: needs drawing.*
+src/components/ribbon/StartTab.tsx # not yet # not yet: gives file.*, cpt.import and bore.import when the screen goes through the session
+src/components/settings/BrandTab.tsx # not yet # not yet: needs settings.* for what belongs to this computer
+src/components/settings/SettingsDialog.tsx # not yet # not yet: needs settings.* for what belongs to this computer
+src/components/soil3d/LayerBrowser.tsx # about the screen # not yet: needs subsurface.*
+src/components/soil3d/SelectionPanel.tsx # about the screen # about the screen: what is shown and how, not the document
+src/components/soil3d/Soil3DView.tsx # about the screen # about the screen: what is shown and how, not the document
+src/components/soil3d/subsurface/GroundwaterPanel.tsx # not yet # not yet: needs subsurface.*
+src/components/soil3d/Viewport3D.tsx # about the screen # about the screen: what is shown and how, not the document
+src/components/soil3d/Workspace.tsx # about the screen # about the screen: what is shown and how, not the document
+src/components/StatusBar.tsx # about the screen: opens a tab of the settings
+src/components/TitleBar.tsx # about the screen # not yet: gives file.*, cpt.import and bore.import when the screen goes through the session
+src/components/welcome/WelcomeScreen.tsx # about the screen # not yet: gives file.*, cpt.import and bore.import when the screen goes through the session
+src/digitaliseren/DigitizeDialog.tsx # not yet # not yet: needs cpt.digitize
+src/digitaliseren/DigitizeRibbonButton.tsx # not yet # not yet: needs cpt.digitize
+src/digitaliseren/Stage.tsx # about the screen # about the screen: what is shown and how, not the document
+src/dissipatie/DissipationDialog.tsx # not yet # not yet: gives dissipation.* when the screen goes through the session
+src/dissipatie/DissipationPanel.tsx # not yet # not yet: gives dissipation.* when the screen goes through the session
+src/dissipatie/DissipationRibbonGroup.tsx # not yet # not yet: gives dissipation.* when the screen goes through the session
+src/ErrorBoundary.tsx # about the screen # about the screen: starts the app, or shows an error
+src/magnetometer/MagnetometerRibbonGroup.tsx # not yet # not yet: needs magnetometer.update
+src/magnetometer/MagnetometerView.tsx # not yet # not yet: needs magnetometer.update
+src/main.tsx # about the screen # about the screen: starts the app, or shows an error
+src/meetwaarden/MeetwaardenDialog.tsx # not yet # not yet: needs cpt.update for the measured values and what is left out
+src/sondeerbedrijf/CompanyDialog.tsx # not yet # not yet: needs settings.* for what belongs to this computer
+src/sondeerbedrijf/SondeerbedrijfTab.tsx # not yet # not yet: needs settings.* for what belongs to this computer
+src/validation/ValidationPanel.tsx # not yet # not yet: needs cpt.update for the measured values and what is left out

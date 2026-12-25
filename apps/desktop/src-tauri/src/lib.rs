@@ -8,6 +8,7 @@ mod state;
 mod managed;
 mod studio_mcp;
 mod studio_mcp_tauri;
+pub mod tool;
 
 use pdf::brand::BrandConfig;
 use pdf::engine::ReportEngine;
@@ -158,6 +159,12 @@ fn parse_port_arg() -> u16 {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // `--cli`: the command line is a program next to the app. `--mcp` is still the older server of this app.
+    if std::env::args().nth(1).as_deref() == Some("--cli") {
+        if let Some(code) = openaec_command::cli::hand_over(tool::APP) {
+            std::process::exit(code);
+        }
+    }
     if std::env::args().any(|a| a == "--mcp-studio") {
         studio_mcp::run_stdio();
         return;

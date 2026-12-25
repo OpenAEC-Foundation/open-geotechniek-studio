@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IS_TAURI } from "../../utils/platform";
-import { useReportBrand, type ReportBrand, type Rgb } from "../../report/reportBrand";
+import { reportBrand, type ReportBrand, type Rgb } from "../../report/reportBrand";
+import { useReportBrand } from "../../report/useReportBrand";
 import {
   applyStyle, chosenStyle, clearStyle, cloudLogin, cloudLogout, cloudStatus, fetchStyle, listTradeNames, openStyleFolder, styleError,
   type CloudStatus, type CompanyStyle, type TradeName,
@@ -234,7 +235,7 @@ function CompanySection() {
       {style && (
         <div className="settings-row">
           <span className="settings-label">{style.summary.brand}<small className="settings-description">{t("brand.sharedHint")}{style.summary.updated && ` ${t("brand.updated", "bijgewerkt")} ${style.summary.updated.slice(0, 16)}`}</small></span>
-          <button className="settings-btn settings-btn-secondary" disabled={!!busy} onClick={() => run("wissen", async () => { await clearStyle(); setStyle(null); useReportBrand.getState().reset(); })}>{t("brand.useOpenAec")}</button>
+          <button className="settings-btn settings-btn-secondary" disabled={!!busy} onClick={() => run("wissen", async () => { await clearStyle(); setStyle(null); reportBrand.getState().reset(); })}>{t("brand.useOpenAec")}</button>
         </div>
       )}
       {[...(style?.summary.warnings ?? []), ...(style?.summary.skipped ?? [])].map((w) => <p key={w} className="settings-description">⚠ {w}</p>)}

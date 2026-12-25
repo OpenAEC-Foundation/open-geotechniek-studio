@@ -54,6 +54,13 @@ apps:
       - removable-media # idem op externe schijven/USB
       - network         # live BRO/PDOK-kaartdata
       - browser-support # WebKit-rendering/sandbox
+  # De opdrachtregel, de MCP-server en de API, zonder venster: `open-geotechniek-studio.geo-cli`.
+  geo-cli:
+    command: usr/bin/geo-cli
+    plugs:
+      - home
+      - removable-media
+      - network-bind    # `geo-cli serve` luistert op deze computer
 
 parts:
   open-geotechniek-studio:
