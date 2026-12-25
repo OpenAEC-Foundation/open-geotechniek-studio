@@ -35,7 +35,7 @@ import type { CalculationInstance, ProjectContext } from "../calc/framework/type
 import { chooseLevels, computeCapacityMatrix, defaultCapacityConfig, invalidReason } from "../calc/modules/pile-bearing-capacity/capacity-table";
 import { buildSoilModel } from "../components/soil3d/soilModel";
 import { buildSubsurfaceIfcx } from "../components/soil3d/subsurface/ifcx";
-import { emptySubsurface, parseSubsurface, readsSubsurface } from "../components/soil3d/subsurface/store";
+import { emptySubsurface, parseSubsurface, readsSubsurface } from "../components/soil3d/subsurface/data";
 import { tensionSource } from "../calc/modules/pile-bearing-capacity/pile-advice";
 import { buildPilePlanExport } from "../calc/modules/pile-bearing-capacity/pile-plan-export";
 import type { PileInput } from "../calc/modules/pile-bearing-capacity/types";

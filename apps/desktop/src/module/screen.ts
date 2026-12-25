@@ -4,7 +4,8 @@
 import i18next from "i18next";
 import { useCalculationsStore } from "../calc/framework/store";
 import type { CalculationInstance } from "../calc/framework/types";
-import { readsSubsurface, useSubsurfaceStore } from "../components/soil3d/subsurface/store";
+import { readsSubsurface } from "../components/soil3d/subsurface/data";
+import { useSubsurfaceStore } from "../components/soil3d/subsurface/store";
 import { filesElsewhere, inApp } from "../openaec-kit/file";
 import { execute, getState, NotNow, openText, runCommand as start, snapshot, startSession, subscribe, type Command, type Params } from "../openaec-kit/session";
 import {

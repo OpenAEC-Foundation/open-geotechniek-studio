@@ -5,7 +5,7 @@ import { piezoLayout, PIEZO_COLORS } from "./scene";
 import type { Well } from "./subsurface/groundwater";
 import { aquifers } from "./subsurface/regis";
 import { LITHOCLASSES } from "./subsurface/geotop";
-import type { SubsurfaceData } from "./subsurface/store";
+import type { SubsurfaceData } from "./subsurface/data";
 
 /** Punt in modelcoördinaten: oost en noord t.o.v. het modelmidden, hoogte in m NAP. */
 export interface ModelPoint { east: number; north: number; nap: number }

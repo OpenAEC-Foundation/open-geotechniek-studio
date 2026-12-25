@@ -4,7 +4,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { SoilModel } from "./soilModel";
 import { addLights, buildContent, disposeTree, fitCamera, modelBounds, piezoLayout, type PileToe, type ViewPreset } from "./scene";
 import type { CameraView, SectionBox, Soil3DSettings } from "./useSoil3DStore";
-import type { SubsurfaceData } from "./subsurface/store";
+import type { SubsurfaceData } from "./subsurface/data";
 import { aquifers } from "./subsurface/regis";
 import { selectionBox, selectionFromHit, type Selection } from "./selection";
 import { OaIcon } from "../icons/oaIcon";

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { autoCptRadius } from "./scene";
 import type { SoilModel } from "./soilModel";
-import type { SubsurfaceData } from "./subsurface/store";
+import type { SubsurfaceData } from "./subsurface/data";
 import { describeSelection, type Selection } from "./selection";
 import { useSoil3DStore } from "./useSoil3DStore";
 import { OaIcon } from "../icons/oaIcon";

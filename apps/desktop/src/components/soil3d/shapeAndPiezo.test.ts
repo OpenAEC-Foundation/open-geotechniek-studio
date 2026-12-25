@@ -3,7 +3,7 @@ import { buildSoilModel, convexHull, fitRotation, fromRd, medianSpacing, rdExten
 import { piezoLayout } from "./scene";
 import { describePiezo, selectionBox } from "./selection";
 import { monthlyMeans, type Well } from "./subsurface/groundwater";
-import { emptySubsurface, type SubsurfaceData } from "./subsurface/store";
+import { emptySubsurface, type SubsurfaceData } from "./subsurface/data";
 import type { RegisGrid } from "./subsurface/regis";
 import type { Cpt } from "../../types/cpt";
 

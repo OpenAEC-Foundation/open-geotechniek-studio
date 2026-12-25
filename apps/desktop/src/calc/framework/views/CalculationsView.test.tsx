@@ -6,10 +6,10 @@ import { useCalculationsStore } from "../store";
 import { getCalcModule } from "../registry";
 import type { PanelProps } from "../types";
 import type { PileInput, PileResult } from "../../modules/pile-bearing-capacity/types";
-import { downloadPdf } from "../../../utils/downloadPdf";
+import { runCommand } from "../../../module/screen";
 
 vi.mock("../../../utils/platform", () => ({ IS_TAURI: false }));
-vi.mock("../../../utils/downloadPdf", () => ({ downloadPdf: vi.fn(async () => true) }));
+vi.mock("../../../module/screen", () => ({ runCommand: vi.fn() }));
 vi.mock("../../modules/pile-bearing-capacity/ui/VisualPanel", () => ({
   VisualPanel: ({ input, onChange }: PanelProps<PileInput, PileResult>) =>
     <button onClick={() => onChange?.({ ...input, pileToeNap: -20 })}>Paalpunt verschuiven</button>,
@@ -135,10 +135,7 @@ it("exporteert het rapport vanuit de kop van de uitdraai", async () => {
   vi.useRealTimers();
   openPileCalculation();
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "PDF exporteren" })));
-  expect(downloadPdf).toHaveBeenCalledOnce();
-  const [name, bytes] = vi.mocked(downloadPdf).mock.calls[0];
-  expect(name).toMatch(/^paaldraagvermogen-.*\.pdf$/);
-  expect(new TextDecoder("latin1").decode(bytes as Uint8Array).startsWith("%PDF")).toBe(true);
+  expect(runCommand).toHaveBeenCalledExactlyOnceWith("calculation.report", { id: useCalculationsStore.getState().activeCalcId, path: expect.stringMatching(/^paaldraagvermogen-.*\.pdf$/) });
 });
 
 it("toont het echte rapport als afdrukvoorbeeld", () => {
@@ -148,17 +145,6 @@ it("toont het echte rapport als afdrukvoorbeeld", () => {
   expect(screen.getByRole("region", { name: "Afdrukvoorbeeld" })).toBeInTheDocument();
   expect(screen.getByTitle("Afdrukvoorbeeld")).toHaveAttribute("src", expect.stringMatching(/^blob:rapport#/));
   expect(screen.queryByRole("region", { name: "Invoer" })).toBeNull();
-});
-
-it("meldt waarom exporteren niet lukt in plaats van stil te falen", async () => {
-  vi.useRealTimers();
-  const state = useCptStore.getState();
-  const input = getCalcModule("pile-bearing-capacity")!.defaultInput(state);
-  useCalculationsStore.getState().addCalculation(state.activeDocId!, "pile-bearing-capacity", "Paal zonder sondering", input);
-  render(<CalculationsView />);
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "PDF exporteren" })));
-  expect(downloadPdf).not.toHaveBeenCalled();
-  expect(screen.getByRole("alert")).toHaveTextContent(/Export mislukt: .+/);
 });
 
 it('verbergt in "Invoer + model" de uitdraai zodat het model de volle breedte krijgt', () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Cpt } from "../../../types/cpt";
 import { buildSoilModel } from "../soilModel";
 import { buildSubsurfaceIfcx } from "./ifcx";
-import { emptySubsurface, parseSubsurface } from "./store";
+import { emptySubsurface, parseSubsurface } from "./data";
 import type { RegisGrid } from "./regis";
 import { levelsFromWells, assignAquifers } from "./actions";
 import type { Well } from "./groundwater";
