@@ -737,7 +737,9 @@
     "toeStep": "Trin [m]",
     "variantName": "Opt. {{n}}",
     "walls": "Væg [mm]",
-    "widthFollows": "Virksom bredde af jordfjedre = pælebredde"
+    "widthFollows": "Virksom bredde af jordfjedre = pælebredde",
+    "busy": "En søgning kører allerede. Stop den først.",
+    "changed": "Beregningen er ændret i mellemtiden. Søgningen blev stoppet."
   },
   "corrosion": {
     "title": "Korrosion",

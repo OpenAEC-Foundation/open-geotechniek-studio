@@ -31,7 +31,7 @@
   "ready": "Gotowe",
   "items": "Elementy",
   "zoom": "Powiększenie",
-  "version": "Open Geotechniek Studio v2026.48.2",
+  "version": "Open Geotechniek Studio v2026.52.0",
   "section": "Sekcja {{number}}",
   "contentPlaceholder": "Treść tutaj",
   "sendFeedback": "Wyślij opinię",
@@ -80,39 +80,6 @@
   "topotijdreis": "Mapy historyczne",
   "newProjectTitle": "Nowy projekt",
   "newProjectWithCpts": "Nowy projekt (sondowania: {{count}})",
-  "mcp": {
-    "starting": "Uruchamianie MCP…",
-    "startingHint": "Uruchamianie lokalnego połączenia MCP.",
-    "unavailable": "MCP niedostępne",
-    "desktopOnly": "Sterowanie przez MCP jest dostępne w aplikacji desktopowej.",
-    "busy": "MCP zajęte · {{action}}",
-    "connectedFailed": "MCP połączone · polecenie nieudane",
-    "availableFailed": "MCP dostępne · polecenie nieudane",
-    "error": "Błąd MCP",
-    "connected": "MCP połączone",
-    "clients": "Klienci MCP ({{count}}): {{names}}",
-    "available": "MCP dostępne",
-    "availableHint": "Lokalny serwer MCP Studio jest dostępny. Żaden klient MCP nie jest połączony.",
-    "notReady": "Połączenie MCP Studio nie jest jeszcze gotowe.",
-    "actions": {
-      "studio_get_state": "Odczyt stanu projektu",
-      "studio_get_cpt": "Odczyt sondowania",
-      "studio_new_project": "Tworzenie projektu",
-      "studio_open_file": "Otwieranie pliku",
-      "studio_select_document": "Wybór dokumentu",
-      "studio_show_view": "Otwieranie widoku",
-      "studio_set_project_meta": "Zmiana danych projektu",
-      "studio_save_project": "Zapisywanie projektu",
-      "studio_add_calculation": "Dodawanie obliczenia",
-      "studio_update_calculation": "Zmiana obliczenia",
-      "studio_select_calculation": "Wybór obliczenia",
-      "studio_get_calculation": "Odczyt obliczenia",
-      "studio_get_capacity_table": "Odczyt tabeli nośności",
-      "studio_get_foundation_advice": "Odczyt opinii o fundamentach",
-      "studio_export_report": "Eksport raportu",
-      "studio_export_ifcx": "Eksport IFCX"
-    }
-  },
   "docs": {
     "nameInDocs": "Name in Docs",
     "noFiles": "There are no matching files in this Docs folder yet.",
@@ -123,5 +90,38 @@
     "unsupported": "Ten plik nie jest obsługiwany.",
     "openFailed": "Otwarcie z Docs nie powiodło się: {{error}}",
     "externalData": "BRO i PDOK są niedostępne w obszarze roboczym. Otwórz pliki z Docs lub użyj aplikacji komputerowej do zewnętrznych map."
+  },
+  "ai": {
+    "status": "AI",
+    "statusReady": "AI: MCP",
+    "available": "AI dostępna",
+    "statusTitle": "Połącz z AI: Twój asystent obsługuje tę aplikację",
+    "title": "Połącz z AI",
+    "text": "Claude, Codex lub inny asystent AI może zrobić wszystko, co Ty w tej aplikacji, a Ty to widzisz. Asystent łączy się sam:",
+    "ask": "Powiedz to swojemu asystentowi AI",
+    "say": "Połącz się z Open Geotechniek Studio. Wykonaj to: {{command}}",
+    "json": "Lub wpisz to w ustawieniach innego programu (mcpServers)",
+    "browser": "Połączenie z AI działa w aplikacji na komputer. W SuperCloud używa się asystenta obszaru roboczego.",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano",
+    "allow": "AI może obsługiwać tę aplikację",
+    "launcher": "Ustawia się to w programie OpenAEC Launcher, w jednym miejscu dla wszystkich aplikacji.",
+    "whenClosed": "Gdy aplikacja jest zamknięta",
+    "closed": {
+      "launch": "Uruchom aplikację",
+      "headless": "Pracuj bez okna",
+      "error": "Nic nie rób"
+    },
+    "readFolder": "Może otwierać z",
+    "writeFolder": "Może zapisywać w",
+    "documents": "Dokumenty (domyślnie)",
+    "choose": "Wybierz…",
+    "notKept": "Wybór nie został zapisany: {{error}}"
+  },
+  "update": {
+    "ready": "Wersja {{version}} jest gotowa",
+    "now": "Aktualizuj",
+    "busy": "Pobieranie…",
+    "failed": "Aktualizacja nie powiodła się: {{error}}"
   }
 }

@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { inFolder } from "./dialog";
 import { writeRecovery } from "./managed";
-import { hasChanges, saveProject } from "../store/projectSave";
+import { startTestScreen } from "../module/testScreen";
+import { saveDocument } from "../openaec-kit/file";
+import { newProjectDocument, openContentByFilename, useCptStore } from "../store/useCptStore";
 
-const documents = vi.hoisted(() => [] as unknown[]);
-vi.mock("../store/useCptStore", () => ({ useCptStore: { getState: () => ({ documents }) } }));
-vi.mock("../store/projectSave", () => ({ hasChanges: vi.fn(() => true), saveProject: vi.fn(async (_id: string, path: string) => ({ path })) }));
+vi.mock("../openaec-kit/file", async (original) => ({ ...await original<object>(), saveDocument: vi.fn(async ({ path }: { path: string }) => ({ path })) }));
 
 describe("gedeelde Linux-omgeving", () => {
-  beforeEach(() => { documents.length = 0; vi.clearAllMocks(); });
+  beforeEach(async () => { vi.clearAllMocks(); await startTestScreen(); });
   it("bestandsvensters beginnen in de map van de gebruiker", () => {
     expect(inFolder("/openaec/", "a.ifcx")).toBe("/openaec/a.ifcx");
     expect(inFolder("/openaec")).toBe("/openaec");
@@ -17,9 +17,10 @@ describe("gedeelde Linux-omgeving", () => {
     expect(inFolder(null, "a.ifcx")).toBe("a.ifcx");
   });
   it("schrijft alleen gewijzigde projecten, in de herstelmap en met een veilige naam", async () => {
-    documents.push({ id: "c", kind: "cpt" }, { id: "p", kind: "project", meta: { title: "Kade / fase 2" } }, { id: "q", kind: "project", meta: { title: "" } });
-    vi.mocked(hasChanges).mockImplementation((doc) => doc.id === "p");
+    await openContentByFilename(JSON.stringify({ project: { title: "Ongewijzigd" } }), "ongewijzigd.ifcgeo");
+    newProjectDocument();
+    useCptStore.getState().setProjectMeta({ title: "Kade / fase 2" });
     expect(await writeRecovery("/openaec/Herstel", new Date("2026-12-24T22:16:00Z"))).toEqual(["/openaec/Herstel/Kade _ fase 2-20261224-2216-2.ifcx"]);
-    expect(saveProject).toHaveBeenCalledTimes(1);
+    expect(saveDocument).toHaveBeenCalledTimes(1);
   });
 });

@@ -42,3 +42,10 @@ export function attachValidation(cpt: Cpt, report: ValidationReport): Cpt {
     },
   };
 }
+
+/** De bevindingen als tabel voor een rekenblad. */
+export function diagnosticsCsv(report: ValidationReport): string {
+  const quote = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  return [["severity", "code", "line", "record", "column", "message"], ...report.diagnostics.map((d) => [d.severity, d.code, d.line, d.record, d.column, d.message])]
+    .map((row) => row.map(quote).join(",")).join("\r\n");
+}

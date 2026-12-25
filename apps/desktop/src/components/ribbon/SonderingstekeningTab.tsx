@@ -1,3 +1,7 @@
+import i18next from "i18next";
+import { getLatestTekening } from "../../store/tekeningState";
+import { chooseFile, inApp } from "../../openaec-kit/file";
+import { runCommand } from "../../module/screen";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import RibbonGroup from "./RibbonGroup";
@@ -99,6 +103,21 @@ const SOORT_LABEL: Record<SonderingSoort, string> = {
 
 const dispatch = (name: string, detail?: unknown) =>
   window.dispatchEvent(new CustomEvent(name, { detail }));
+
+/** Vraagt waarheen, en voor CAD of de tekening op haar plek in het land blijft. */
+async function exportDrawing(kinds: string[]) {
+  let local = false;
+  if (kinds[0] !== "pdf" && inApp) {
+    const { ask } = await import("@tauri-apps/plugin-dialog");
+    local = !(await ask(
+      i18next.t("drawing:dwg.askRd", { defaultValue: "Op RD-coördinaten exporteren (EPSG:28992)?\n\nJa = ware RD-coördinaten (georefereerd).\nNee = lokale oorsprong, tekening bij 0,0." }),
+      { title: i18next.t("drawing:dwg.askTitle", { defaultValue: "DWG/DXF-export" }), kind: "info" },
+    ));
+  }
+  const name = getLatestTekening()?.titleBlock?.project || i18next.t("drawing:export.defaultFileName", { defaultValue: "situatietekening" });
+  const path = await chooseFile("save", kinds, name.replace(/[\\/:*?"<>|]/g, "_"));
+  if (path) runCommand("drawing.export", { path, local });
+}
 
 export default function SonderingstekeningTab() {
   const { t } = useTranslation("ribbon");
@@ -329,13 +348,13 @@ export default function SonderingstekeningTab() {
               "tekening.exportDwgHint",
               "Exporteer de tekening inclusief GIS-lagen (gebouwen, percelen) naar DWG/DXF. Kies RD- of lokale coördinaten; kies .dwg of .dxf in de opslaan-dialoog.",
             )}
-            onClick={() => dispatch("ogs:tekening-export-dwg")}
+            onClick={() => void exportDrawing(["dwg", "dxf"])}
           />
           <RibbonButton
             icon="file.export"
             label={t("tekening.exportPdf", "Exporteer PDF")}
             size="large"
-            onClick={() => dispatch("ogs:tekening-export-pdf")}
+            onClick={() => void exportDrawing(["pdf"])}
           />
           <RibbonButton
             icon="file.print"

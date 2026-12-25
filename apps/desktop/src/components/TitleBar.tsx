@@ -1,9 +1,12 @@
 import { APP_VERSION } from "../version";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import "./TitleBar.css";
 import { OaIcon } from "./icons/oaIcon";
 import { IS_TAURI } from "../utils/platform";
+import { getState, subscribe } from "../openaec-kit/session";
+import { runCommand } from "../module/screen";
+import UpdateNotice from "./UpdateNotice";
 
 interface TitleBarProps {
   onSettingsClick?: () => void;
@@ -12,6 +15,7 @@ interface TitleBarProps {
 
 function TitleBar({ onSettingsClick, onFeedbackClick }: TitleBarProps) {
   const { t } = useTranslation();
+  const { canUndo, canRedo } = useSyncExternalStore(subscribe, getState);
   const [isMaximized, setIsMaximized] = useState(false);
   const [appVersion, setAppVersion] = useState(APP_VERSION);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -88,6 +92,8 @@ function TitleBar({ onSettingsClick, onFeedbackClick }: TitleBarProps) {
           className="titlebar-quick-btn"
           title={`${t("undo")} (Ctrl+Z)`}
           aria-label={t("undo")}
+          disabled={!canUndo}
+          onClick={() => runCommand("edit.undo")}
           tabIndex={-1}
         >
           <OaIcon id="edit.undo" />
@@ -96,6 +102,8 @@ function TitleBar({ onSettingsClick, onFeedbackClick }: TitleBarProps) {
           className="titlebar-quick-btn"
           title={`${t("redo")} (Ctrl+Y)`}
           aria-label={t("redo")}
+          disabled={!canRedo}
+          onClick={() => runCommand("edit.redo")}
           tabIndex={-1}
         >
           <OaIcon id="edit.redo" />
@@ -104,6 +112,7 @@ function TitleBar({ onSettingsClick, onFeedbackClick }: TitleBarProps) {
           className="titlebar-quick-btn"
           title={`${t("print")} (Ctrl+P)`}
           aria-label={t("print")}
+          onClick={() => runCommand("view.show", { view: "report" })}
           tabIndex={-1}
         >
           <OaIcon id="file.print" />
@@ -126,6 +135,7 @@ function TitleBar({ onSettingsClick, onFeedbackClick }: TitleBarProps) {
       </span>
 
       <div className="titlebar-controls">
+        <UpdateNotice />
         {/* De SuperCloud heeft een eigen feedbackknop; in de werkplekbouw geen eigen knop. */}
         {import.meta.env.MODE !== "platform" && (
           <button

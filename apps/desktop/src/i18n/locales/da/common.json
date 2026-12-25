@@ -31,7 +31,7 @@
   "ready": "Klar",
   "items": "Elementer",
   "zoom": "Zoom",
-  "version": "Open Geotechniek Studio v2026.48.2",
+  "version": "Open Geotechniek Studio v2026.52.0",
   "section": "Afsnit {{number}}",
   "contentPlaceholder": "Indhold her",
   "sendFeedback": "Send feedback",
@@ -80,39 +80,6 @@
   "topotijdreis": "Historiske kort",
   "newProjectTitle": "Nyt projekt",
   "newProjectWithCpts": "Nyt projekt ({{count}} sonderinger)",
-  "mcp": {
-    "starting": "Starter MCP…",
-    "startingHint": "Den lokale MCP-forbindelse starter.",
-    "unavailable": "MCP ikke tilgængelig",
-    "desktopOnly": "MCP-styring er tilgængelig i skrivebordsappen.",
-    "busy": "MCP optaget · {{action}}",
-    "connectedFailed": "MCP forbundet · kommando mislykkedes",
-    "availableFailed": "MCP tilgængelig · kommando mislykkedes",
-    "error": "MCP-fejl",
-    "connected": "MCP forbundet",
-    "clients": "{{count}} MCP-klient(er): {{names}}",
-    "available": "MCP tilgængelig",
-    "availableHint": "Den lokale MCP-server i Studio er tilgængelig. Ingen MCP-klient er forbundet.",
-    "notReady": "Studios MCP-forbindelse er ikke klar endnu.",
-    "actions": {
-      "studio_get_state": "Læser projektstatus",
-      "studio_get_cpt": "Læser sondering",
-      "studio_new_project": "Opretter projekt",
-      "studio_open_file": "Åbner fil",
-      "studio_select_document": "Vælger dokument",
-      "studio_show_view": "Åbner visning",
-      "studio_set_project_meta": "Ændrer projektoplysninger",
-      "studio_save_project": "Gemmer projekt",
-      "studio_add_calculation": "Tilføjer beregning",
-      "studio_update_calculation": "Ændrer beregning",
-      "studio_select_calculation": "Vælger beregning",
-      "studio_get_calculation": "Læser beregning",
-      "studio_get_capacity_table": "Læser bæreevnetabel",
-      "studio_get_foundation_advice": "Læser funderingsrapport",
-      "studio_export_report": "Eksporterer rapport",
-      "studio_export_ifcx": "Eksporterer IFCX"
-    }
-  },
   "docs": {
     "nameInDocs": "Name in Docs",
     "noFiles": "There are no matching files in this Docs folder yet.",
@@ -123,5 +90,38 @@
     "unsupported": "Denne fil understøttes ikke.",
     "openFailed": "Åbning fra Docs mislykkedes: {{error}}",
     "externalData": "BRO og PDOK er ikke tilgængelige i arbejdsområdet. Åbn filer fra Docs, eller brug skrivebordsappen til eksterne kort."
+  },
+  "ai": {
+    "status": "AI",
+    "statusReady": "AI: MCP",
+    "available": "AI tilgængelig",
+    "statusTitle": "Forbind til AI: din egen assistent betjener denne app",
+    "title": "Forbind til AI",
+    "text": "Claude, Codex eller en anden AI-assistent kan gøre alt det, du kan i denne app, og du ser det ske. Assistenten forbinder sig selv:",
+    "ask": "Sig dette til din AI-assistent",
+    "say": "Forbind dig til Open Geotechniek Studio. Kør dette: {{command}}",
+    "json": "Eller sæt dette i indstillingerne for et andet program (mcpServers)",
+    "browser": "Forbindelsen til AI virker i skrivebordsappen. I SuperCloud bruger du arbejdspladsens assistent.",
+    "copy": "Kopiér",
+    "copied": "Kopieret",
+    "allow": "AI må betjene denne app",
+    "launcher": "Dette indstilles i OpenAEC-launcheren, ét sted for alle dine apps.",
+    "whenClosed": "Når appen er lukket",
+    "closed": {
+      "launch": "Start appen",
+      "headless": "Arbejd uden vindue",
+      "error": "Gør ingenting"
+    },
+    "readFolder": "Må åbne fra",
+    "writeFolder": "Må gemme i",
+    "documents": "Dokumenter (standard)",
+    "choose": "Vælg…",
+    "notKept": "Valget blev ikke gemt: {{error}}"
+  },
+  "update": {
+    "ready": "Version {{version}} er klar",
+    "now": "Opdater",
+    "busy": "Henter…",
+    "failed": "Opdateringen mislykkedes: {{error}}"
   }
 }

@@ -35,7 +35,7 @@ Every release is on the [releases page](https://github.com/OpenAEC-Foundation/op
 | **macOS** | `.dmg` (universal: Apple silicon and Intel) |
 | **Linux** | `.deb`, `.AppImage` (x64) |
 
-There is no built-in updater yet: install a new version over the old one. Your projects are ordinary files and stay where they are. Every file is signed: Windows with Authenticode and a timestamp, macOS with a Developer ID and notarized by Apple, Linux with the OpenAEC OpenPGP key and a build attestation. `SHA256SUMS.txt` lists the checksum of every file.
+The OpenAEC launcher keeps the app up to date; without it, install a new version over the old one. Your projects are ordinary files and stay where they are. Every file is signed: Windows with Authenticode and a timestamp, macOS with a Developer ID and notarized by Apple, Linux with the OpenAEC OpenPGP key and a build attestation. `SHA256SUMS.txt` lists the checksum of every file.
 
 ## Why use it?
 
@@ -45,7 +45,7 @@ There is no built-in updater yet: install a new version over the old one. Your p
 - **Reports you can hand over.** Cover, coordinate table, overview map and one page per CPT, in the OpenAEC house style.
 - **Calculations you can check.** Every pile calculation shows its formula, the filled-in values and the outcome, next to the input.
 - **Verified where it counts.** The lateral pile kernel matches closed-form solutions and an independent solver to within 0.005 %.
-- **Works with an AI assistant.** An MCP server controls the open window on your own computer.
+- **Works with an AI assistant.** Whatever you do with a button, an assistant can do too, in the open window. You see what it does and take it back with Ctrl+Z.
 
 ## Screenshots
 
@@ -114,9 +114,14 @@ The supported pile systems and their limits are in [PAALSOORTEN.md](apps/desktop
 
 A project file keeps the CPTs, the import messages, the site plan and the calculations, each as a node of its own. What other software put in the file stays when you save, and so do changes someone else saved in the meantime. Older `.ifcgeo` and `.ifcgis` projects still open and keep their format; **Save as** turns them into `.ifcx`.
 
-## MCP
+## Connect to AI
 
-The desktop app has an MCP server for an AI assistant. `open-geo-studio --mcp-studio` controls the open Studio window: open files, edit project data, add and change pile calculations, read the capacity table, open a view and write a PDF report. A status indicator in the bottom right shows when a client is connected and what it is doing. The server runs only on your own computer, uses absolute file paths and never opens a file dialog. `open-geo-studio --mcp` runs a separate headless mode. See [docs/API.md](docs/API.md).
+An AI assistant uses the same commands as the buttons: open files, add and change calculations, make reports and save. With the app open it works in the document in front; you see every change and can undo it.
+
+1. Click **AI** in the status bar and copy the line for your assistant, or run `geo-cli connect`.
+2. Choose there too whether an assistant may come in, which folders it may use and what happens when the app is closed.
+
+The link works on your own computer only, with a key that is new at every start. With the OpenAEC launcher installed, the choice you made there counts. See [docs/API.md](docs/API.md).
 
 ## Shared Linux environment
 
@@ -131,7 +136,7 @@ before it is published; the release notes give its memory use at rest.
 | `OPENAEC_BEHEERD=1` | The environment looks after versions. The app itself never checks for updates |
 | `OPENAEC_MAP` | Folder of the user; the file dialogs start here |
 | `OPENAEC_TAAL` | Language, such as `nl` or `en` |
-| `OPENAEC_MCP_POORT`, `OPENAEC_MCP_GEHEIM` | Fixed port on `127.0.0.1` and secret (16 characters or more) of the MCP bridge. Requests from a web page are refused |
+| `OPENAEC_MCP_POORT`, `OPENAEC_MCP_GEHEIM` | Fixed port on `127.0.0.1` and secret (16 characters or more) with which the environment reaches the open app: `/v1/tools/{command}` and `/mcp`, with `Authorization: Bearer <secret>`. Requests from a web page are refused |
 
 On `SIGTERM` the app writes every changed project to `Herstel` in `OPENAEC_MAP` and stops. The
 files the user opened stay as they are.
@@ -151,7 +156,7 @@ geo-cli mcp --headless --read-root C:/work --write-root C:/work
 geo-cli serve
 ```
 
-`mcp` and `serve` only read and write in the folders you name. They work on a file, not on the open window: for that there is `--mcp-studio` above. The overview map in a report shows the RD grid without an aerial photo, because the module has no network access.
+`mcp` and `serve` only read and write in the folders you name. Without `--headless`, `mcp` works in the open app, and so does `serve --app`; `geo-cli send` gives the open app one command. The overview map in a report shows the RD grid without an aerial photo, because the module has no network access.
 
 ## Testing and reliability
 
@@ -167,7 +172,7 @@ Count sources: `npx vitest run` in `apps/desktop` on `main`, and the files named
 - **The calculations are concept.** They are indicative and carry a concept mark on screen and in every PDF.
 - **The lateral pile has no standard p-y curves for clay and sand.** It uses linear springs or a hyperbolic project law; the published reference cases that need those curves are listed but not yet compared.
 - **The calculation modules and their reports are in Dutch only.** The rest of the interface is available in ten languages.
-- **No updater.** Install a new version over the old one.
+- **Updates come through the OpenAEC launcher.** Without the launcher, install a new version over the old one.
 - **IFC4x3 export is switched off.** Use the IFCX snapshot until a schema-valid export is back.
 
 Found something? [Open an issue](https://github.com/OpenAEC-Foundation/open-geotechniek-studio/issues).

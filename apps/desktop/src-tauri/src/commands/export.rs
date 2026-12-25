@@ -1,7 +1,7 @@
 //! Export commands: CSV per CPT, GeoJSON for multiple CPTs.
 //!
 //! Beide functies hebben een `*_core` variant voor gedeeld gebruik door
-//! GUI (via `tauri::command`) en MCP-server (via `&AppState`).
+//! GUI (via `tauri::command`) en REST-server (via `&AppState`).
 
 use tauri::State;
 use crate::state::AppState;

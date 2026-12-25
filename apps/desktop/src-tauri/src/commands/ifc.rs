@@ -85,7 +85,7 @@ pub struct GeneratedIfcEntry {
 
 /// Genereer IFC voor PRE-SNAPSHOTTED cpts (de caller zorgt zelf voor de
 /// AppState-lock + clone). Wordt direct aangeroepen door zowel de Tauri-
-/// command-wrapper als de MCP-server.
+/// command-wrapper als de REST-server.
 pub async fn generate_ifc_core(
     project: ProjectMetaInput,
     cpts: Vec<Cpt>,

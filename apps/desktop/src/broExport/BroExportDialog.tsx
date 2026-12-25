@@ -92,7 +92,7 @@ export default function BroExportDialog({ open, onClose }: { open: boolean; onCl
       const ready = which.filter((c) => issues[c.id] && !blocking(issues[c.id]).length);
       const skipped = which.filter((c) => !ready.includes(c)).map((c) => c.id);
       if (!ready.length) { setMessage({ text: "Niets opgeslagen: de verplichte gegevens zijn nog niet volledig. Zie de lijst per sondering.", error: true }); return; }
-      const files: BroFile[] = ready.map((c) => { const out = writeBroCptXml(c, drafts[c.id], { today }); return { filename: out.filename, xml: out.xml }; });
+      const files: BroFile[] = ready.map((c) => { const out = writeBroCptXml(c, drafts[c.id], { today }); return { id: c.id, filename: out.filename }; });
       const saved = await saveBroFiles(files);
       if (!saved) return;
       const done = `${saved} BRO-XML-bestand${saved === 1 ? "" : "en"} opgeslagen.`;

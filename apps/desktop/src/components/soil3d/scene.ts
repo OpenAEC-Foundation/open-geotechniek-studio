@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { exposedCells, fromRd, rdExtent, zoneInfo, type SoilModel } from "./soilModel";
 import type { SectionBox, Soil3DSettings } from "./useSoil3DStore";
-import type { SubsurfaceData } from "./subsurface/store";
+import type { SubsurfaceData } from "./subsurface/data";
 import { aquifers, cellValue } from "./subsurface/regis";
 import { LITHOCLASSES } from "./subsurface/geotop";
 

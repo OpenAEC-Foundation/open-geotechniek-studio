@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useCalculationsStore, type SheetView } from '../store';
 import { getCalcModule } from '../registry';
 import { useCptStore } from '../../../store/useCptStore';
-import { downloadPdf } from '../../../utils/downloadPdf';
+import { chooseFile } from '../../../openaec-kit/file';
+import { runCommand } from '../../../module/screen';
 import type { CalcCheck, CalcModule, ProjectContext } from '../types';
 import { ProjectTreePanel } from './ProjectTreePanel';
 import { NewCalculationDialog } from './NewCalculationDialog';
@@ -181,30 +182,14 @@ function useReport({ mod, input, result, ctx }: PaneProps, enabled = true) {
   }, [enabled, mod, input, result, ctx.cpts, ctx.projectMeta, ctx.calculations]);
 }
 
-function ExportButton(props: PaneProps) {
+function ExportButton({ mod, input }: PaneProps) {
   const { t } = useTranslation('calc');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  // Een oude foutmelding hoort niet bij nieuwe invoer.
-  useEffect(() => setError(null), [props.input]);
   const run = async () => {
-    if (busy || !props.mod.buildReport) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const bytes = props.mod.buildReport(props.input, props.result, props.ctx);
-      const name = props.mod.reportFileName?.(props.input) ?? props.mod.id;
-      await downloadPdf(`${name}.pdf`, bytes);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
-    }
+    const id = useCalculationsStore.getState().activeCalcId;
+    const path = await chooseFile('save', ['pdf'], mod.reportFileName?.(input) ?? mod.id);
+    if (path) runCommand('calculation.report', { id, path });
   };
-  return <>
-    {error && <span className="cs-export-error" role="alert">{t('export.failed', 'Export mislukt: {{error}}', { error })}</span>}
-    <button type="button" className="cs-export" onClick={run} disabled={busy}>{busy ? t('export.busy', 'Bezig…') : t('export.pdf', 'PDF exporteren')}</button>
-  </>;
+  return <button type="button" className="cs-export" onClick={() => void run()}>{t('export.pdf', 'PDF exporteren')}</button>;
 }
 
 function PrintPreview(props: PaneProps) {

@@ -5,6 +5,7 @@ import RibbonButton from "./RibbonButton";
 import { useCptStore } from "../../store/useCptStore";
 import { getCurrentReportSections } from "../../store/reportSectionsState";
 import { reports } from "../../utils/platform";
+import { runCommand } from "../../module/screen";
 
 
 // `onOpenProjectSettings` is no longer used here — the Projectinfo
@@ -21,19 +22,6 @@ export default function RapportTab(_props: RapportTabProps) {
   const projectMeta = useCptStore((s) => s.projectMeta);
   const [busy, setBusy] = useState(false);
   const [error,setError] = useState<string|null>(null);
-
-  async function generatePdf() {
-setBusy(true);
-    try {
-      setError(null);
-      await reports.save(cpts,projectMeta,getCurrentReportSections());
-    } catch (e) {
-      setError(String(e));
-      console.error("generate_report failed", e);
-    } finally {
-      setBusy(false);
-    }
-  }
 
   /** Genereer met de actuele vinkjes en open direct in de systeem-viewer
    *  (via temp-bestand — window.open werkt niet in de Tauri-webview). */
@@ -59,7 +47,7 @@ setBusy(true);
             icon="report.generate"
             label={t("generatePdf")}
             size="large"
-            onClick={() => void generatePdf()}
+            onClick={() => runCommand("report.export", { sections: getCurrentReportSections() })}
             disabled={cpts.length === 0 || busy}
           />
           <RibbonButton

@@ -1,13 +1,11 @@
 mod commands;
 mod ifcgis;
-mod project_nodes;
-mod mcp;
 mod pdf;
 mod rest;
 mod state;
 mod managed;
-mod studio_mcp;
-mod studio_mcp_tauri;
+mod openaec_agent;
+mod openaec_update;
 pub mod tool;
 
 use pdf::brand::BrandConfig;
@@ -16,7 +14,7 @@ use pdf::model::{ReportData, TemplateInfo, TenantInfo};
 use pdf::tenant::TenantManager;
 use state::AppState as CptAppState;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 
 struct AppState {
     tenant_manager: TenantManager,
@@ -124,20 +122,6 @@ fn engine_save_pdf(report: serde_json::Value, path: String) -> Result<(), String
         .map_err(|e| format!("Failed to write PDF: {}", e))
 }
 
-/// Run as MCP server (stdio transport) — no GUI.
-///
-/// De MCP-server krijgt zowel een gedeelde TenantManager (voor PDF/branding)
-/// als een gedeelde AppState (voor CPT-cache, project-state, exports etc.)
-/// zodat hij ALLE app-functies kan bedienen — niet alleen de rapport-
-/// generatie. Beide structuren leven voor de hele levensduur van het proces.
-pub fn run_mcp() {
-    let tenants_dir = resolve_tenants_dir();
-    let tm = Arc::new(Mutex::new(TenantManager::new(tenants_dir)));
-    let app_state = Arc::new(CptAppState::default());
-    let server = mcp::server::McpServer::new(tm, app_state);
-    server.run_stdio();
-}
-
 /// Lees een `--port <n>` of `--port=<n>` argument; default 8787.
 fn parse_port_arg() -> u16 {
     let args: Vec<String> = std::env::args().collect();
@@ -159,20 +143,9 @@ fn parse_port_arg() -> u16 {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // `--cli`: the command line is a program next to the app. `--mcp` is still the older server of this app.
-    if std::env::args().nth(1).as_deref() == Some("--cli") {
-        if let Some(code) = openaec_command::cli::hand_over(tool::APP) {
-            std::process::exit(code);
-        }
-    }
-    if std::env::args().any(|a| a == "--mcp-studio") {
-        studio_mcp::run_stdio();
-        return;
-    }
-    // Check for --mcp flag to start as MCP server instead of GUI
-    if std::env::args().any(|a| a == "--mcp") {
-        run_mcp();
-        return;
+    // `--cli` and `--mcp`: the command line is a program next to the app.
+    if let Some(code) = openaec_command::cli::hand_over(tool::APP) {
+        std::process::exit(code);
     }
 
     // --serve / --api: start de lokale REST/HTTP-API i.p.v. de GUI.
@@ -237,18 +210,14 @@ pub fn run() {
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(app_state)
         .manage(CptAppState::default())
-        .manage(studio_mcp::StudioMcpBridge::default())
+        .manage(openaec_agent::AgentState::default())
+        .manage(openaec_update::Ready::default())
+        .manage(managed::Service::start())
         .manage(managed::Closing::default())
         .setup(move |app| {
-            {
-                use tauri::Manager;
-                studio_mcp_tauri::start(
-                    app.handle().clone(),
-                    app.state::<studio_mcp::StudioMcpBridge>().inner().clone(),
-                );
-            }
             {
                 use tauri::Manager;
                 managed::save_on_terminate(app.handle().clone(), app.state::<managed::Closing>().inner().clone());
@@ -281,9 +250,20 @@ pub fn run() {
             commands::huisstijl::huisstijl_clear,
             managed::managed_environment,
             managed::closing_done,
-            studio_mcp_tauri::get_studio_mcp_status,
-            studio_mcp_tauri::studio_mcp_ready,
-            studio_mcp_tauri::complete_studio_mcp_request,
+            openaec_agent::agent_start,
+            openaec_agent::agent_reply,
+            openaec_agent::agent_front,
+            openaec_agent::agent_info,
+            openaec_agent::agent_settings,
+            openaec_agent::agent_folders,
+            openaec_agent::document_read,
+            openaec_agent::document_save,
+            openaec_agent::host_read,
+            openaec_agent::host_write,
+            openaec_agent::host_call,
+            openaec_update::update_check,
+            openaec_update::update_prepare,
+            openaec_update::update_now,
             greet,
             list_tenants,
             list_templates,
@@ -308,12 +288,17 @@ pub fn run() {
             commands::export::export_csv,
             commands::export::export_geojson,
             commands::dwg_export::export_dwg,
-            commands::document::document_read,
-            commands::document::document_save,
             commands::ifc::generate_ifc,
             commands::ifc::list_generated_ifc,
             commands::ifc::read_generated_ifc,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                use tauri::Manager;
+                app.state::<openaec_agent::AgentState>().stop();
+                app.state::<managed::Service>().stop();
+            }
+        });
 }

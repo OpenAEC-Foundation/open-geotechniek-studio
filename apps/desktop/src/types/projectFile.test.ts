@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { parseGef } from "./gefParser";
 import { parseProjectFile, isProjectFile, parseCptSnapshot, readJson } from "./projectFile";
-import { openContentByFilename, newProjectDocument, useCptStore, serializeActiveProject, addCptToActiveProject } from "../store/useCptStore";
+import { openContentByFilename, newProjectDocument, useCptStore, addCptToActiveProject } from "../store/useCptStore";
+import { documentText } from "../module/screen";
+import { startTestScreen } from "../module/testScreen";
 import { PROJECT_FILE } from "../ifcx/schema";
 import {useCalculationsStore} from '../calc/framework/store';
 
@@ -26,7 +28,7 @@ const ifcx = JSON.stringify({
   data: [{ path: "a", attributes: { "bsi::ifc::prop::Name": "x".repeat(8000) } }, { path: "b", attributes: { [PROJECT_FILE]: { format: "ifcgis-0.4", content: payload } } }],
 });
 
-beforeEach(() => { vi.useFakeTimers(); useCptStore.setState({ documents: [], activeDocId: null, cpts: new Map(), activeCptId: null }); });
+beforeEach(async () => { vi.useFakeTimers(); await startTestScreen(); });
 
 describe("projectbestanden", () => {
   it("herkent IFCX met projectgegevens voorbij de eerste 4 KB", () => {
@@ -47,7 +49,7 @@ describe("projectbestanden", () => {
   it("bewaart en heropent een nieuw project met uitsluitend GEF-sonderingen", async () => {
     newProjectDocument();
     await addCptToActiveProject(gef, "sondering.gef");
-    const serialized = await serializeActiveProject();
+    const serialized = await documentText();
     await openContentByFilename(serialized, "roundtrip.ifcx");
     expect(useCptStore.getState().documents).toHaveLength(2);
     expect([...useCptStore.getState().cpts.values()]).toEqual([cpt]);
@@ -56,7 +58,7 @@ describe("projectbestanden", () => {
     newProjectDocument();
     const report_texts = { introduction: "In opdracht van de klant zijn 3 sonderingen uitgevoerd.\nTweede alinea.", groundwater: "Grondwater op 1,20 m beneden maaiveld." };
     useCptStore.getState().setProjectMeta({ report_texts });
-    const serialized = await serializeActiveProject();
+    const serialized = await documentText();
     expect(parseProjectFile(serialized).project.report_texts).toEqual(report_texts);
     await openContentByFilename(serialized, "teksten.ifcx");
     const state = useCptStore.getState();
@@ -74,7 +76,7 @@ describe("projectbestanden", () => {
     newProjectDocument();
     const capacityTable={cptIds:['S1','S2'],toeNaps:[-14,-15.5]};
     useCalculationsStore.getState().addCalculation(useCptStore.getState().activeDocId!,'pile-bearing-capacity','Tabel',{capacityTable});
-    const serialized=await serializeActiveProject();
+    const serialized=await documentText();
     await openContentByFilename(serialized,'tabel.ifcx');
     expect(useCalculationsStore.getState().getList(useCptStore.getState().activeDocId!)[0].input).toEqual({capacityTable});
   });
@@ -86,9 +88,9 @@ describe("projectbestanden", () => {
     const layout = { tekening: { paper_size: "A3", scale: 700 }, title_block: { project: "Tekening" },
       gis: { epsg: 28992, layers: [{ id: "bewaarde-laag", enabled: true }] }, deliverable: { annotations: [{ id: "A1" }] } };
     await openContentByFilename(JSON.stringify({ ...payload, ...layout }), "layout.ifcgeo");
-    expect(JSON.parse(await serializeActiveProject())).toMatchObject(layout);
+    expect(parseProjectFile(await documentText())).toMatchObject(layout);
     newProjectDocument();
-    expect(parseProjectFile(await serializeActiveProject()).tekening).toBeUndefined();
+    expect(parseProjectFile(await documentText()).tekening).toBeUndefined();
   });
   it("weigert beschadigde meetdata vóór wijziging van de documentstore", async () => {
     const invalid = JSON.stringify({ ...payload, cpts: [{ points: [] }] });

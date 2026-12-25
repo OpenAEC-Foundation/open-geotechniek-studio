@@ -2,10 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import RibbonGroup from "./RibbonGroup";
 import RibbonButton from "./RibbonButton";
-import { exportSubsurfaceIfcx } from "../soil3d/subsurface/exportIfcx";
-import { activeSoilModel } from "../soil3d/projectModel";
-import { useSoil3DStore } from "../soil3d/useSoil3DStore";
-import { exportActiveIfcx } from "../../ifcx/exportActive";
+import { runCommand } from "../../module/screen";
 import { useCptStore } from "../../store/useCptStore";
 import PlatformExportDialog from "../panels/PlatformExportDialog";
 
@@ -41,11 +38,6 @@ export default function IfcTab() {
   const hasContent = cptCount > 0;
 
   const [platformOpen, setPlatformOpen] = useState(false);
-  const exportMessage = useSoil3DStore((st) => st.message);
-  const exportSubsurface = () => {
-    const model = activeSoilModel();
-    if (model && activeDocId) void exportSubsurfaceIfcx(activeDocId, model);
-  };
 
   let statusLabel: string;
   if (!hasContent) {
@@ -73,7 +65,7 @@ export default function IfcTab() {
             label={t("ifc.export", "IFCX\nexporteren")}
             title={t("ifc.exportHint", "Sla het project op als IFC5-bestand (.ifcx) voor een openBIM-platform")}
             disabled={!hasContent}
-            onClick={() => void exportActiveIfcx()}
+            onClick={() => runCommand("model.export")}
           />
           <RibbonButton
             icon="file.export"
@@ -86,8 +78,7 @@ export default function IfcTab() {
         <RibbonGroup label={t("ifc.subsurfaceGroup", "Ondergrond")}>
           <RibbonButton icon="file.export" label={t("ifc.subsurfaceExport", "Ondergrondmodel (IFCX)")}
             title={t("ifc.subsurfaceHint", "IfcGeomodel met strata, sonderingen als IfcBorehole en peilbuizen als IfcSensor (IFC 4.3-klassen, IFCX)")}
-            disabled={!hasContent || !activeDocId} onClick={exportSubsurface} />
-          {exportMessage && <div className={`ribbon-info-sub${exportMessage.error ? " ribbon-info-error" : ""}`} style={{ maxWidth: 220 }}>{exportMessage.text}</div>}
+            disabled={!hasContent || !activeDocId} onClick={() => runCommand("subsurface.export")} />
         </RibbonGroup>
       </div>
       <PlatformExportDialog open={platformOpen} onClose={() => setPlatformOpen(false)} />

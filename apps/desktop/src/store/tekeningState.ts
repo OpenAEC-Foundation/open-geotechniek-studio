@@ -150,11 +150,20 @@ export interface TekeningFullState {
 
 let latest: TekeningFullState | null = null;
 const latestByDocument = new Map<string, TekeningFullState>();
-let pendingRestore: { documentId?: string; state: TekeningFullState } | null = null;
+/** Per document; zonder document voor de eerste die erom vraagt. */
+const pendingRestore = new Map<string | undefined, TekeningFullState>();
+const listeners = new Set<() => void>();
+
+/** Hoor elke wijziging van een tekening; geeft de functie die daarmee stopt. */
+export function onLatestTekening(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
 
 export function setLatestTekening(state: TekeningFullState, documentId?: string | null): void {
   latest = state;
   if (documentId) latestByDocument.set(documentId, state);
+  listeners.forEach((listener) => listener());
 }
 
 export function getLatestTekening(documentId?: string): TekeningFullState | null {
@@ -165,11 +174,12 @@ export function getLatestTekening(documentId?: string): TekeningFullState | null
 /** Een project is (opnieuw) geopend: de tekening van het scherm hoort niet meer bij het bestand. */
 export function forgetTekening(documentId: string): void {
   latestByDocument.delete(documentId);
-  if (pendingRestore?.documentId === documentId) pendingRestore = null;
+  pendingRestore.delete(documentId);
 }
 
 export function setPendingTekeningRestore(state: TekeningFullState | null, documentId?: string): void {
-  pendingRestore = state && { state, documentId };
+  if (state) pendingRestore.set(documentId, state);
+  else pendingRestore.delete(documentId);
 }
 
 /**
@@ -180,9 +190,9 @@ export function setPendingTekeningRestore(state: TekeningFullState | null, docum
  */
 export function consumePendingTekeningRestore(documentId?: string): TekeningFullState | null {
   // The drawing of another project stays waiting for that project.
-  if (pendingRestore?.documentId && pendingRestore.documentId !== documentId) return null;
-  const r = pendingRestore?.state ?? null;
-  pendingRestore = null;
+  const from = pendingRestore.has(documentId) ? documentId : undefined;
+  const r = pendingRestore.get(from) ?? null;
+  pendingRestore.delete(from);
   return r;
 }
 

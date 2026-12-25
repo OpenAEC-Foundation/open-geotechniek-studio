@@ -32,7 +32,7 @@ export function VariantsBar({ input, onChange }: { input: LateralInput; onChange
     <button type="button" onClick={() => setOpen('variants')}>{t('variants.button', 'Varianten')}{count ? ` (${count})` : ''}</button>
     <button type="button" onClick={() => setOpen('optimizer')}>{t('optimizer.button', 'Optimaliseren')}</button>
     {open === 'variants' && <VariantsPanel input={input} onChange={onChange} onClose={() => setOpen(null)} onOptimize={() => setOpen('optimizer')} />}
-    {open === 'optimizer' && <OptimizerDialog input={input} onChange={onChange} onClose={() => setOpen(null)} onShowVariants={() => setOpen('variants')} />}
+    {open === 'optimizer' && <OptimizerDialog input={input} onClose={() => setOpen(null)} onShowVariants={() => setOpen('variants')} />}
   </div>;
 }
 

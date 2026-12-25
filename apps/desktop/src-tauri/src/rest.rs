@@ -2,12 +2,12 @@
 //!
 //! Biedt de volledige kern van de tool over HTTP zodat externe tools
 //! (scripts, CI, andere applicaties) ermee kunnen integreren zonder de
-//! GUI of de stdio-MCP-transport: CPT's importeren/parsen, lagen
+//! GUI of geo-cli: CPT's importeren/parsen, lagen
 //! detecteren, rapport-PDF's genereren, CSV/GeoJSON/DWG/DXF exporteren,
 //! IFC/IFCX genereren en de BRO bevragen.
 //!
 //! Dezelfde herbruikbare `*_core`-functies worden aangeroepen als door de
-//! Tauri-commands en de MCP-server — één bron van waarheid, geen
+//! Tauri-commands — één bron van waarheid, geen
 //! gedupliceerde logica.
 //!
 //! VEILIGHEID: bindt standaard op `127.0.0.1` (alleen lokaal bereikbaar).

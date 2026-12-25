@@ -5,8 +5,12 @@ import { useTranslation } from "react-i18next";
 import * as L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import proj4 from "proj4";
+import "../../utils/rd";
 import { useCptStore } from "../../store/useCptStore";
 import type { Cpt } from "../../types/cpt";
+import { drawingChosen, onCommand } from "../../module/screen";
+import { inApp } from "../../openaec-kit/file";
+import type { Files } from "../../openaec-kit/host";
 import {
   consumePendingTekeningRestore,
   getLatestTekening,
@@ -56,13 +60,6 @@ import { legendEntries } from "./tekening/legend";
  */
 
 // RD New (EPSG:28992) for map distance/scale calculations.
-proj4.defs(
-  "EPSG:28992",
-  "+proj=sterea +lat_0=52.15616055555555 +lon_0=5.38763888888889 " +
-    "+k=0.9999079 +x_0=155000 +y_0=463000 +ellps=bessel " +
-    "+towgs84=565.417,50.3319,465.552,-0.398957,0.343988,-1.8774,4.0725 " +
-    "+units=m +no_defs",
-);
 const WGS84_TO_RD = proj4("WGS84", "EPSG:28992");
 
 /**
@@ -1046,6 +1043,8 @@ export default function SonderingstekeningView() {
   // Tijdens een PDF-export tijdelijk true: rasters met hideInExport
   // worden dan even niet gerenderd zodat ze niet in de capture belanden.
   const [exportSuppress, setExportSuppress] = useState(false);
+  /** Wat `drawing.export` doet; elk weet wat er nu op het blad staat. */
+  const exporters = useRef<{ pdf?: (path: string, host: Files) => Promise<void>; cad?: (path: string, rd: boolean, host: Files) => Promise<void> }>({});
   // Snapshot van de originele posities + anchor-cursor op het moment
   // dat move-modus startte. Tijdens mousemove berekenen we cursor-delta
   // en passen die toe op de oorspronkelijke posities — zodat een
@@ -1152,7 +1151,7 @@ export default function SonderingstekeningView() {
     };
   }, [activeDocId, documents]);
   // Een tekening uit een bestand vullen we niet zelf aan: bekijken wijzigt niets.
-  const drawingFromFile = documents.some((d) => d.id === activeDocId && d.kind === "project" && d.savedLayout?.tekening !== undefined);
+  const drawingFromFile = documents.some((d) => d.id === activeDocId && d.kind === "project" && d.drawingFromFile);
 
   // ── Move-mode keyboard-shortcuts (M = MV in Revit, G in Blender) ─
   // Start een vrije verplaatsing van het geselecteerde object: cursor
@@ -4265,10 +4264,10 @@ export default function SonderingstekeningView() {
     // de dynamische pixelratio (doel ±3000 px breed ≈ 180 dpi op A3).
     // Zware imports lazy zodat de tekening-tab er niet trager van opent.
     let exporting = false;
-    const doExportPdf = async () => {
-      if (exporting) return;
+    const doExportPdf = async (dst: string, host: Files) => {
+      if (exporting) throw new Error(t("pdf.exporting", "PDF exporteren…"));
       const paperEl = document.querySelector<HTMLElement>(".tek-paper");
-      if (!paperEl || paperEl.clientWidth < 50) return;
+      if (!paperEl || paperEl.clientWidth < 50) throw new Error("De tekening staat niet op het scherm. Toon haar eerst.");
       exporting = true;
       const snap = getLatestTekening();
       const isA2 = (snap?.paperSize ?? "A3") === "A2";
@@ -4303,34 +4302,18 @@ export default function SonderingstekeningView() {
         const { jsPDF } = await import("jspdf");
         const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: [wMm, hMm] });
         doc.addImage(dataUrl, "JPEG", 0, 0, wMm, hMm);
-        const fname = `${(snap?.titleBlock?.project || t("export.defaultFileName", "situatietekening")).replace(/[\\/:*?"<>|]/g, "_")}.pdf`;
-
-        const { IS_TAURI } = await import("../../utils/platform");
-        if (IS_TAURI) {
-          const { save } = await import("@tauri-apps/plugin-dialog");
-          const dst = await save({ defaultPath: fname, filters: [{ name: "PDF", extensions: ["pdf"] }] });
-          if (dst) {
-            const { writeFile } = await import("@tauri-apps/plugin-fs");
-            await writeFile(dst, new Uint8Array(doc.output("arraybuffer")));
-            setToast(t("pdf.exported", "PDF geëxporteerd"));
-          } else {
-            setToast(null);
-          }
-        } else {
-          // Web-fallback: gewone browser-download.
-          doc.save(fname);
-          setToast(t("pdf.exported", "PDF geëxporteerd"));
-        }
+        await host.writeBytes(dst, "pdf", new Uint8Array(doc.output("arraybuffer")));
+        setToast(t("pdf.exported", "PDF geëxporteerd"));
       } catch (err) {
-        console.error("tekening-export-pdf failed", err);
-        setToast(t("pdf.failed", "PDF-export mislukt: {{error}}", { error: String(err).slice(0, 160) }));
+        setToast(null);
+        throw new Error(t("pdf.failed", "PDF-export mislukt: {{error}}", { error: String(err).slice(0, 160) }));
       } finally {
         exporting = false;
         setExportSuppress(false);
         setTimeout(() => setToast(null), 6000);
       }
     };
-    const onExportPdf = () => { void doExportPdf(); };
+    exporters.current.pdf = doExportPdf;
     const onPlaceRaster = () => placeRaster();
     const onCoordTag = () => {
       coordModeRef.current = true;
@@ -4378,6 +4361,7 @@ export default function SonderingstekeningView() {
     // Properties-panel ↔ view bridge.
     const onSetTitleBlock = (e: Event) => {
       const ce = e as CustomEvent<{ field: keyof TitleBlockData; value: string }>;
+      drawingChosen(activeDocId);
       if (ce.detail.field === "scale") {
         const next = parseDrawingScale(ce.detail.value);
         if (next == null) { setToast(t("toast.invalidScale", "Ongeldige schaal: gebruik bijvoorbeeld 1:850 (50–100.000).")); return; }
@@ -4529,6 +4513,7 @@ export default function SonderingstekeningView() {
     };
     const onSetScale = (e: Event) => {
       const ce = e as CustomEvent<{ scale: Scale }>;
+      drawingChosen(activeDocId);
       setScale(ce.detail.scale);
     };
     const onSetPlacedId = (e: Event) => {
@@ -4568,7 +4553,6 @@ export default function SonderingstekeningView() {
     window.addEventListener("ogs:tekening-toggle-place-bore", onTogglePlaceBore);
     window.addEventListener("ogs:tekening-add-overlay", onAddOverlay);
     window.addEventListener("ogs:tekening-print", onPrint);
-    window.addEventListener("ogs:tekening-export-pdf", onExportPdf);
     window.addEventListener("ogs:tekening-request-quotes", onRequestQuotes);
     window.addEventListener("ogs:tekening-ifcx-preview", onIfcxPreview);
     window.addEventListener("ogs:tekening-place-raster", onPlaceRaster);
@@ -4588,7 +4572,6 @@ export default function SonderingstekeningView() {
       window.removeEventListener("ogs:tekening-toggle-place-bore", onTogglePlaceBore);
       window.removeEventListener("ogs:tekening-add-overlay", onAddOverlay);
       window.removeEventListener("ogs:tekening-print", onPrint);
-      window.removeEventListener("ogs:tekening-export-pdf", onExportPdf);
       window.removeEventListener("ogs:tekening-request-quotes", onRequestQuotes);
       window.removeEventListener("ogs:tekening-ifcx-preview", onIfcxPreview);
       window.removeEventListener("ogs:tekening-place-raster", onPlaceRaster);
@@ -5357,24 +5340,21 @@ export default function SonderingstekeningView() {
     };
   }, []);
 
+  useEffect(() => onCommand("drawing.export", async ({ path, local }, _by, host) => {
+    const dst = String(path);
+    if (/\.pdf$/i.test(dst)) await exporters.current.pdf!(dst, host);
+    else await exporters.current.cad!(dst, local !== true, host);
+    return { path: dst };
+  }), []);
+
   // ── DWG/DXF-export (inclusief GIS-lagen) ───────────────────────
   // Aparte listener met de tekening-state in de deps zodat de closure
   // altijd de actuele objecten ziet. GIS-features komen live uit de
   // snap-refs. De gebruiker kiest RD- of lokale coördinaten en het
   // doelformaat (.dwg / .dxf) via de opslaan-dialoog.
   useEffect(() => {
-    const doExportDwg = async () => {
-      const { IS_TAURI } = await import("../../utils/platform");
-      if (!IS_TAURI) {
-        setToast(t("dwg.desktopOnly", "DWG-export werkt alleen in de desktop-app"));
-        setTimeout(() => setToast(null), 3000);
-        return;
-      }
-      const { ask, save } = await import("@tauri-apps/plugin-dialog");
-      const rdCoords = await ask(
-        t("dwg.askRd", "Op RD-coördinaten exporteren (EPSG:28992)?\n\nJa = ware RD-coördinaten (georefereerd).\nNee = lokale oorsprong, tekening bij 0,0."),
-        { title: t("dwg.askTitle", "DWG/DXF-export"), kind: "info" },
-      );
+    exporters.current.cad = async (dst: string, rdCoords: boolean, host: Files) => {
+      if (!inApp) throw new Error(t("dwg.desktopOnly", "DWG-export werkt alleen in de desktop-app"));
       const { entities, layer_colors, origin } = buildDwgPayload(
         {
           markers: placed,
@@ -5441,48 +5421,30 @@ export default function SonderingstekeningView() {
         }
       }
       if (!entities.length && !images.length) {
-        setToast(t("dwg.nothing", "Niets te exporteren"));
-        setTimeout(() => setToast(null), 2500);
-        return;
+        throw new Error(t("dwg.nothing", "Niets te exporteren"));
       }
-      const snap = getLatestTekening();
-      const base = (snap?.titleBlock?.project || t("export.defaultFileName", "situatietekening")).replace(
-        /[\\/:*?"<>|]/g,
-        "_",
-      );
-      const dst = await save({
-        defaultPath: `${base}.dwg`,
-        filters: [
-          { name: t("dwg.filterDwg", "CAD-tekening (DWG)"), extensions: ["dwg"] },
-          { name: t("dwg.filterDxf", "CAD-uitwisseling (DXF)"), extensions: ["dxf"] },
-        ],
-      });
-      if (!dst) return;
       setToast(t("dwg.exporting", "DWG exporteren…"));
       try {
         const { invoke } = await import("@tauri-apps/api/core");
-        await invoke("export_dwg", {
-          payload: { entities, layer_colors, images },
-          path: dst,
-        });
+        const kind = dst.toLowerCase().endsWith(".dxf") ? "dxf" : "dwg";
+        // Eerst de tekening, daarna de afbeeldingen waar zij naast hoort te staan.
+        const files = await invoke<[string, string][]>("export_dwg", { payload: { entities, layer_colors, images }, format: kind });
+        const start = dst.replace(/[^\\/]*$/, "");
+        for (const [name, data] of files) {
+          await host.writeBytes(name ? start + name : dst, name ? name.split(".").pop()! : kind, Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
+        }
         setToast(
           images.length
             ? t("dwg.exportedWithImages", "Geëxporteerd ({{n}} objecten + {{images}} afb.)", { n: entities.length, images: images.length })
             : t("dwg.exported", "Geëxporteerd ({{n}} objecten)", { n: entities.length }),
         );
       } catch (err) {
-        console.error("export_dwg failed", err);
-        setToast(t("dwg.failed", "DWG-export mislukt: {{error}}", { error: String(err) }));
+        setToast(null);
+        throw new Error(t("dwg.failed", "DWG-export mislukt: {{error}}", { error: String(err) }));
       } finally {
         setTimeout(() => setToast(null), 4000);
       }
     };
-    const onExportDwg = () => {
-      void doExportDwg();
-    };
-    window.addEventListener("ogs:tekening-export-dwg", onExportDwg);
-    return () =>
-      window.removeEventListener("ogs:tekening-export-dwg", onExportDwg);
   }, [placed, rasters, drawnLines, coordTags, vlakken, notes, overlay]);
 
   // ── Zoekscherm: vlieg naar gezocht adres of coördinaat ─────────
@@ -5644,9 +5606,10 @@ export default function SonderingstekeningView() {
                 type="text"
                 value={titleBlock.project}
                 placeholder={t("titleBlock.projectPlaceholder", "Projectnaam")}
-                onChange={(e) =>
-                  setTitleBlock((tb) => ({ ...tb, project: e.target.value }))
-                }
+                onChange={(e) => {
+                  drawingChosen(activeDocId);
+                  setTitleBlock((tb) => ({ ...tb, project: e.target.value }));
+                }}
                 onFocus={(e) => e.currentTarget.select()}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === "Escape") {
@@ -5660,9 +5623,10 @@ export default function SonderingstekeningView() {
                 type="text"
                 value={titleBlock.address}
                 placeholder={t("titleBlock.addressPlaceholder", "Straatnaam, huisnummer, projectplaats")}
-                onChange={(e) =>
-                  setTitleBlock((tb) => ({ ...tb, address: e.target.value }))
-                }
+                onChange={(e) => {
+                  drawingChosen(activeDocId);
+                  setTitleBlock((tb) => ({ ...tb, address: e.target.value }));
+                }}
                 onFocus={(e) => e.currentTarget.select()}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === "Escape") {

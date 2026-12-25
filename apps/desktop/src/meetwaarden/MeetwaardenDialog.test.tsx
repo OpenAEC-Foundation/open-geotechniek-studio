@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import MeetwaardenDialog, { EMPTY_FORM, opFromForm, parseNumber } from "./MeetwaardenDialog";
 import { openProjectFromContent, useCptStore } from "../store/useCptStore";
-import { activeProjectPayload } from "../store/projectSerialization";
+import { documentText } from "../module/screen";
+import { startTestScreen } from "../module/testScreen";
 import type { Cpt } from "../types/cpt";
 import { kindLabel } from "./logbook";
 import { editLogOf, originalOf } from "./state";
@@ -43,6 +44,7 @@ describe("formulier", () => {
 });
 
 describe("scherm Meetwaarden bewerken", () => {
+  beforeEach(startTestScreen);
   it("past een bewerking toe op de sondering in het project, met logboek, en maakt haar ongedaan", async () => {
     await openProjectFromContent(JSON.stringify({ project, cpts: [source()] }), "proef.json");
     render(<MeetwaardenDialog open onClose={() => {}} />);
@@ -66,8 +68,8 @@ describe("scherm Meetwaarden bewerken", () => {
     expect(screen.getByText("geraakte meetpunten: 2")).toBeTruthy();
 
     // Opslaan en heropenen: het project draagt de bewerkte waarden, het logboek en het origineel.
-    const saved = JSON.stringify(activeProjectPayload());
-    useCptStore.setState(initial, true);
+    const saved = await documentText();
+    await startTestScreen();
     await openProjectFromContent(saved, "proef.json");
     expect(current().points).toHaveLength(8);
     expect(editLogOf(current()).edits).toHaveLength(1);

@@ -7,25 +7,14 @@ import { looksLikeGefBore, parseGefBore } from "../types/gefBoreParser";
 import { belongsToCpt, withDissipationTest } from "../dissipatie/cptDissipation";
 import { looksLikeGefDissipation, parseGefDissipation } from "../dissipatie/gefDissipation";
 import type { DissipationTest } from "../dissipatie/types";
-import { readProjectFile, isProjectFile, readJson, type Layout } from "../types/projectFile";
-import { pathsFrom, type NodePaths } from "../ifcx/projectNodes";
-import type { Opened } from "../openaec-kit/file";
-export { serializeActiveProject } from "./projectSerialization";
+import { isProjectFile, readJson } from "../types/projectFile";
 import { create } from "zustand";
 import i18next from "i18next";
 import { invoke } from "@tauri-apps/api/core";
 import type { Cpt, ProjectMeta } from "../types/cpt";
 import type { Bore } from "../types/bore";
 import { parseBhrgtXml, looksLikeBoringXml } from "../types/bore";
-import {
-  setPendingTekeningRestore,
-  forgetTekening,
-  tekeningStateFromIfcgis,
-  titleBlockFromIfcgis,
-} from "./tekeningState";
-import { readsSubsurface, useSubsurfaceStore } from "../components/soil3d/subsurface/store";
 import { useCalculationsStore } from "../calc/framework/store";
-import { fromIfcxArray, unreadCalculations } from "../calc/framework/persistence";
 
 // ─── Document model ──────────────────────────────────────────────
 //
@@ -42,6 +31,8 @@ export interface CptDocument {
   id: string;            // tab id
   title: string;         // shown in tab — typically filename
   path?: string;
+  /** Er is iets gewijzigd dat nog niet is opgeslagen. */
+  unsaved?: boolean;
   cpt: Cpt;
 }
 
@@ -50,6 +41,7 @@ export interface BoreDocument {
   id: string;
   title: string;
   path?: string;
+  unsaved?: boolean;
   bore: Bore;
   /** Origineel BHR-XML, bewaard zodat de verkenner een "Ruwe data"-
    *  paneel kan tonen. Geen Rust roundtrip nodig — alle borings
@@ -62,17 +54,10 @@ export interface GwpDocument {
   id: string;
   title: string;
   path?: string;
+  unsaved?: boolean;
   gwp: import("../types/gwp").Gwp;
   /** Origineel GMW-XML. */
   rawXml?: string;
-}
-
-export interface ProjectFileState {
-  layout: Layout;
-  /** Het pad van elke node, zodat een ding bij elke opslag hetzelfde pad houdt. */
-  paths: NodePaths;
-  /** De tekst van het bestand, en wat de app er direct na het openen van maakte. */
-  opened?: Opened;
 }
 
 export interface ProjectDocument {
@@ -80,14 +65,12 @@ export interface ProjectDocument {
   id: string;
   title: string;         // shown in tab — typically project meta title
   path?: string;
+  unsaved?: boolean;
   meta: ProjectMeta;
-  /** Loaded layout sections retained even before opening the drawing view. */
-  savedLayout?: Record<string, unknown>;
-  /** Projectvelden en berekeningen uit het bestand die deze versie niet kent; gaan bij het opslaan weer mee. */
-  unknownMeta?: Record<string, unknown>;
-  unreadCalculations?: unknown[];
-  /** Het bestand van het project (zie projectSave.ts). Hoort bij het bestand, niet bij de inhoud. */
-  file?: ProjectFileState;
+  /** De tekening kwam uit een bestand; dan vult het tekenblad niets zelf in. */
+  drawingFromFile?: boolean;
+  /** Gaat omhoog als een ander de tekening wijzigde: het tekenblad begint dan opnieuw. */
+  drawingShown?: number;
   cpts: Map<string, Cpt>;
   /** Boringen die bij dit project horen (BHR-GT XML, geparsed client-
    *  side). Net als `cpts` keyed by id zodat dedup + remove eenvoudig
@@ -199,7 +182,7 @@ interface DocStore {
 
   // ── Doc-level operations ────────────────────────────
   setActiveDoc: (id: string | null) => void;
-  closeDoc: (id: string) => Promise<void>;
+  closeDoc: (id: string) => void;
 
   // ── Within-doc operations ───────────────────────────
   /** For project docs, switches the active CPT inside the project.
@@ -207,9 +190,9 @@ interface DocStore {
   setActive: (id: string | null) => void;
   /** Removes a CPT. Project: removes from the project's CPT map.
    *  CPT doc: closes the entire document. */
-  closeCpt: (id: string) => Promise<void>;
+  closeCpt: (id: string) => void;
   /** Closes the active doc (or all CPTs in active project). */
-  closeAll: () => Promise<void>;
+  closeAll: () => void;
   /** Toggles a CPT's visibility (eye / eye-slash). Hidden CPTs stay in the
    *  project but are filtered out of chart, main map, and mini map. */
   toggleHidden: (id: string) => void;
@@ -268,6 +251,12 @@ function deriveFromActive(documents: AppDocument[], activeDocId: string | null) 
     activeCptId: active.activeCptId,
     projectMeta: active.meta,
   };
+}
+
+/** De open documenten met wat daaruit volgt voor de sondering in beeld. */
+export function showDocuments(documents: AppDocument[], activeDocId: string | null) {
+  const active = documents.some((d) => d.id === activeDocId) ? activeDocId : documents.at(-1)?.id ?? null;
+  return { documents, activeDocId: active, ...deriveFromActive(documents, active) };
 }
 
 function makeId() {
@@ -337,23 +326,7 @@ export const useCptStore = create<DocStore>((set, get) => ({
     });
   },
 
-  async closeDoc(id) {
-    // Best-effort cleanup on the Rust side: free any CPTs that were owned by
-    // this doc. Stale entries on the Rust side are harmless if this fails.
-    const target = get().documents.find((d) => d.id === id);
-    if (target) {
-      // Collect CPT ids to free on the Rust side. Borings don't allocate
-      // a Rust-side CPT entry, so skip them.
-      const ids =
-        target.kind === "cpt"
-          ? [target.cpt.id]
-          : target.kind === "project"
-            ? Array.from(target.cpts.keys())
-            : [];
-      for (const cid of ids) {
-        try { await invoke("close_cpt", { id: cid }); } catch { /* no-op */ }
-      }
-    }
+  closeDoc(id) {
     set((s) => {
       const documents = s.documents.filter((d) => d.id !== id);
       let activeDocId = s.activeDocId;
@@ -384,8 +357,7 @@ export const useCptStore = create<DocStore>((set, get) => ({
     });
   },
 
-  async closeCpt(id) {
-    try { await invoke("close_cpt", { id }); } catch { /* no-op */ }
+  closeCpt(id) {
     let projectToReSchedule: ProjectDocument | null = null;
     set((s) => {
       const active = s.documents.find((d) => d.id === s.activeDocId);
@@ -484,22 +456,10 @@ export const useCptStore = create<DocStore>((set, get) => ({
     });
   },
 
-  async closeAll() {
+  closeAll() {
     const state = get();
     const active = state.documents.find((d) => d.id === state.activeDocId);
     if (!active) return;
-
-    // Collect CPT ids owned by this doc and try to free them on the Rust
-    // side. Bores hold no Rust-side CPT entries so they contribute none.
-    const cptIds =
-      active.kind === "cpt"
-        ? [active.cpt.id]
-        : active.kind === "project"
-          ? Array.from(active.cpts.keys())
-          : [];
-    for (const cid of cptIds) {
-      try { await invoke("close_cpt", { id: cid }); } catch { /* no-op */ }
-    }
 
     set((s) => {
       // Closing the active doc — same semantics as closeDoc.
@@ -1108,120 +1068,13 @@ export function removeBoreFromActiveProject(id: string): void {
   }
 }
 
-/** Open native project files through the same validated content loader used by the browser. */
-export async function openProjectIfcgis(path: string, opts: { replaceDocId?: string } = {}): Promise<void> {
-  return openProjectFromContent(await invoke<string>("document_read", { path }), path.split(/[\\/]/).pop() ?? path, path, opts);
+/** Een projectbestand opent in de sessie, die het daarna op het scherm zet (module/screen.ts). */
+async function openProject(path: string, content?: string): Promise<void> {
+  await (await import("../module/screen")).openProject(path, content);
 }
 
-/**
- * Laadt een projectbestand als document. Met `replaceDocId` komt de inhoud in dat bestaande document
- * (zelfde tab, zelfde id) in plaats van in een nieuwe tab.
- */
-export async function openProjectFromContent(content: string, filename: string, path?: string, opts: { replaceDocId?: string } = {}): Promise<void> {
-  const { project: result, layout, paths } = readProjectFile(content);
-  const { IS_TAURI } = await import("../utils/platform");
-  if (IS_TAURI) {
-    // Register CPT snapshots so native calculations and exports can resolve their IDs.
-    for (const value of result.cpts ?? []) {
-      await invoke("open_cpt", { content: JSON.stringify(value), filename: `${value.id}.ifcgeo` });
-    }
-  }
-  const projectMeta: ProjectMeta = {
-    title: result.project.title ?? "",
-    client: result.project.client ?? "",
-    location: result.project.location ?? "",
-    project_number: result.project.project_number ?? "",
-    author: result.project.author ?? "",
-    date: result.project.date ?? "",
-    ...(result.project.report_texts ? { report_texts: result.project.report_texts } : {}),
-  };
-  const { title: _title, client: _client, location: _location, project_number: _number, author: _author, date: _date, report_texts: _texts, ...unknownMeta } = result.project as Record<string, unknown>;
-  const { project: _project, cpts: _cpts, bores: _bores, calculations, subsurface, ...savedLayout } = result as unknown as Record<string, unknown>;
-  // Een ondergrondblok van een nieuwere versie blijft zoals het is.
-  if (subsurface && !readsSubsurface(subsurface)) savedLayout.subsurface = subsurface;
-  const cptList: Cpt[] = Array.isArray(result.cpts) ? result.cpts : [];
-  const boreList: Bore[] = result.bores ?? [];
-  let createdDoc: ProjectDocument | null = null;
-  useCptStore.setState((s) => {
-    const cpts = new Map<string, Cpt>();
-    for (const c of cptList) cpts.set(c.id, c);
-    const bores = new Map<string, Bore>();
-    for (const b of boreList) bores.set(b.id, b);
-    const replace = opts.replaceDocId ? s.documents.findIndex((d) => d.id === opts.replaceDocId) : -1;
-    const doc: ProjectDocument = {
-      kind: "project",
-      id: replace >= 0 ? opts.replaceDocId! : makeId(),
-      title: projectMeta.title || filename,
-      path,
-      meta: projectMeta,
-      savedLayout,
-      unknownMeta,
-      unreadCalculations: unreadCalculations(calculations),
-      cpts,
-      bores,
-      activeCptId: cptList[0]?.id ?? null,
-    };
-    createdDoc = doc;
-    const documents = replace >= 0 ? s.documents.map((d, i) => (i === replace ? doc : d)) : [...s.documents, doc];
-    const activeDocId = doc.id;
-    const derived = deriveFromActive(documents, activeDocId);
-    return { documents, activeDocId, ...derived };
-  });
-  if (createdDoc) {
-    // Herladen: berekeningen en ondergrond van het document vervangen door die uit het bestand.
-    if (opts.replaceDocId) { useCalculationsStore.getState().loadFromIfcx((createdDoc as ProjectDocument).id, []); useSubsurfaceStore.getState().remove((createdDoc as ProjectDocument).id); }
-    schedulePdfPreview(createdDoc);
-    scheduleIfcGenerate(createdDoc);
-    // ifcgis-0.4: berekeningen herstellen in de calculations-store
-    // zodat de Berekeningen-tab ze ziet zodra de gebruiker hem opent.
-    // `fromIfcxArray` is tolerant — onbekende velden worden genegeerd
-    // en een ontbrekend `calculations`-veld levert simpelweg [] op.
-    if (Array.isArray(calculations)) {
-      const docId: string = (createdDoc as ProjectDocument).id;
-      useCalculationsStore.getState().loadFromIfcx(docId, fromIfcxArray(calculations));
-    }
-    if (subsurface && readsSubsurface(subsurface)) useSubsurfaceStore.getState().load((createdDoc as ProjectDocument).id, subsurface);
-  }
-  const docId = (createdDoc as ProjectDocument | null)!.id;
-  forgetTekening(docId);
-  if (layout) {
-    const { projectDocument, projectPayload, projectText } = await import("./projectSerialization");
-    const doc = projectDocument(docId);
-    // Een ouder bestand heeft nog geen paden: dezelfde inhoud krijgt steeds dezelfde.
-    const known = paths ?? pathsFrom(projectPayload(doc), `${projectMeta.title}|${projectMeta.project_number}|${projectMeta.date}`);
-    const file: ProjectFileState = { layout, paths: known, opened: { path: path ?? filename, text: content, base: projectText(doc, layout, known) } };
-    useCptStore.setState((s) => ({ documents: s.documents.map((d) => (d.id === docId && d.kind === "project" ? { ...d, file } : d)) }));
-    if (!IS_TAURI) void import("../openaec-kit/file").then(({ readySaver }) => readySaver()).catch(() => {});
-  }
-  // Tekening + title-block in de singleton zetten zodat
-  // SonderingstekeningView ze bij mount kan herstellen.
-  if (result.tekening || result.title_block) {
-    const tekState = tekeningStateFromIfcgis(result.tekening) ?? {
-      paperSize: "A3" as const,
-      scale: 500,
-      center: { lat: 51.81435338, lon: 4.66003133, zoom: 18 },
-      markers: [],
-      rasters: [],
-      lines: [],
-      coordTags: [],
-      overlay: null,
-      titleBlock: {
-        project: "",
-        projectNumber: "",
-        address: "",
-        drawingNumber: "",
-        scale: "",
-        date: "",
-        drawnBy: "",
-        checkedBy: "",
-        version: "",
-      },
-    };
-    const titleBlock = titleBlockFromIfcgis(result.title_block);
-    if (titleBlock) tekState.titleBlock = titleBlock;
-    setPendingTekeningRestore(tekState, docId);
-  }
-}
+/** Zoals `openContentByFilename` voor een bestand waarvan zeker is dat het een project is. */
+export const openProjectFromContent = (content: string, filename: string) => openProject(filename, content);
 
 /**
  * Creates a brand-new (empty) project document tab and activates it.
@@ -1256,26 +1109,9 @@ export function newProjectDocument(): void {
   });
 }
 
-/** Apply a successful save to its original document, including an inactive tab. */
-export function markProjectSaved(docId: string, name: string, file: ProjectFileState, path?: string, expectedTitle?: string): void {
-  let updated: ProjectDocument | undefined;
-  useCptStore.setState(s => {
-    const doc = s.documents.find(d => d.id === docId);
-    if (!doc || doc.kind !== "project") return s;
-    const canRename = expectedTitle === undefined || doc.meta.title === expectedTitle;
-    const title = canRename ? name : doc.title;
-    updated = { ...doc, title, meta: canRename ? { ...doc.meta, title: name } : doc.meta, file, ...(path ? { path } : {}) };
-    const documents = s.documents.map(d => d.id === docId ? updated! : d);
-    const pdfCache = new Map(s.pdfCache); pdfCache.delete(docId);
-    const ifcCache = new Map(s.ifcCache); ifcCache.delete(docId);
-    return { documents, pdfCache, ifcCache, ...deriveFromActive(documents, s.activeDocId) };
-  });
-  if (updated) { schedulePdfPreview(updated); scheduleIfcGenerate(updated); }
-}
-
 /**
  * Routes a file path to the right loader based on extension + content:
- *   .ifcgis            → openProjectIfcgis (Project tab)
+ *   .ifcgis            → openProject (Project tab)
  *   .gef / .ifcgeo     → loadCptFromContent (CPT tab)
  *   .xml               → sniff for `<BHR_*_O>` root → loadBoreFromContent
  *                        (Bore tab), otherwise loadCptFromContent.
@@ -1301,7 +1137,8 @@ export function openDocumentForPath(path: string): AppDocument | undefined {
 export async function openPathByExtension(path: string, opts: { reload?: boolean } = {}): Promise<boolean> {
   const existing = openDocumentForPath(path);
   if (existing) {
-    if (opts.reload && existing.kind === "project") { await openProjectIfcgis(path, { replaceDocId: existing.id }); return true; }
+    // Zonder eigen wijzigingen leest de sessie het bestand opnieuw, voor wat een ander erin zette.
+    if (opts.reload && existing.kind === "project") { await openProject(path); return true; }
     useCptStore.getState().setActiveDoc(existing.id);
     return true;
   }
@@ -1309,11 +1146,11 @@ export async function openPathByExtension(path: string, opts: { reload?: boolean
   // `.ifcgis` is legacy project-extensie — leest nog steeds via de
   // project-loader (oude opslag-bestanden blijven werken).
   if (lower.endsWith(".ifcx") || lower.endsWith(".ifcgis")) {
-    await openProjectIfcgis(path);
+    await openProject(path);
     return true;
   }
   if (lower.endsWith(".ifcgeo")) {
-    return openContentByFilename(await invoke<string>("document_read", { path }), path.split(/[\\/]/).pop() ?? path, path);
+    return openContentByFilename(await invoke<string>("document_read", { path, assistant: false }), path.split(/[\\/]/).pop() ?? path, path);
   }
   if (lower.endsWith(".gef") || lower.endsWith(".xml")) {
     const {text:content,diagnostics} = await readSourceFile(path);
@@ -1361,7 +1198,7 @@ export async function openContentByFilename(
   if (/\.(ifcgeo|ifcgis|ifcx)$/i.test(filename)) {
     const parsed = readJson(content);
     if (isProjectFile(parsed) || /\.(ifcgis|ifcx)$/i.test(filename)) {
-      await openProjectFromContent(content, filename, path);
+      await openProject(path ?? filename, path ? undefined : content);
       return true;
     }
   }

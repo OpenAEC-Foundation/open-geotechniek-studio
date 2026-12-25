@@ -83,5 +83,14 @@
     "unknownCptFormat": "Formato de CPT desconocido ({{filename}}). Se esperaba GEF o BRO CPT XML.",
     "pdfWindowClosed": "Se cerró la ventana del PDF. Vuelva a abrir el informe.",
     "popupBlocked": "Permita las ventanas emergentes o use Generar PDF para descargarlo."
+  },
+  "session": {
+    "mayDrop": "Hay cambios sin guardar. ¿Continuar sin guardarlos?",
+    "dropIt": "No guardar",
+    "keepIt": "Cancelar",
+    "clash": "No se ha guardado nada. Otra persona ha cambiado lo mismo en este archivo. Guarde con otro nombre o abra el archivo de nuevo.",
+    "tab": "Ahora hay otro documento delante. No se ha hecho nada.",
+    "unsaved": "El documento tiene cambios sin guardar.",
+    "noPlace": "Para esto se necesitan sondeos con una ubicación."
   }
 }

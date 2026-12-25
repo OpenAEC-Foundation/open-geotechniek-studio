@@ -10,7 +10,7 @@ import { zoneInfo, rdExtent, toRd } from "../soilModel";
 import { LITHOCLASSES } from "./geotop";
 import { aquifers } from "./regis";
 import type { Well } from "./groundwater";
-import type { SubsurfaceData } from "./store";
+import type { SubsurfaceData } from "./data";
 import { IFCX_IMPORTS, schemasFor } from "../../../ifcx/schema";
 
 type Rgb = [number, number, number];

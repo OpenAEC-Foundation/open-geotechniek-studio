@@ -7,8 +7,8 @@ import {
   withLayerInterpretation,
 } from "../../utils/layerAnalysis";
 import { zones, zoneName } from "../../utils/soilZones";
-import { IS_TAURI } from "../../utils/platform";
-import { downloadBlobAsFile } from "../../utils/browserSave";
+import { chooseFile } from "../../openaec-kit/file";
+import { runCommand } from "../../module/screen";
 import "./LayerPanel.css";
 export default function LayerPanel({ cptId }: { cptId: string | null }) {
   const { t } = useTranslation("panels");
@@ -54,34 +54,8 @@ export default function LayerPanel({ cptId }: { cptId: string | null }) {
     }
   };
   const exportReport = async () => {
-    try {
-      const filename = `${cpt.id.replace(/[\\/:*?"<>|]/g, "_")}.layers.json`;
-      const value = {
-        ...report.provenance,
-        warnings: report.warnings,
-        interpretation:
-          "Indicatieve qc/Rf-zones; handmatige grenzen zijn eigen interpretatie, geen grondsoortverificatie.",
-      };
-      if (IS_TAURI) {
-        const { save } = await import("@tauri-apps/plugin-dialog");
-        const path = await save({
-          defaultPath: filename,
-          filters: [{ name: t("layers.jsonFilter", "Laaginterpretatie JSON"), extensions: ["json"] }],
-        });
-        if (path) {
-          const { writeTextFile } = await import("@tauri-apps/plugin-fs");
-          await writeTextFile(path, JSON.stringify(value, null, 2));
-        }
-      } else
-        downloadBlobAsFile(
-          new Blob([JSON.stringify(value, null, 2)], {
-            type: "application/json",
-          }),
-          filename,
-        );
-    } catch (error) {
-      setError(String(error));
-    }
+    const path = await chooseFile("save", ["json"], `${cpt.id.replace(/[\\/:*?"<>|]/g, "_")}.layers`);
+    if (path) runCommand("cpt.exportLayers", { id: cpt.id, path });
   };
   const split = () =>
     setDraft((current) => {

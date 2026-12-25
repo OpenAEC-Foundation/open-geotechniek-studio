@@ -83,5 +83,14 @@
     "unknownCptFormat": "Nieznany format sondowania ({{filename}}). Oczekiwano GEF lub BRO CPT XML.",
     "pdfWindowClosed": "Okno PDF zostało zamknięte. Otwórz raport ponownie.",
     "popupBlocked": "Zezwól na wyskakujące okna lub użyj Generuj PDF, aby pobrać."
+  },
+  "session": {
+    "mayDrop": "Są niezapisane zmiany. Kontynuować bez ich zapisania?",
+    "dropIt": "Nie zapisuj",
+    "keepIt": "Anuluj",
+    "clash": "Nic nie zapisano. Ktoś inny zmienił to samo w tym pliku. Zapisz pod inną nazwą lub otwórz plik ponownie.",
+    "tab": "Na wierzchu jest teraz inny dokument. Nic nie zrobiono.",
+    "unsaved": "Dokument ma niezapisane zmiany.",
+    "noPlace": "Potrzebne są sondowania z lokalizacją."
   }
 }

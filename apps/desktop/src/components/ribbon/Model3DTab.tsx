@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import RibbonGroup from "./RibbonGroup";
 import RibbonButton from "./RibbonButton";
-import { exportActiveIfcx } from "../../ifcx/exportActive";
+import { runCommand } from "../../module/screen";
 import { openView, splitRight } from "../soil3d/layout";
 import { defaultSectionBox, useSoil3DStore } from "../soil3d/useSoil3DStore";
 
@@ -23,7 +23,7 @@ export default function Model3DTab() {
         </RibbonGroup>
         <RibbonGroup label={t("model3d.exportGroup", "Exporteren")}>
           <RibbonButton icon="map.export-image" label={t("model3d.png", "Afbeelding\n(PNG)")} title={t("model3d.pngHint", "Het actieve venster als afbeelding opslaan")} disabled={!s.layout.panes.length} onClick={s.requestExport} />
-          <RibbonButton icon="file.export" label={t("model3d.ifcx", "Model\n(IFCX)")} title={t("ifc.exportHint", "Sla het project op als IFC5-bestand (.ifcx) voor een openBIM-platform")} onClick={() => void exportActiveIfcx()} />
+          <RibbonButton icon="file.export" label={t("model3d.ifcx", "Model\n(IFCX)")} title={t("ifc.exportHint", "Sla het project op als IFC5-bestand (.ifcx) voor een openBIM-platform")} onClick={() => runCommand("model.export")} />
         </RibbonGroup>
       </div>
     </div>

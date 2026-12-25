@@ -737,7 +737,9 @@
     "toeStep": "Paso [m]",
     "variantName": "Opt. {{n}}",
     "walls": "Pared [mm]",
-    "widthFollows": "Ancho efectivo de los muelles de suelo = ancho del pilote"
+    "widthFollows": "Ancho efectivo de los muelles de suelo = ancho del pilote",
+    "busy": "Ya hay una búsqueda en curso. Deténgala primero.",
+    "changed": "El cálculo ha cambiado entretanto. La búsqueda se ha detenido."
   },
   "corrosion": {
     "title": "Corrosión",

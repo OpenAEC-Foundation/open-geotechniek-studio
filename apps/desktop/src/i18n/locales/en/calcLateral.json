@@ -737,7 +737,9 @@
     "toeStep": "Step [m]",
     "variantName": "Opt. {{n}}",
     "walls": "Wall [mm]",
-    "widthFollows": "Effective width of soil springs = pile width"
+    "widthFollows": "Effective width of soil springs = pile width",
+    "busy": "A search is already running. Stop it first.",
+    "changed": "The calculation has changed in the meantime. The search was stopped."
   },
   "corrosion": {
     "title": "Corrosion",

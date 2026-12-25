@@ -737,7 +737,9 @@
     "toeStep": "Pas [m]",
     "variantName": "Opt. {{n}}",
     "walls": "Paroi [mm]",
-    "widthFollows": "Largeur active des ressorts de sol = largeur du pieu"
+    "widthFollows": "Largeur active des ressorts de sol = largeur du pieu",
+    "busy": "Une recherche est déjà en cours. Arrêtez-la d’abord.",
+    "changed": "Le calcul a été modifié entre-temps. La recherche a été arrêtée."
   },
   "corrosion": {
     "title": "Corrosion",

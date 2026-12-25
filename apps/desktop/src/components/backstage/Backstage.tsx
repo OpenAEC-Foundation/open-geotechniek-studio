@@ -1,25 +1,20 @@
 import { dissipationLast } from "../../dissipatie/cptDissipation";
-import { exportGef } from "../../types/gefWriter";
 import { APP_VERSION } from "../../version";
 import { readJson } from "../../types/projectFile";
 import { SCHEMA_RELEASE, schemaRelease } from "../../ifcx/schema";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import i18next from "i18next";
-import { invoke } from "@tauri-apps/api/core";
-import { save } from "@tauri-apps/plugin-dialog";
 import { useRecentFiles, type RecentFile } from "../../hooks/useRecentFiles";
 import {
   useCptStore,
-  newProjectDocument,
   openPathByExtension,
   openContentByFilename,
 } from "../../store/useCptStore";
 import { IS_TAURI, files as filesPlatform } from "../../utils/platform";
-import { chooseBrowserTarget, downloadBlobAsFile } from "../../utils/browserSave";
-import { projectNameFromFilename } from "../../store/projectSerialization";
-import { ownFile, saveKinds, saveProject as saveProjectFile } from "../../store/projectSave";
-import { bindDocsDocument, docsDocument, docsTarget, saveDocsDocument, siteHost } from "../../utils/siteHost";
+import { saveProject as saveProjectFile } from "../../store/projectSave";
+import { give, openedFile, runCommand } from "../../module/screen";
+import { bindDocsDocument, docsDocument, saveDocsDocument, siteHost } from "../../utils/siteHost";
 import { IS_PLATFORM } from "../../utils/buildMode";
 import ExtensionManagerPanel from "./ExtensionManagerPanel";
 import "./Backstage.css";
@@ -120,26 +115,8 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
     }
     saving.current = true;
     try {
-      const own = ownFile(activeDoc);
-      const kinds = saveKinds(activeDoc);
-      const name = own ? projectNameFromFilename(own) : activeDoc.meta.title || "project";
-      let result;
-      if (IS_TAURI) {
-        const chosen = own && !saveAs ? own : await save({
-          defaultPath: own ? own.replace(/\.[^.\\/]+$/, `.${kinds[0]}`) : `${name}.${kinds[0]}`,
-          filters: kinds.map((kind) => ({ name: kind === "ifcx" ? "IFCX (.ifcx)" : ta("projectFilter", "Open Geotechniek Studio bestand"), extensions: [kind] })),
-        });
-        if (!chosen) return;
-        result = await saveProjectFile(activeDoc.id, /\.(ifcx|ifcgeo|ifcgis)$/i.test(chosen) ? chosen : `${chosen}.${kinds[0]}`);
-      } else {
-        const kind = saveAs ? kinds[0] : kinds[kinds.length - 1];
-        const target = siteHost() || IS_PLATFORM
-          ? docsTarget(activeDoc.id, `${name}.${kind}`, saveAs)
-          : await chooseBrowserTarget(`${name}.${kind}`, { "application/json": [`.${kind}`] });
-        if (!target) return;
-        result = await saveProjectFile(activeDoc.id, target.name, target);
-      }
-      if (result.merged) alert(ta("savedMerged", "Opgeslagen. Iemand anders wijzigde dit bestand ook; die wijzigingen zijn bewaard. Open het bestand opnieuw om ze te zien."));
+      // Wijzigde iemand anders het bestand ook, dan zegt de sessie dat zelf.
+      if (!(await saveProjectFile(activeDoc.id, saveAs))) return;
       onClose();
     } catch (err) {
       console.error("save project failed", err);
@@ -171,60 +148,20 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
   const saveCptAs = useCallback(
     async (format: "gef" | "bro" | "ifcgeo") => {
       if (!activeDoc || activeDoc.kind !== "cpt") return;
-      const ext = format === "bro" ? "xml" : format;
-      const filterName =
-        format === "gef"
-          ? "GEF (.gef)"
-          : format === "bro"
-          ? "BRO XML (.xml)"
-          : ta("geoObjectFilter", "Geotechniek-object (.ifcgeo)");
-      const baseName = activeDoc.cpt.id || "sondering";
-      if(format === "ifcgeo") {
-        try {
-          if(IS_TAURI){
-            const path=await save({defaultPath:`${baseName}.ifcgeo`,filters:[{name:ta("cptSnapshotFilter", "Sondering met brongegevens"),extensions:['ifcgeo']}]});
-            if(!path)return;
-            const {writeTextFile}=await import('@tauri-apps/plugin-fs');await writeTextFile(path,JSON.stringify(activeDoc.cpt,null,2));
-          } else if (siteHost() || IS_PLATFORM) {
-            if (!await saveDocsDocument(activeDoc.id, new Blob([JSON.stringify(activeDoc.cpt,null,2)],{type:'application/json'}),`${baseName}.ifcgeo`,true)) return;
-          } else downloadBlobAsFile(new Blob([JSON.stringify(activeDoc.cpt,null,2)],{type:'application/json'}),`${baseName}.ifcgeo`);
-          setShowCptSaveAsMenu(false);onClose();
-        }catch(error){alert(ta("snapshotSaveFailed", "Snapshot opslaan mislukt: {{error}}", { error: String(error) }));}
-        return;
-      }
-      if(format === "gef") {
-        try {
-          const result=exportGef(activeDoc.cpt);
-          if(result.warnings.length)alert(result.warnings.join("\n"));
-          if(IS_TAURI){
-            const path=await save({defaultPath:`${baseName}.gef`,filters:[{name:'GEF-CPT 1.1.2',extensions:['gef']}]});
-            if(!path)return;
-            const {writeTextFile}=await import('@tauri-apps/plugin-fs');await writeTextFile(path,result.text);
-          }else downloadBlobAsFile(new Blob([result.text],{type:'text/plain;charset=utf-8'}),`${baseName}.gef`);
-          setShowCptSaveAsMenu(false);onClose();
-        }catch(error){alert(ta("gefExportStopped", "GEF-export gestopt: {{error}}", { error: String(error) }));}
-        return;
-      }
-
-      if (!IS_TAURI) {
-        alert(ta("broBrowserUnavailable", "Een nieuwe BRO-levering genereren is alleen beschikbaar via de legacy desktop-export. Gebruik GEF of een JSON-snapshot voor een bronvaste export."));
-        return;
-      }
-      const dst = await save({
-        defaultPath: `${baseName}.${ext}`,
-        filters: [{ name: filterName, extensions: [ext] }],
-      });
-      if (!dst) return;
       try {
-        await invoke("save_cpt_as", {
-          cptId: activeDoc.cpt.id,
-          format,
-          path: dst,
-        });
+        const id = activeDoc.cpt.id;
+        if (format === "ifcgeo" && (siteHost() || IS_PLATFORM)) {
+          if (!await saveDocsDocument(activeDoc.id, new Blob([JSON.stringify(activeDoc.cpt,null,2)],{type:'application/json'}),`${id || "sondering"}.ifcgeo`,true)) return;
+        } else {
+          const command = { gef: "cpt.exportGef", bro: "cpt.exportBro", ifcgeo: "cpt.exportIfcgeo" }[format];
+          const done = await give<{ warnings?: string[] }>(command, { id });
+          if (!done) return;
+          if (done.warnings?.length) alert(done.warnings.join("\n"));
+        }
         setShowCptSaveAsMenu(false);
         onClose();
       } catch (err) {
-        console.error("save_cpt_as failed", err);
+        console.error("save sounding failed", err);
         alert(ta("saveFailed", "Opslaan mislukt: {{error}}", { error: String(err) }));
       }
     },
@@ -299,7 +236,7 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
   }, [onClose]);
 
   const newProject = useCallback(() => {
-    newProjectDocument();
+    runCommand("file.new");
     onClose();
   }, [onClose]);
 
@@ -418,7 +355,7 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
             icon={ICONS.print}
             label={t("print")}
             shortcut="Ctrl+P"
-            onClick={() => actionAndClose()}
+            onClick={() => actionAndClose(() => runCommand("view.show", { view: "report" }))}
           />
           <Divider />
           <MenuItem
@@ -492,7 +429,7 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
 
 function AboutPanel() {
   const { t } = useTranslation("backstage");
-  const file = useCptStore((s) => { const doc = s.documents.find((d) => d.id === s.activeDocId); return doc?.kind === "project" ? doc.file?.opened : undefined; });
+  const file = useCptStore((s) => openedFile(s.activeDocId ?? ""));
   const opened = useMemo(() => {
     if (!file) return null;
     try { return { name: file.path.split(/[\\/]/).pop() ?? file.path, ...schemaRelease(readJson(file.text)) }; } catch { return null; }
@@ -728,33 +665,8 @@ function ExportPanel() {
   const hasActive = activeId != null;
   const hasAny = cptIds.length > 0;
 
-  async function exportCsv() {
-    if (!activeId) return;
-    const dst = await save({
-      defaultPath: `${activeId}.csv`,
-      filters: [{ name: "CSV", extensions: ["csv"] }],
-    });
-    if (!dst) return;
-    try {
-      await invoke("export_csv", { cptId: activeId, path: dst });
-    } catch (e) {
-      console.error("export_csv failed", e);
-    }
-  }
-
-  async function exportGeoJson() {
-    if (cptIds.length === 0) return;
-    const dst = await save({
-      defaultPath: "cpt-locations.geojson",
-      filters: [{ name: "GeoJSON", extensions: ["geojson", "json"] }],
-    });
-    if (!dst) return;
-    try {
-      await invoke("export_geojson", { cptIds, path: dst });
-    } catch (e) {
-      console.error("export_geojson failed", e);
-    }
-  }
+  const exportCsv = () => runCommand("cpt.exportCsv", { id: activeId });
+  const exportGeoJson = () => runCommand("cpt.exportGeojson");
 
   return (
     <div className="bs-export-panel">
@@ -763,7 +675,7 @@ function ExportPanel() {
         <button
           type="button"
           className="bs-export-card"
-          onClick={() => void exportCsv()}
+          onClick={exportCsv}
           disabled={!hasActive}
           style={{
             cursor: hasActive ? "pointer" : "not-allowed",
@@ -785,7 +697,7 @@ function ExportPanel() {
         <button
           type="button"
           className="bs-export-card"
-          onClick={() => void exportGeoJson()}
+          onClick={exportGeoJson}
           disabled={!hasAny}
           style={{
             cursor: hasAny ? "pointer" : "not-allowed",

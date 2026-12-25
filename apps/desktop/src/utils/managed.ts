@@ -1,8 +1,10 @@
 // De app als een van de programma's in een gedeelde Linux-omgeving; zie src-tauri/src/managed.rs.
 import { invoke } from "@tauri-apps/api/core";
 import i18next from "i18next";
-import { hasChanges, saveProject } from "../store/projectSave";
-import { useCptStore } from "../store/useCptStore";
+import { flush } from "../module/screen";
+import { saveDocument } from "../openaec-kit/file";
+import { snapshot } from "../openaec-kit/session";
+import { SEPARATE } from "../ifcx/projectNodes";
 import { IS_TAURI } from "./platform";
 
 export interface ManagedEnvironment { managed: boolean; folder: string | null; language: string | null }
@@ -16,10 +18,14 @@ export const workFolder = async () => (await managedEnvironment()).folder;
 export async function writeRecovery(folder: string, now = new Date()): Promise<string[]> {
   const stamp = now.toISOString().slice(0, 16).replace(/[-:]/g, "").replace("T", "-");
   const written: string[] = [];
-  for (const [n, doc] of useCptStore.getState().documents.entries()) {
-    if (doc.kind !== "project" || !hasChanges(doc)) continue;
-    const name = (doc.meta.title || "project").replace(/[^\p{L}\p{N} _.-]+/gu, "_").slice(0, 80);
-    try { written.push((await saveProject(doc.id, `${folder}/${name}-${stamp}-${n + 1}.ifcx`)).path); }
+  await flush();
+  for (const [n, doc] of snapshot().entries()) {
+    if (doc.now === doc.saved) continue;
+    const name = (doc.name || "project").replace(/[^\p{L}\p{N} _.-]+/gu, "_").slice(0, 80);
+    try {
+      const done = await saveDocument({ path: `${folder}/${name}-${stamp}-${n + 1}.ifcx`, opened: doc.opened, ours: doc.now, separate: SEPARATE, overwrite: true, by: "person", chosen: true });
+      if (done) written.push(done.path);
+    }
     catch (error) { console.error("recovery file", error); }
   }
   return written;

@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Modal from "../Modal";
 import { activeIfcxSource } from "../../ifcx/exportActive";
-import { buildPlatformExport, cptReport, listPlatformProjects, pushPlatformExport, savePlatformExport, type PlatformPlacement, type PlatformProject } from "../../ifcx/platformExport";
+import { inApp } from "../../openaec-kit/file";
+import { give } from "../../module/screen";
+import { listPlatformProjects, type PlatformPlacement, type PlatformProject } from "../../ifcx/platformExport";
 
 interface Props {
   open: boolean;
@@ -67,38 +69,34 @@ export default function PlatformExportDialog({ open, onClose }: Props) {
   }, [open, form.address]);
   const target = projects.find((p) => p.file === form.project) ?? null;
 
-  async function push() {
-    if (!source || !target) return;
+  const placement = form.placed ? placementOf(form) : null;
+  const ready = Boolean(source) && (!form.placed || placement !== null) && !busy;
+
+  /** Met `folder` naar een map, anders naar het gekozen project van het platform. */
+  async function send(folder?: string) {
+    if (!source) return;
     setBusy(true);
     setMessage(null);
     try {
       window.localStorage.setItem(keyOf(project), JSON.stringify(form));
-      const result = await buildPlatformExport(source, { placement, report: form.reports ? (cpt) => cptReport(source, cpt) : undefined });
-      const sent = await pushPlatformExport(result, form.address, target);
-      setMessage({ text: t("ifc.platformPushed", "{{cpts}} sonderingen en {{files}} bestanden gestuurd naar {{project}}.", { cpts: result.cpts, files: sent, project: target.label }), error: false });
+      const done = await give<{ project?: string; folder?: string; cpts: number; reports: number; files: string[] }>("model.toPlatform", {
+        ...(folder === undefined ? { project: target?.id, address: form.address } : { folder }), ...(placement ? { placement } : {}), reports: form.reports, overwrite: true,
+      });
+      if (!done) return;
+      setMessage({ error: false, text: folder === undefined
+        ? t("ifc.platformPushed", "{{cpts}} sonderingen en {{files}} bestanden gestuurd naar {{project}}.", { cpts: done.cpts, files: done.files.length, project: done.project })
+        : t("ifc.platformDone", "{{cpts}} sonderingen en {{reports}} rapporten geschreven naar {{folder}}.", { cpts: done.cpts, reports: done.reports, folder: done.folder }) });
     } catch (e) {
       setMessage({ text: t("ifc.platformFailed", "De export is mislukt: {{error}}", { error: e instanceof Error ? e.message : String(e) }), error: true });
     } finally {
       setBusy(false);
     }
   }
-  const placement = form.placed ? placementOf(form) : null;
-  const ready = Boolean(source) && (!form.placed || placement !== null) && !busy;
-
-  async function run() {
-    if (!source) return;
-    setBusy(true);
-    setMessage(null);
-    try {
-      window.localStorage.setItem(keyOf(project), JSON.stringify(form));
-      const result = await buildPlatformExport(source, { placement, report: form.reports ? (cpt) => cptReport(source, cpt) : undefined });
-      const folder = await savePlatformExport(result);
-      if (folder) setMessage({ text: t("ifc.platformDone", "{{cpts}} sonderingen en {{reports}} rapporten geschreven naar {{folder}}.", { cpts: result.cpts, reports: result.reports, folder }), error: false });
-    } catch (e) {
-      setMessage({ text: t("ifc.platformFailed", "De export is mislukt: {{error}}", { error: e instanceof Error ? e.message : String(e) }), error: true });
-    } finally {
-      setBusy(false);
-    }
+  async function toFolder() {
+    if (!inApp) return send(".");
+    const { open: openDialog } = await import("@tauri-apps/plugin-dialog");
+    const folder = await openDialog({ directory: true, multiple: false });
+    if (typeof folder === "string") await send(folder);
   }
 
   const field = (label: string, key: "originX" | "originY" | "rotationDeg" | "levelNap", unit: string) => (
@@ -118,10 +116,10 @@ export default function PlatformExportDialog({ open, onClose }: Props) {
       footer={
         <>
           <button type="button" onClick={onClose}>{t("ifc.platformClose", "Sluiten")}</button>
-          <button type="button" disabled={!ready} onClick={() => void run()}>
+          <button type="button" disabled={!ready} onClick={() => void toFolder()}>
             {t("ifc.platformSave", "Map kiezen en exporteren")}
           </button>
-          <button type="button" className="primary" disabled={!ready || !target} onClick={() => void push()}>
+          <button type="button" className="primary" disabled={!ready || !target} onClick={() => void send()}>
             {busy ? t("ifc.platformBusy", "Bezig...") : t("ifc.platformPush", "Naar het platform sturen")}
           </button>
         </>

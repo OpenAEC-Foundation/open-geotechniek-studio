@@ -18,7 +18,7 @@ This is an evidence ledger, not a claim that every checkbox in issues #14/#15 is
 | AWS | private Node container on ECS/Fargate | Dockerfile, CloudFormation, scoped execution role, token from Secrets Manager, internal HTTPS ALB, health/logging and remote smoke script; deployment to an actual account explicitly deferred by the user on 2026-10-29; not claimed verified |
 | Updater signing | no updater delivered | Installer signing does not establish updater signatures; explicitly outside this release |
 
-The desktop-binary API/MCP is a legacy integration. Unvalidated raw GEF/BRO
+The desktop-binary API (`--serve`) is a legacy integration. Unvalidated raw GEF/BRO
 imports and the old GEF writer are disabled; GUI imports use the shared parser
 and pass validated JSON snapshots to native storage. Its native reports and old
 layer method do not expose the shared GUI/Node controls. New integrations should
@@ -109,7 +109,7 @@ is a concept calculation and does not replace an independent engineering review.
 ## Snapshot fidelity in 2026.44.4
 
 The typed native calculation model is a view. The complete input JSON is stored
-separately and returned by CPT read/list routes and native REST/MCP. GUI saves use
+separately and returned by CPT read/list routes and native REST. GUI saves use
 the current editable CPT; native `.ifcgeo` writes use the complete cached source.
 IFCX conversion embeds the complete original project payload in the editable
 header instead of serializing only the older typed model. Seven native regression

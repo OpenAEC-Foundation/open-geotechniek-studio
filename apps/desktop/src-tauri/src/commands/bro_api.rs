@@ -56,7 +56,7 @@ pub struct BroFeature {
 
 // ───────────────────────────────────────────────────────────────────
 // Core implementations (geen Tauri-State afhankelijkheid — direct
-// aanroepbaar door MCP-handlers via block_on)
+// aanroepbaar vanuit geo-cli via block_on)
 // ───────────────────────────────────────────────────────────────────
 
 pub async fn fetch_bro_area_core(bbox: BBox) -> Result<Vec<BroFeature>, String> {

@@ -737,7 +737,9 @@
     "toeStep": "Krok [m]",
     "variantName": "Opt. {{n}}",
     "walls": "Ścianka [mm]",
-    "widthFollows": "Szerokość czynna sprężyn gruntu = szerokość pala"
+    "widthFollows": "Szerokość czynna sprężyn gruntu = szerokość pala",
+    "busy": "Wyszukiwanie już trwa. Najpierw je zatrzymaj.",
+    "changed": "Obliczenie zostało w międzyczasie zmienione. Wyszukiwanie zatrzymano."
   },
   "corrosion": {
     "title": "Korozja",

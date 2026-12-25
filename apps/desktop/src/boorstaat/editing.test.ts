@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { parseGefBore } from "../types/gefBoreParser";
 import { parseProjectFile } from "../types/projectFile";
 import { newProjectDocument, useCptStore } from "../store/useCptStore";
-import { activeProjectPayload } from "../store/projectSerialization";
+import { documentText } from "../module/screen";
+import { startTestScreen } from "../module/testScreen";
 import { activeBores, removeBore, saveBore } from "./boreStore";
 import { boreFromDraft, draftFromBore, draftProblems, draftSoil, emptyDraft, MANUAL_SOURCE, newLayer, nextBoreId, num, type BoreDraft } from "./editing";
 
@@ -93,16 +94,16 @@ describe("invoer van een boring", () => {
 });
 
 describe("opslaan met het project en heropenen", () => {
-  beforeEach(() => {
-    useCptStore.setState({ documents: [], activeDocId: null });
+  beforeEach(async () => {
+    await startTestScreen();
     newProjectDocument();
   });
 
-  it("bewaart een ingevoerde boring in het projectbestand en leest hem identiek terug", () => {
+  it("bewaart een ingevoerde boring in het projectbestand en leest hem identiek terug", async () => {
     const bore = boreFromDraft(filledDraft());
     saveBore(bore);
     expect(activeBores()).toEqual([bore]);
-    const file = parseProjectFile(JSON.stringify(activeProjectPayload()));
+    const file = parseProjectFile(await documentText());
     expect(file.bores).toEqual([bore]);
     // Heropenen in de editor geeft weer hetzelfde formulier en dezelfde boring.
     const reopened = draftFromBore(file.bores![0]);

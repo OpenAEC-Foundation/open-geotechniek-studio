@@ -83,5 +83,14 @@
     "unknownCptFormat": "Onbekend CPT-formaat ({{filename}}). Verwacht GEF of BRO CPT XML.",
     "pdfWindowClosed": "Het PDF-venster is gesloten. Open het rapport opnieuw.",
     "popupBlocked": "Sta pop-ups toe of gebruik Genereer PDF om te downloaden."
+  },
+  "session": {
+    "mayDrop": "Er zijn wijzigingen die niet zijn opgeslagen. Wilt u doorgaan zonder ze te bewaren?",
+    "dropIt": "Niet bewaren",
+    "keepIt": "Annuleren",
+    "clash": "Er is niets opgeslagen. Iemand anders wijzigde hetzelfde in dit bestand. Sla op onder een andere naam, of open het bestand opnieuw.",
+    "tab": "Er staat nu een ander document vooraan. Er is niets gedaan.",
+    "unsaved": "Het document heeft wijzigingen die niet zijn opgeslagen.",
+    "noPlace": "Hiervoor zijn sonderingen met een plaats nodig."
   }
 }

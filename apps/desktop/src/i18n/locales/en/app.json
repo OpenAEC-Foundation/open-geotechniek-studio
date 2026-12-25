@@ -83,5 +83,14 @@
     "unknownCptFormat": "Unknown CPT format ({{filename}}). Expected GEF or BRO CPT XML.",
     "pdfWindowClosed": "The PDF window was closed. Open the report again.",
     "popupBlocked": "Allow pop-ups or use Generate PDF to download."
+  },
+  "session": {
+    "mayDrop": "There are changes that have not been saved. Continue without saving them?",
+    "dropIt": "Don't save",
+    "keepIt": "Cancel",
+    "clash": "Nothing was saved. Someone else changed the same thing in this file. Save under another name, or open the file again.",
+    "tab": "Another document is in front now. Nothing was done.",
+    "unsaved": "The document has unsaved changes.",
+    "noPlace": "This needs soundings with a location."
   }
 }

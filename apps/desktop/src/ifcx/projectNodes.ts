@@ -135,6 +135,26 @@ function adviceAttributes(advice: PileAdvice, pathOf: (key: string) => string): 
   };
 }
 
+// Na elke wijziging wordt het hele project geschreven, en de metingen zijn daarvan het meeste. Een sondering die dezelfde is
+// (een wijziging maakt altijd een nieuwe) houdt daarom haar attributen en hun tekst.
+const measured = new WeakMap<Json, { number: number; attributes: Json }>();
+const measuredText = new WeakMap<Json, string>();
+function cptNode(cpt: Json, number: number): Json {
+  const known = measured.get(cpt);
+  if (known?.number === number) return known.attributes;
+  const attributes = { ...cptAttributes(cpt), ...sharedCpt(cpt, number) };
+  measured.set(cpt, { number, attributes });
+  measuredText.set(attributes, "");
+  return attributes;
+}
+function nodeText(node: IfcxEntry): string {
+  const attributes = node.attributes as Json | undefined;
+  if (!attributes || node.children || !measuredText.has(attributes)) return JSON.stringify(node);
+  const text = measuredText.get(attributes) || JSON.stringify(attributes);
+  measuredText.set(attributes, text);
+  return `{"path":${JSON.stringify(node.path)},"attributes":${text}}`;
+}
+
 /** Het project als IFCX. Dezelfde inhoud geeft dezelfde tekst; een nieuw ding krijgt een nieuw pad in `paths`. */
 export function writeNodes(project: Json, paths: NodePaths, make: (key: string) => string = newId): IfcxDocument {
   const pathOf = (key: string) => {
@@ -159,7 +179,7 @@ export function writeNodes(project: Json, paths: NodePaths, make: (key: string) 
   const extra = without(meta, ["type", "date", "location", "report_texts", ...META_FIELDS.map(([field]) => field)]);
   const carried = { ...without(project, KNOWN), ...crs, ...(Object.keys(extra).length ? { project: extra } : {}) };
 
-  (list(project.cpts) as Json[]).forEach((item, i) => into(children, `cpt ${item.id}`, `CPT_${item.id}`, { ...cptAttributes(item), ...sharedCpt(item, i + 1) }));
+  (list(project.cpts) as Json[]).forEach((item, i) => into(children, `cpt ${item.id}`, `CPT_${item.id}`, cptNode(item, i + 1)));
   for (const item of list(project.bores) as Json[]) {
     into(children, `bore ${item.id}`, `Bore_${item.id}`, { [CLASS]: ifcClass("IfcBorehole"), [NAME]: item.id, [`${G}bore`]: without(item, []) });
   }
@@ -212,7 +232,7 @@ export function writeNodes(project: Json, paths: NodePaths, make: (key: string) 
 export function nodesText(file: IfcxDocument): string {
   const { data, ...rest } = file;
   const head = JSON.stringify(rest, null, 2).slice(0, -2);
-  return `${head},\n  "data": [\n${data.map((node) => `    ${JSON.stringify(node)}`).join(",\n")}\n  ]\n}\n`;
+  return `${head},\n  "data": [\n${data.map((node) => `    ${nodeText(node)}`).join(",\n")}\n  ]\n}\n`;
 }
 
 /** Een IFCX-bestand: een kop en nodes met een pad. */

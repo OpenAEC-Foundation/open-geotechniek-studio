@@ -4,7 +4,8 @@ import { useSoil3DStore } from "../useSoil3DStore";
 import { aquifers, cellValue, fetchRegis, type Bbox, type RegisGrid } from "./regis";
 import { fetchGeotop } from "./geotop";
 import { expand, fetchWells, wellAquifer, type Well } from "./groundwater";
-import { useSubsurfaceStore, type GroundwaterLevels } from "./store";
+import type { GroundwaterLevels } from "./data";
+import { useSubsurfaceStore } from "./store";
 
 /** Modelgebied in RD. */
 export function modelArea(model: SoilModel): Bbox {

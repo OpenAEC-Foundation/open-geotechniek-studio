@@ -42,9 +42,9 @@ impl From<ProjectMetaInput> for ProjectMeta {
 
 /// Genereer een PDF-rapport voor PRE-SNAPSHOTTED cpts (de caller zorgt zelf
 /// voor de AppState-lock + clone). Direct aanroepbaar door zowel de Tauri-
-/// command-wrapper als de MCP-server. Heavy rendering loopt via
+/// command-wrapper als de REST-server. Heavy rendering loopt via
 /// `tokio::task::spawn_blocking` zodat het runtime threadpool gerespecteerd
-/// blijft (Tauri-runtime in GUI-mode, eigen tokio runtime in MCP-mode).
+/// blijft (Tauri-runtime in GUI-mode, eigen tokio runtime in de REST-server).
 pub async fn preview_report_core(
     cpts: Vec<cpt_core::Cpt>,
     project: ProjectMetaInput,

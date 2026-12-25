@@ -27,16 +27,17 @@ start() {
   OPENAEC_BEHEERD=1 OPENAEC_MAP="$work/openaec" OPENAEC_TAAL=nl OPENAEC_MCP_POORT=$port OPENAEC_MCP_GEHEIM=$secret \
     setsid "$work/squashfs-root/AppRun" "$@" >"$out/app.log" 2>&1 & app=$!
 }
-post() { curl -s -m 30 -o "$work/reply" -w '%{http_code}' -H "Authorization: Bearer $secret" -H 'Content-Type: application/json' "${@:3}" -d "$2" "http://127.0.0.1:$port/$1"; }
+# A command of the open app, through the API at the fixed port.
+post() { curl -s -m 30 -o "$work/reply" -w '%{http_code}' -H "Authorization: Bearer $secret" -H 'Content-Type: application/json' "${@:3}" -d "$2" "http://127.0.0.1:$port/v1/tools/$1"; }
 connect() {
   for _ in $(seq 90); do
-    [ "$(post connect '{"name":"environment-test"}' || true)" = 200 ] && { session=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["session"])' "$work/reply"); return; }
+    [ "$(post document.inspect '{}' || true)" = 200 ] && return
     kill -0 "$app" 2>/dev/null || { echo "The app stopped:"; tail -30 "$out/app.log"; exit 1; }
     sleep 1
   done
   echo "The app did not become ready"; tail -30 "$out/app.log"; exit 1
 }
-call() { [ "$(post call "{\"session\":\"$session\",\"tool\":\"$1\",\"arguments\":$2}")" = 200 ] || { echo "Tool $1 failed"; cat "$work/reply"; exit 1; }; }
+call() { [ "$(post "$1" "$2")" = 200 ] || { echo "Command $1 failed"; cat "$work/reply"; exit 1; }; }
 
 # At rest, without a file.
 start; connect; sleep 5
@@ -49,8 +50,8 @@ for _ in $(seq 60); do kill -0 "$app" 2>/dev/null || break; sleep 0.25; done
 # With a file as start argument.
 cp "$root/apps/desktop/public/example.gef" "$work/openaec/example.gef"
 start "$work/openaec/example.gef"; connect
-[ "$(post connect '{"name":"page"}' -H 'Origin: https://example.com')" = 401 ] || { echo "A web page may not use the MCP server"; exit 1; }
-for _ in $(seq 20); do call studio_get_state '{}'; grep -q CPT000000036564 "$work/reply" && break; sleep 1; done
+[ "$(post document.inspect '{}' -H 'Origin: https://example.com')" = 403 ] || { echo "A web page may not use the API"; exit 1; }
+for _ in $(seq 20); do call document.inspect '{}'; grep -q CPT000000036564 "$work/reply" && break; sleep 1; done
 grep -q CPT000000036564 "$work/reply" || { echo "The start file did not open"; cat "$work/reply"; exit 1; }
 sleep 2
 grim "$out/screenshot.png"
@@ -58,10 +59,10 @@ colours=$(python3 -c 'import sys; from PIL import Image; print(len(set(Image.ope
 [ "$colours" -gt 200 ] || { echo "The screen is empty ($colours colours)"; exit 1; }
 
 # Signing out: a changed project goes to a recovery file.
-call studio_new_project '{"title":"Herstelproef"}'
+call project.update '{"title":"Herstelproef"}'
 kill -TERM -- "$(pgrep -g "$app" -f open-geo-studio | head -1)"
 for _ in $(seq 60); do kill -0 "$app" 2>/dev/null || break; sleep 0.25; done
 ! kill -0 "$app" 2>/dev/null || { echo "The app does not stop on SIGTERM"; exit 1; }
 ls "$work/openaec/Herstel/"Herstelproef-*.ifcx
 cmp "$root/apps/desktop/public/example.gef" "$work/openaec/example.gef"
-echo "The unpacked AppImage starts under Wayland without a GPU, opens a file, answers MCP and saves on sign-out ($colours colours)"
+echo "The unpacked AppImage starts under Wayland without a GPU, opens a file, answers commands and saves on sign-out ($colours colours)"

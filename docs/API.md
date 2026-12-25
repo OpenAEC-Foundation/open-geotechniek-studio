@@ -14,9 +14,8 @@ open-geo-studio --serve --port 8791
 ```
 
 De server bindt uitsluitend op `127.0.0.1` (alleen lokaal bereikbaar,
-geen authenticatie nodig of aanwezig). Dezelfde kernfuncties zijn ook
-beschikbaar als MCP-server (`open-geo-studio --mcp`, stdio-transport);
-beide roepen dezelfde interne `*_core`-functies aan als de desktop-GUI.
+geen authenticatie nodig of aanwezig). Voor nieuwe koppelingen zijn er de
+opdrachten van `geo-cli`, zie onderaan.
 
 `GET /api` geeft de volledige endpoint-catalogus machine-leesbaar terug.
 
@@ -157,85 +156,41 @@ curl -s -X POST http://127.0.0.1:8787/api/ifc \
 de desktop-app die opslaat) en geeft de IFCX-serialisatie terug — handig om
 een situatietekening-state scriptmatig om te zetten.
 
-## MCP-server
+## Opdrachten: scherm, opdrachtregel, AI en HTTP
 
-Dezelfde functionaliteit is beschikbaar via `open-geo-studio --mcp`
-(Model Context Protocol over stdio) met tools voor CPT-import, lagen,
-exports, BRO, IFC en rapporten. De `report_preview`-tool accepteert
-dezelfde optionele `sections`-selectie als `POST /api/report`.
+Alles wat de app kan, is een opdracht met een vaste naam, zoals `calculation.update`. De knoppen, `geo-cli`, een
+AI-assistent en een ander programma gebruiken dezelfde lijst ([commands.json](../apps/desktop/src/module/commands.json)).
 
-### MCP-bediening van het geopende Studio-venster
-
-Start de desktop-app en verbind een MCP-client met dezelfde executable en argument `--mcp-studio`. Deze modus werkt rechtstreeks op de projecten, sonderingen en berekeningen van het geopende hoofdvenster. De bestaande `--mcp`-modus blijft een afzonderlijke headless server met eigen toestand.
-
-```json
-{
-  "mcpServers": {
-    "open-geotechniek-studio": {
-      "command": "C:\\Program Files\\Open Geotechniek Studio\\open-geo-studio.exe",
-      "args": ["--mcp-studio"]
-    }
-  }
-}
+```
+geo-cli commands --json          de lijst, met de invoer van elke opdracht
+geo-cli run --in a.ifcx --cmd 'project.update={"client":"Gemeente"}' --out b.ifcx
+geo-cli send 'view.show={"view":"calculations"}'      in de open app
+geo-cli connect                  koppel een AI-assistent
+geo-cli mcp                      de MCP-server over stdio
+geo-cli serve                    HTTP op 127.0.0.1; met --app in de open app
 ```
 
-De statusbalk rechtsonder toont of de koppeling beschikbaar is, een client verbonden is of een opdracht wordt uitgevoerd. Tijdens een opdracht staat de actienaam in de balk; de tooltip vermeldt de clientnaam. Verbindingen krijgen een heartbeat en verlopen na 20 seconden zonder teken van leven. Een afgesloten stdio-client meldt zich direct af.
+Een assistent krijgt twee tools: `geo_command_search` zoekt opdrachten en `geo_command_run` voert er een of meer uit, tot
+de eerste fout. `open-geo-studio --mcp` start dezelfde server. De oude tools (`studio_*`) en `--mcp-studio` zijn weg; koppel
+een assistent opnieuw met `geo-cli connect` of met de zin onder **AI** in de statusbalk.
 
-Beschikbare tools: `studio_get_state`, `studio_get_cpt`, `studio_new_project`, `studio_select_document`, `studio_show_view`, `studio_open_file`, `studio_add_cpt`, `studio_set_project_meta`, `studio_add_calculation`, `studio_update_calculation`, `studio_get_calculation`, `studio_select_calculation`, `studio_get_capacity_table`, `studio_get_foundation_advice`, `studio_export_report`, `studio_export_ifcx` en `studio_save_project`. Bestandsopdrachten gebruiken absolute paden en openen geen bestandsdialoog. De server is één live sessie met het open venster: een client werkt in het actieve project (`studio_get_state` eerst) en maakt alleen op verzoek een nieuw project. `studio_open_file` activeert een bestand dat al open staat in plaats van een tweede kopie te openen; met `reload: true` leest het een projectbestand opnieuw in hetzelfde document. `studio_add_cpt` voegt een GEF-, BRO-XML- of ifcgeo-sondering aan het actieve project toe. Bij het verbinden geeft de server deze werkwijze ook als `instructions` mee. `studio_export_ifcx` schrijft het actieve project als IFC5-bestand (IFCX alpha): sonderingen als `IfcBorehole` met metadata, meetreeksen en laagindeling, het 3D-grondmodel als `IfcGeotechnicalStratum`, de bovenkant van de draagkrachtige laag en de palen, gegeorefereerd in RD en NAP. `studio_show_view` opent een weergave (ribbon-tab): `home`, `map`, `report`, `drawing`, `calculations`, `model3d` (het 3D-grondmodel) of `ifc`. Paalinvoer volgt dezelfde standaardwaarden bij een norm- of paaltypewissel als de invoerinterface. Een expliciete patch kan die standaardwaarden overschrijven.
+| Vraag van `geo-cli serve` | Antwoord |
+|---|---|
+| `GET /v1/health`, `GET /v1/openapi.json` | Ook zonder sleutel |
+| `GET /v1/tools` | Elke opdracht met zijn invoer |
+| `POST /v1/tools/{opdracht}` | Voert de opdracht uit |
+| `POST /mcp` | De MCP-server over HTTP |
 
-`studio_add_calculation` ondersteunt `pile-bearing-capacity` en `laterally-loaded-pile` als afzonderlijke modules, en `foundation-advice` voor een funderingsadvies dat de sonderingen en paalberekeningen van het project bundelt (`studio_export_report` schrijft het advies als PDF). Voor horizontale paalbelasting kunnen scalaire invoervelden, een gedeeltelijke `section` en volledige `layers` worden aangepast. Onbekende velden en ongeldige modellen worden afgewezen voordat projectgegevens veranderen. De conceptstatus en beperkingen van de rekenmodule blijven van toepassing.
+De eerste regel op stdout is `{"url": "…", "key": "…"}`; elke vraag stuurt `Authorization: Bearer <key>` mee. Een vraag van
+een webpagina wordt geweigerd. Een assistent leest en schrijft alleen in de mappen die de gebruiker koos (`app.folders`).
 
-Horizontale paalbelasting accepteert `analysisMode: "linear" | "nonlinear"` en
-`layerCorrection: "none" | "georgiadis"`. Niet-lineaire lagen bevatten
-`ultimate: { atSurfaceKnM, gradientKnM2, capKnM }`, het expliciete projectprofiel
-voor de grensweerstand. Oude invoer zonder de nieuwe keuzen blijft lineair.
-Resultaten bevatten per integratiepunt het werkpunt, de curve en stijfheden,
-naast de gebruikte equivalente diepten en convergentiediagnostiek. Bij
-niet-convergentie is er geen geldige respons en geen lineaire terugval.
-
-Paaldraagvermogen accepteert optioneel
-`capacityTable: { cptIds, toeNaps, sizesMm?, targetKn?: { minKn, maxKn }, examples?: [{ cptId, sizeMm, toeNap }] }`.
-De tabel gebruikt dezelfde paalinvoer per geselecteerde sondering, paalmaat en
-absoluut puntniveau in m NAP. `examples` zijn de voorbeeldberekeningen die
-volledig in het rapport komen; daarna volgen de tabellen. `null` verwijdert de
-tabelconfiguratie. Dubbele of niet-eindige niveaus, een bovengrens onder de
-ondergrens en onbekende configuratievelden worden geweigerd.
-
-Verder accepteert paaldraagvermogen:
-
-- `concreteExtension: { jointNap, sizeMm, isCircular }` voor een houten paal met
-  betonopzetter (las in m NAP);
-- `presets: { sizesMm?: { [paaltype]: number[] }, extensions?: [{ sizeMm, isCircular }], extensionLengthsM?, timberToeMm? }`,
-  de standaardreeksen uit de instellingen van de berekening.
-
-Horizontale paalbelasting accepteert daarnaast `headNap` (paalkop in m NAP, alleen
-voor invoer en weergave), `springOverrides: { [grondsoort]: { low?, high? } }`
-(eigen beddingswaarden in kN/m³ boven de tabelwaarde) en
-`puDefaults: { [grondsoort]: { atSurfaceKnM, gradientKnM2, capKnM } }`.
-`pileTable: { rows: [{ id, name, count?, headForceKn, headMomentKnM, nEdKn, lengthM?, diameterMm? }], maxDisplacementMm?, examples?: id[] }`
-is de paaltabel: veel palen met dezelfde grond en doorsnede, elk met een eigen
-kopbelasting en zo nodig een eigen lengte of maat. Het rapport werkt de palen uit
-`examples` volledig uit en sluit af met een overzicht van alle palen.
-
-`studio_select_calculation` opent optioneel een weergave met
-`view: "sheet" | "model" | "table" | "print" | "settings"` en bij `table`
-eventueel één sondering met `cptId`. `studio_get_capacity_table` geeft per
-sondering Rc;net;d voor elke maat en elk puntniveau (of de reden waarom een cel
-niet te berekenen is), met per maat het hoogste puntniveau dat de zoekband
-haalt en de spreiding. `studio_get_foundation_advice` geeft de paalkeuzes van een
-funderingsadvies (`id` van het advies, of van één paalberekening): per paaltype,
-maat en puntniveau de paallengte en het laagste Rc;net;d over alle sonderingen
-van het advies. Een niveau waar een sondering geen uitkomst geeft, staat er niet
-in; `notComputed` telt die per sondering. Een constructieprogramma kan daarmee
-de paal mee laten wegen in de vloer erboven. `studio_export_report` schrijft het PDF-rapport van een
-berekening naar een absoluut `.pdf`-pad.
-
-Het lokale transport luistert uitsluitend op `127.0.0.1` met een tijdelijke poort en een willekeurig authenticatietoken in de gebruikersconfiguratie. Het token hoort niet in een MCP-clientconfiguratie of logbestand. `OGS_MCP_ENDPOINT_FILE` kan voor geïsoleerde tests een ander endpointbestand aanwijzen. De webversie biedt deze desktopkoppeling niet aan.
-
+De invoer van een berekening staat bij de module: `calculation.modules` noemt ze, `calculation.get` geeft de invoer en
+`calculation.update` wijzigt alleen de velden die je meegeeft. Onbekende velden en ongeldige modellen worden geweigerd
+voordat er iets verandert. De conceptstatus en beperkingen van de rekenmodules blijven van toepassing.
 
 ## Brongetrouwe snapshots (2026.44.4)
 
-Native CPT open/read/list en MCP bewaren en retourneren de volledige aangeleverde
+Native CPT open/read/list bewaren en retourneren de volledige aangeleverde
 `.ifcgeo`-JSON, inclusief onbekende meetkanalen en metadata. Het oudere getypeerde
 rekenmodel is alleen een interne weergave. Snapshot-opslag en het bewerkbare
 IFCX-projectgedeelte gebruiken de volledige bron. De GUI schrijft de actuele
