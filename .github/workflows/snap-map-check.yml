@@ -1,0 +1,52 @@
+name: Snap map check
+
+# Installs the Snap from the Store with its real confinement, opens the Map tab and checks that map tiles are drawn.
+# Run it by hand after a Store release, or on a pull request that changes the Snap.
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Store channel to check
+        default: latest/stable
+  pull_request:
+    paths: [snap/**, .github/workflows/snap-map-check.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  map:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - name: Install the Snap and a virtual screen
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xdotool imagemagick openbox
+          sudo snap install open-geotechniek-studio --channel='${{ inputs.channel || 'latest/stable' }}'
+          snap list open-geotechniek-studio
+          snap connections open-geotechniek-studio
+      - name: Open the map
+        run: |
+          sudo loginctl enable-linger runner; sleep 3
+          export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus DISPLAY=:9
+          Xvfb :9 -screen 0 1400x900x24 & sleep 2
+          openbox & sleep 1
+          systemd-run --user --scope --setenv=DISPLAY=:9 snap run open-geotechniek-studio > app.log 2>&1 &
+          for i in $(seq 40); do win=$(xdotool search --onlyvisible --name 'Geotechniek' 2>/dev/null | tail -1); [ -n "$win" ] && break; sleep 1; done
+          [ -n "$win" ] || { cat app.log; echo '::error::The app window did not open'; exit 1; }
+          sleep 15
+          eval "$(xdotool getwindowgeometry --shell $win)"
+          xdotool mousemove $((X + 157)) $((Y + 45)) click 1; sleep 25
+          import -window root map.png
+          # An empty map is one flat colour; loaded tiles give thousands.
+          colours=$(convert map.png -crop 500x400+600+300 +repage -format '%k' info:)
+          echo "Colours in the map area: $colours"
+          [ "$colours" -gt 1000 ] || { cat app.log; echo '::error::The map stayed empty'; exit 1; }
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: snap-map
+          path: |
+            map.png
+            app.log
