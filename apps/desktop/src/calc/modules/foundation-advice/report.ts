@@ -1,7 +1,7 @@
 // PDF van het funderingsadvies: voorblad, inhoudsopgave, hoofdstukken en
 // bijlagen (sonderingen en berekeningen). Kop en voet gelijk aan de
 // paalrapporten; het voorblad in de huisstijl van het rapport.
-import { jsPDF } from 'jspdf';
+import { reportDoc } from '../../../report/reportDoc';
 import type { ProjectContext } from '../../framework/types';
 import { drawCover } from '../../../utils/browserReportBrand';
 import {
@@ -28,7 +28,7 @@ const reportDate = (iso: string | undefined) => (iso || new Date().toISOString()
 
 export function buildAdviceReport(input: AdviceInput, ctx: ProjectContext): Uint8Array {
   const s = adviceSummary(input, ctx), meta = ctx.projectMeta;
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const doc = reportDoc({ unit: 'mm', format: 'a4' });
   drawCover(doc, null, meta, undefined, 'Funderingsadvies');
   doc.addPage();
   const c = makeCursor(doc, {

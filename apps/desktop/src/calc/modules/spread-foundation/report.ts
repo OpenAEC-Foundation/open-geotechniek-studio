@@ -1,5 +1,5 @@
 // PDF-uitdraai fundering op staal, met dezelfde kop, voet en opmaak als de andere rekenbladen.
-import { jsPDF } from "jspdf";
+import { reportDoc } from "../../../report/reportDoc";
 import type { ProjectContext } from "../../framework/types";
 import { CONTENT_W, M, TOTAL_PAGES_TOKEN, type Cursor, formula, kv, makeCursor, nl, paragraph, sectionTitle, table } from "../pile-bearing-capacity/parts/pile-report-pdf";
 import { DEFAULT_FACTORS } from "./catalog";
@@ -66,7 +66,7 @@ function sectionFigure(c: Cursor, s: SpreadScene): void {
 export function buildSpreadReport(i: SpreadInput, r: SpreadResult, ctx: ProjectContext): Uint8Array {
   if (!r.ok) throw new Error(r.error);
   const meta = ctx.projectMeta, f = { ...DEFAULT_FACTORS, ...i.factors }, unit = r.unit, mUnit = r.strip ? "kNm/m" : "kNm";
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const doc = reportDoc({ unit: "mm", format: "a4" });
   const c = makeCursor(doc, {
     number: meta.project_number || "-", description: meta.title || "Fundering op staal", norm: NORM, date: reportDate(meta.date),
     author: meta.author || "Open Geotechniek Studio", onderdeel: "Fundering op staal",

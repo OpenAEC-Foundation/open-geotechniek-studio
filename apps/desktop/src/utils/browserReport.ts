@@ -4,7 +4,7 @@ import { paginateCpt } from "./reportPagination";
 import { drawCover, drawBackCover } from "./browserReportBrand";
 import { drawOverviewMap } from "./browserReportMap";
 import { drawReportChart } from "./browserReportChart";
-import { jsPDF } from "jspdf";
+import { reportDoc } from "../report/reportDoc";
 import type { Cpt, ProjectMeta } from "../types/cpt";
 import { DEFAULT_SECTIONS, type ReportSections } from "../store/reportSectionsState";
 import { zones } from "./browserCore";
@@ -24,7 +24,7 @@ export async function generateBrowserReport(cpts: Cpt[], project: ProjectMeta, s
     const textChapters = sections.texts === false ? [] : reportTextChapters(sections.reportTexts ?? project.report_texts);
     if (!textChapters.length && !bores.length && !Object.keys(DEFAULT_SECTIONS).some((key) => key !== "texts" && key !== "boreLogs" && sections[key as keyof ReportSections] === true))
         throw new Error("Selecteer ten minste één rapportonderdeel.");
-    const doc = new jsPDF({ unit: "mm", format: "a4", compress: false });
+    const doc = reportDoc({ unit: "mm", format: "a4", compress: false });
     doc.setProperties({ title: project.title, author: project.author });
     let pages = 0, y = 30;
     const chartPages = new Set<number>();

@@ -37,3 +37,8 @@ openaec-file
   apps/desktop/src/openaec-kit holds its WebAssembly build and TypeScript side.
 - Uses ifcx-save: https://github.com/OpenAEC-Foundation/ifcx
 - License: LGPL-3.0-only, https://www.gnu.org/licenses/lgpl-3.0.txt
+
+openaec-huisstijl
+- Source: OpenAEC Blueprint (OpenAEC Foundation), copied unchanged to openaec/crates/openaec-huisstijl.
+- License: LGPL-3.0-only, https://www.gnu.org/licenses/lgpl-3.0.txt
+- Its fonts Inter, Space Grotesk and JetBrains Mono: SIL Open Font License 1.1.

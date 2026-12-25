@@ -9,7 +9,7 @@ import StatusBar from "./components/StatusBar";
 import { useStudioMcp } from "./mcp/useStudioMcp";
 import { useStudioBridge } from "./mcp/useStudioBridge";
 import Backstage from "./components/backstage/Backstage";
-import SettingsDialog, { applyTheme } from "./components/settings/SettingsDialog";
+import SettingsDialog, { applyTheme, OPEN_SETTINGS_EVENT } from "./components/settings/SettingsDialog";
 import FeedbackDialog from "./components/feedback/FeedbackDialog";
 import WelcomeScreen from "./components/welcome/WelcomeScreen";
 import { StartSidebar } from "./components/welcome/StartSidebar";
@@ -118,7 +118,7 @@ function App() {
   // view terecht. De StartSidebar is bedoeld als eerste-keer-hint voor
   // de desktop-versie ("klik hier om een bestand te openen"), wat in
   // de browser misleidend zou zijn want File→Open werkt daar anders.
-  // Huisstijl van de rapporten: standaard, eigen of uit de SuperCloud.
+  // Huisstijl van de rapporten: standaard, eigen of van het bedrijf.
   useEffect(() => { void initBrand(); }, []);
   const [startSidebarVisible, setStartSidebarVisible] = useState<boolean | null>(null);
   useEffect(() => {
@@ -321,6 +321,11 @@ function App() {
     const onOpen = () => setProjectSettingsOpen(true);
     window.addEventListener("ogs:open-project-settings", onOpen);
     return () => window.removeEventListener("ogs:open-project-settings", onOpen);
+  }, []);
+  useEffect(() => {
+    const onOpen = () => setSettingsOpen(true);
+    window.addEventListener(OPEN_SETTINGS_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SETTINGS_EVENT, onOpen);
   }, []);
 
   // Publish the currently active view both as a DOM attribute (so panels
