@@ -123,6 +123,14 @@ fn engine_save_pdf(report: serde_json::Value, path: String) -> Result<(), String
 }
 
 /// Lees een `--port <n>` of `--port=<n>` argument; default 8787.
+/// The files the app was started with. The screen asks for them when it is ready, so none arrives too early.
+struct StartFiles(Mutex<Vec<String>>);
+
+#[tauri::command]
+fn start_files(files: tauri::State<'_, StartFiles>) -> Vec<String> {
+    files.0.lock().map(|mut list| std::mem::take(&mut *list)).unwrap_or_default()
+}
+
 fn parse_port_arg() -> u16 {
     let args: Vec<String> = std::env::args().collect();
     for (i, a) in args.iter().enumerate() {
@@ -217,29 +225,16 @@ pub fn run() {
         .manage(openaec_update::Ready::default())
         .manage(managed::Service::start())
         .manage(managed::Closing::default())
-        .setup(move |app| {
+        .manage(StartFiles(Mutex::new(cli_files)))
+        .setup(|app| {
             {
                 use tauri::Manager;
                 managed::save_on_terminate(app.handle().clone(), app.state::<managed::Closing>().inner().clone());
             }
-            if !cli_files.is_empty() {
-                use tauri::Emitter;
-                let handle = app.handle().clone();
-                let files = cli_files.clone();
-                // Defer the emit so the frontend's `listen("ogs:open-file")`
-                // call (registered in App.tsx's mount effect) is wired up
-                // before we fire — without the delay the events arrive at
-                // an empty listener set and silently get dropped.
-                std::thread::spawn(move || {
-                    std::thread::sleep(std::time::Duration::from_millis(800));
-                    for path in files {
-                        let _ = handle.emit("ogs:open-file", path);
-                    }
-                });
-            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            start_files,
             commands::cloud::cloud_status,
             commands::cloud::cloud_login,
             commands::cloud::cloud_logout,

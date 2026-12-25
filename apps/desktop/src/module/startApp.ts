@@ -8,7 +8,7 @@ import { useSoil3DStore } from "../components/soil3d/useSoil3DStore";
 import { startAgent } from "../openaec-kit/agent";
 import { inApp } from "../openaec-kit/file";
 import { execute, mayClose, onCommand, restore, snapshot, subscribe, type About, type Snapshot } from "../openaec-kit/session";
-import { useCptStore } from "../store/useCptStore";
+import { openPathByExtension, useCptStore } from "../store/useCptStore";
 import { parseBhrgtXml } from "../types/bore";
 import { parseBroCptXmlMany } from "../types/broCptParser";
 import { bro } from "../utils/platform";
@@ -105,4 +105,7 @@ export async function startApp(): Promise<void> {
     else await forget().catch(() => {});
   });
   await startAgent();
+  // De bestanden waarmee de app is gestart, nu het scherm ze kan tonen.
+  const { invoke } = await import("@tauri-apps/api/core");
+  for (const path of await invoke<string[]>("start_files")) await openPathByExtension(path).catch((error) => say(String(error), true));
 }
