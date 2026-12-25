@@ -7,16 +7,27 @@ export interface RecentFile {
   type: "report" | "ifc" | "project" | "unknown";
   timestamp: number;
   tenant?: string;
+  /** Schemaversie van een IFCX-bestand; `null` als het bestand er geen noemt. */
+  schema?: string | null;
 }
 
 const STORE_KEY = "recentFiles";
 const MAX_RECENT = 10;
+const CHANGED = "ogs:recent-files";
+
+/** Een bestand dat is geopend of opgeslagen komt bovenaan de lijst. */
+export async function noteRecentFile(path: string, schema?: string | null): Promise<void> {
+  const files = await getSetting<RecentFile[]>(STORE_KEY, []);
+  const file: RecentFile = { path, name: path.split(/[/\\]/).pop() ?? path, type: inferType(path), timestamp: Date.now(), ...(schema !== undefined ? { schema } : {}) };
+  await setSetting(STORE_KEY, [file, ...files.filter((f) => f.path !== path)].slice(0, MAX_RECENT));
+  window.dispatchEvent(new Event(CHANGED));
+}
 
 function inferType(path: string): RecentFile["type"] {
   const ext = path.split(".").pop()?.toLowerCase() ?? "";
   if (ext === "ifc" || ext === "ifcx") return "ifc";
   if (ext === "oaec" || ext === "json") return "report";
-  if (ext === "oaecproj") return "project";
+  if (ext === "oaecproj" || ext === "ifcgeo" || ext === "ifcgis") return "project";
   return "unknown";
 }
 
@@ -25,10 +36,13 @@ export function useRecentFiles() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    getSetting<RecentFile[]>(STORE_KEY, []).then((files) => {
+    const load = () => void getSetting<RecentFile[]>(STORE_KEY, []).then((files) => {
       setRecentFiles(files);
       setLoaded(true);
     });
+    load();
+    window.addEventListener(CHANGED, load);
+    return () => window.removeEventListener(CHANGED, load);
   }, []);
 
   const addRecentFile = useCallback(

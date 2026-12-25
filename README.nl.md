@@ -68,7 +68,8 @@ De OpenAEC-launcher houdt de app bij; zonder de launcher installeer je een nieuw
 
 **Grond op camera** (op de telefoon: open de webapp met `#grondcamera` achter het adres) toont het
 camerabeeld met de grondkolom uit GeoTOP op je positie, met de nauwkeurigheid van de positie en van
-het model. De kolom staat niet op zijn echte plek in het beeld.
+het model. Met **Schacht** kijk je in een ronde schacht onder je voeten: de wand toont de lagen op hun
+diepte en beweegt mee als je de telefoon kantelt. De plaats in het beeld is een benadering.
 
 ## 3D-grondmodel
 

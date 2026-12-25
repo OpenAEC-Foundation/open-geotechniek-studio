@@ -62,6 +62,8 @@
     "openTitle": "Abrir",
     "openAnyHint": "Ensayo CPT (GEF / BRO-XML) o proyecto/ensayo (.ifcx): cada archivo se abre en su propia pestaña",
     "noRecent": "No hay archivos recientes",
-    "remove": "Quitar"
+    "remove": "Quitar",
+    "schema": "Esquema IFCX {{version}}",
+    "noSchema": "Sin versión de esquema"
   }
 }

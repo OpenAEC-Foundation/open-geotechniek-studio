@@ -264,3 +264,14 @@ jobs:
           body_path: environment/memory.md
           fail_on_unmatched_files: true
           generate_release_notes: true
+  # The image of the calculation service, for the same release.
+  core-image:
+    if: ${{ !inputs.candidate }}
+    needs: publish
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/core-image.yml
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
+      publish: true

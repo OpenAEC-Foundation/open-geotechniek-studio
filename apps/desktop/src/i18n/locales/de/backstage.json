@@ -62,6 +62,8 @@
     "openTitle": "Öffnen",
     "openAnyHint": "Drucksondierung (GEF / BRO-XML) oder Projekt/Sondierung (.ifcx) — jede Datei öffnet sich in einem eigenen Tab",
     "noRecent": "Keine zuletzt verwendeten Dateien",
-    "remove": "Entfernen"
+    "remove": "Entfernen",
+    "schema": "IFCX-Schema {{version}}",
+    "noSchema": "Ohne Schemaversion"
   }
 }

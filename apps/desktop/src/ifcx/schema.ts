@@ -29,6 +29,12 @@ export function schemaRelease(file: unknown): { release: string | null; differs:
   return { release: named ?? old, differs: !!named && !!old && named !== old };
 }
 
+/** Zoals `schemaRelease`, op de tekst van een bestand; `undefined` als het geen IFCX is. */
+export function schemaOfText(text: string): string | null | undefined {
+  if (!/^\s*\{/.test(text)) return undefined;
+  return /\/ifcx-schema\/releases\/download\/v([\d.]+)\//.exec(text)?.[1] ?? /"openaecSchema"\s*:\s*"[^"\d]*(\d+\.\d+\.\d+)/.exec(text)?.[1] ?? null;
+}
+
 const S = (dataType: SchemaValue["dataType"], quantityKind?: SchemaValue["quantityKind"]): SchemaValue => (quantityKind ? { dataType, quantityKind } : { dataType });
 const opt = (value: SchemaValue): SchemaValue => ({ ...value, optional: true });
 const obj = (values: Record<string, SchemaValue>): SchemaValue => ({ dataType: "Object", objectRestrictions: { values } });

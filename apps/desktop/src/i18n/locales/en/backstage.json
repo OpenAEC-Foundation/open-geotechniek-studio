@@ -62,6 +62,8 @@
     "openTitle": "Open",
     "openAnyHint": "CPT (GEF / BRO-XML) or project/CPT (.ifcx) — each file opens in its own tab",
     "noRecent": "No recent files",
-    "remove": "Remove"
+    "remove": "Remove",
+    "schema": "IFCX schema {{version}}",
+    "noSchema": "No schema version"
   }
 }

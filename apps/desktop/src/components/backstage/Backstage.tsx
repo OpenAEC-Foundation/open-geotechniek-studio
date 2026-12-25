@@ -311,6 +311,7 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
                     >
                       <span className="backstage-recent-name">{f.name}</span>
                       <span className="backstage-recent-path">{f.path}</span>
+                      {f.schema !== undefined && <span className="backstage-recent-path">{f.schema ? t("openPanel.schema", { version: f.schema }) : t("openPanel.noSchema")}</span>}
                     </button>
                   </li>
                 ))}
@@ -630,6 +631,11 @@ function OpenPanel({
                 <div style={{ fontSize: "0.75rem", color: "var(--theme-text-muted, #888)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {file.path}
                 </div>
+                {file.schema !== undefined && (
+                  <div style={{ fontSize: "0.75rem", color: "var(--theme-text-muted, #888)" }}>
+                    {file.schema ? t("openPanel.schema", { version: file.schema }) : t("openPanel.noSchema")}
+                  </div>
+                )}
               </div>
               <span style={{ fontSize: "0.75rem", color: "var(--theme-text-muted, #888)", flexShrink: 0 }}>
                 {formatDate(file.timestamp)}

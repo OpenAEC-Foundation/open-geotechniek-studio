@@ -1,6 +1,7 @@
 # Funderingsadvies in het projectbestand
 
-Een project dat als `.ifcx` is opgeslagen bevat het berekende funderingsadvies, zodat een tool als Pile Plan Studio het
+Een project dat als `.ifcx` of `.ifcgeo` is opgeslagen (dezelfde inhoud; een ouder `.ifcgeo` met het hele project in
+één blok eerst opslaan als `.ifcx`) bevat het berekende funderingsadvies, zodat een tool als Pile Plan Studio het
 direct kan lezen. Het gebruikt de gedeelde begrippen uit [ifcx-schema](https://github.com/OpenAEC-Foundation/ifcx-schema);
 dezelfde als het profiel van Pile Plan Studio. Voorbeeld: [funderingsadvies.ifcx](voorbeelden/funderingsadvies.ifcx).
 

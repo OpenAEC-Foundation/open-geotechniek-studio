@@ -137,11 +137,13 @@ describe("een project als .ifcx", () => {
     expect(parseProjectFile(await save("Bestand.ifcx")).project.title).toBe("Eigen titel");
   });
 
-  it("geeft een nieuw project alleen .ifcx, en een ouder bestand .ifcx vooraan", async () => {
+  it("geeft .ifcx vooraan, dan .ifcgeo, en het formaat dat een ouder bestand had", async () => {
     newProjectDocument();
-    expect(saveKinds(projectDocument())).toEqual(["ifcx"]);
+    expect(saveKinds(projectDocument())).toEqual(["ifcx", "ifcgeo"]);
     await openContentByFilename(JSON.stringify({ project: { title: "Oud" } }), "oud.ifcgeo");
     expect(saveKinds(projectDocument())).toEqual(["ifcx", "ifcgeo"]);
+    await openContentByFilename(JSON.stringify({ project: { title: "Ouder" } }), "ouder.ifcgis");
+    expect(saveKinds(projectDocument())).toEqual(["ifcx", "ifcgeo", "ifcgis"]);
   });
 
   it("blijft gelijk aan de voorbeelden die de Rust-lezer leest", async () => {

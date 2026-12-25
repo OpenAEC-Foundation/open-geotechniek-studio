@@ -14,6 +14,8 @@ import {
 import { scheduleIfcGenerate, schedulePdfPreview, showDocuments, useCptStore, type AppDocument, type ProjectDocument } from "../store/useCptStore";
 import type { Bore } from "../types/bore";
 import type { Cpt, ProjectMeta } from "../types/cpt";
+import { noteRecentFile } from "../hooks/useRecentFiles";
+import { schemaOfText } from "../ifcx/schema";
 import commands from "./commands.json";
 import { changed, mergedDrawing, same } from "./drawing";
 import * as module from "./module";
@@ -327,6 +329,7 @@ async function giveDrawing(id: string, link: Link) {
 // ── Van de module naar het scherm ───────────────────────────────
 
 /** Toon wat er in de sessie staat. */
+const noted = new Map<string, string>();
 function show() {
   if (giving || !started) return;
   showing = true;
@@ -348,6 +351,11 @@ function show() {
     // De sessie zette zelf een ander tabblad vooraan, zoals bij openen of sluiten.
     if (state.front !== seenFront && front) useCptStore.setState((s) => (s.activeDocId === front ? s : showDocuments(s.documents, front)));
     seenFront = state.front;
+    // Geopend of opgeslagen: bovenaan de recente bestanden, met de schemaversie die het bestand noemt.
+    if (inApp) for (const { id, opened } of snapshot()) if (opened && noted.get(id) !== opened.text) {
+      noted.set(id, opened.text);
+      void noteRecentFile(opened.path, schemaOfText(opened.text)).catch(() => {});
+    }
     useCptStore.setState((s) => {
       let other = false;
       const next = s.documents.map((doc) => {

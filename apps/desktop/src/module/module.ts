@@ -155,8 +155,9 @@ function payload(): Json {
 }
 
 export function write(kind: string): string {
-  const layout = origin.layouts.get(kind) ?? (kind === "ifcx" ? { kind: "nodes" as const } : null);
-  if (!layout) throw new Error(`Een nieuw bestand gaat in .ifcx; .${kind} wordt alleen bijgewerkt als het project eruit komt.`);
+  // Een nieuw .ifcgeo heeft dezelfde inhoud als .ifcx, zodat een ander programma er het funderingsadvies uit leest.
+  const layout = origin.layouts.get(kind) ?? (kind === "ifcx" || kind === "ifcgeo" ? { kind: "nodes" as const } : null);
+  if (!layout) throw new Error(`Een nieuw bestand gaat in .ifcx of .ifcgeo; .${kind} wordt alleen bijgewerkt als het project eruit komt.`);
   // Het berekende advies gaat mee voor andere tools; bij het openen rekent deze module het zelf weer uit.
   if (layout.kind === "nodes") {
     const text = nodesText(writeNodes({ ...payload(), advice: projectAdvice(project.calculations, project.cpts) }, paths));

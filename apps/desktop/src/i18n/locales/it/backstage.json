@@ -62,6 +62,8 @@
     "openTitle": "Apri",
     "openAnyHint": "Prova CPT (GEF / BRO-XML) o progetto/prova (.ifcx): ogni file si apre in una propria scheda",
     "noRecent": "Nessun file recente",
-    "remove": "Rimuovi"
+    "remove": "Rimuovi",
+    "schema": "Schema IFCX {{version}}",
+    "noSchema": "Senza versione dello schema"
   }
 }

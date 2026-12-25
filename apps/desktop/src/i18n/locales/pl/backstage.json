@@ -62,6 +62,8 @@
     "openTitle": "Otwórz",
     "openAnyHint": "Sondowanie CPT (GEF / BRO-XML) lub projekt/sondowanie (.ifcx) — każdy plik otwiera się w osobnej karcie",
     "noRecent": "Brak ostatnich plików",
-    "remove": "Usuń"
+    "remove": "Usuń",
+    "schema": "Schemat IFCX {{version}}",
+    "noSchema": "Bez wersji schematu"
   }
 }
