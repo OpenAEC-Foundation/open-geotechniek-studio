@@ -13,6 +13,7 @@
  * geen filter-keuze toe.
  */
 
+import { IS_PLATFORM } from "./buildMode";
 export type MimeAcceptMap = Record<string, string[]>;
 
 /** True als de moderne File System Access API (showSaveFilePicker)
@@ -47,6 +48,7 @@ export interface BrowserTarget {
 
 /** Laat de gebruiker een bestand kiezen; zonder keuzevenster wordt het een download. Geeft null bij annuleren. */
 export async function chooseBrowserTarget(suggestedName: string, mimeAccept?: MimeAcceptMap): Promise<BrowserTarget | null> {
+  if (IS_PLATFORM) return { name: suggestedName, write: async (blob) => downloadBlobAsFile(blob, suggestedName) };
   const handle = await pickHandle(suggestedName, mimeAccept);
   if (handle === null) return null;
   if (!handle) return { name: suggestedName, write: async (blob) => downloadBlobAsFile(blob, suggestedName) };

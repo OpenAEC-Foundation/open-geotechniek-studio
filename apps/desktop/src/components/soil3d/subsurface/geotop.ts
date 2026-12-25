@@ -1,3 +1,4 @@
+import { publicDataFetch as fetch } from "../../../utils/publicDataFetch";
 // GeoTOP (TNO): 3D-voxelmodel van de ondiepe ondergrond, 100 × 100 × 0,5 m, via OPeNDAP (open, CC-BY).
 // Per voxel de meest waarschijnlijke lithoklasse. De coördinaten in het bestand zijn het midden van de voxel.
 import type { Bbox } from "./regis";

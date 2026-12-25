@@ -1,3 +1,4 @@
+import { publicDataFetch as fetch } from "./publicDataFetch";
 import type { Cpt } from "../types/cpt";
 import type { jsPDF } from "jspdf";
 export function overviewBounds(cpts: Cpt[], basemap: boolean) {

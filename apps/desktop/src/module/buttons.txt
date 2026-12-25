@@ -86,6 +86,7 @@ src/ErrorBoundary.tsx # about the screen # about the screen: starts the app, or 
 src/magnetometer/MagnetometerRibbonGroup.tsx # not yet # not yet: needs magnetometer.update
 src/magnetometer/MagnetometerView.tsx # not yet # not yet: needs magnetometer.update
 src/main.tsx # about the screen # about the screen: starts the app, or shows an error
+src/mcp/useSupercloud.ts # about the screen: keeps a dropped file from replacing the page
 src/meetwaarden/MeetwaardenDialog.tsx # not yet # not yet: needs cpt.update for the measured values and what is left out
 src/sondeerbedrijf/CompanyDialog.tsx # not yet # not yet: needs settings.* for what belongs to this computer
 src/sondeerbedrijf/SondeerbedrijfTab.tsx # not yet # not yet: needs settings.* for what belongs to this computer

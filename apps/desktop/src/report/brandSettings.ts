@@ -7,6 +7,7 @@
 import { load, type Store } from "@tauri-apps/plugin-store";
 import { getSetting, setSetting } from "../store";
 import { IS_TAURI } from "../utils/platform";
+import { IS_PLATFORM } from "../utils/buildMode";
 import { reportBrand, type ReportBrand } from "./reportBrand";
 import { applyStyle, chosenStyle, cloudStatus, fetchStyle } from "./companyBrand";
 
@@ -22,13 +23,15 @@ async function brandStore() {
 
 export async function getOwnBrand(): Promise<Partial<ReportBrand>> {
   try {
+    if (IS_PLATFORM) return getSetting<Partial<ReportBrand>>("brand.own", {});
     if (IS_TAURI) return (await (await brandStore()).get<Partial<ReportBrand>>(KEY_OWN)) ?? {};
     return JSON.parse(window.localStorage.getItem(BROWSER_KEY) ?? "{}");
   } catch { return {}; }
 }
 
 export async function saveOwnBrand(brand: Partial<ReportBrand>) {
-  if (IS_TAURI) await (await brandStore()).set(KEY_OWN, brand);
+  if (IS_PLATFORM) await setSetting("brand.own", brand);
+  else if (IS_TAURI) await (await brandStore()).set(KEY_OWN, brand);
   else window.localStorage.setItem(BROWSER_KEY, JSON.stringify(brand));
   if ((await getBrandMode()) === "eigen") reportBrand.getState().setBrand(brand, "Eigen huisstijl");
 }
@@ -58,6 +61,7 @@ export async function applyBrandMode(mode: BrandMode) {
 
 /** Bij het starten van de app: eerst wat op schijf staat, daarna stil bijwerken als de gebruiker is ingelogd. */
 export async function initBrand() {
+  if (IS_PLATFORM) { await applyBrandMode("standaard"); return; }
   try {
     const mode = await getBrandMode();
     await applyBrandMode(mode);

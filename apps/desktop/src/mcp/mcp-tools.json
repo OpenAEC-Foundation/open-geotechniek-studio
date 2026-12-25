@@ -1,0 +1,228 @@
+[
+  {
+    "name": "geotechniek_get_state",
+    "description": "Read the open documents, project and calculation state.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "bevestigen": false
+  },
+  {
+    "name": "geotechniek_get_cpt",
+    "description": "Read a page of CPT measurements (at most 200); source metadata stays in the document.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 100
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "bevestigen": false
+  },
+  {
+    "name": "geotechniek_get_calculation",
+    "description": "Read an existing calculation and its results.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "bevestigen": false
+  },
+  {
+    "name": "geotechniek_get_capacity_table",
+    "description": "Read Rc;net;d per CPT, size and toe level for an existing calculation.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "bevestigen": false
+  },
+  {
+    "name": "geotechniek_select_document",
+    "description": "Activate an already opened document.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "bevestigen": true
+  },
+  {
+    "name": "geotechniek_show_view",
+    "description": "Show a Studio view.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "view": {
+          "type": "string",
+          "enum": [
+            "home",
+            "map",
+            "report",
+            "drawing",
+            "calculations",
+            "model3d",
+            "ifc"
+          ]
+        }
+      },
+      "required": [
+        "view"
+      ],
+      "additionalProperties": false
+    },
+    "bevestigen": true
+  },
+  {
+    "name": "geotechniek_new_project",
+    "description": "Create a new project only when the user requests one.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "bevestigen": true
+  },
+  {
+    "name": "geotechniek_set_project_meta",
+    "description": "Update the active project metadata.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "patch": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "patch"
+      ],
+      "additionalProperties": false
+    },
+    "bevestigen": true
+  },
+  {
+    "name": "geotechniek_add_calculation",
+    "description": "Add a concept bearing-capacity calculation to the active project.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "moduleId": {
+          "type": "string",
+          "enum": [
+            "pile-bearing-capacity"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "input": {
+          "type": "object"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "bevestigen": true
+  },
+  {
+    "name": "geotechniek_update_calculation",
+    "description": "Update an existing calculation.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "patch": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "patch"
+      ],
+      "additionalProperties": false
+    },
+    "bevestigen": true
+  },
+  {
+    "name": "geotechniek_select_calculation",
+    "description": "Select a calculation and its view.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "view": {
+          "type": "string",
+          "enum": [
+            "sheet",
+            "model",
+            "table",
+            "print",
+            "settings"
+          ]
+        },
+        "cptId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "bevestigen": true
+  }
+]

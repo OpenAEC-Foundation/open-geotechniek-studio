@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { IS_TAURI } from "../utils/platform";
-import { executeStudioTool } from "./studioTools";
 import { activeIfcxSource } from "../ifcx/exportActive";
 import { buildPlatformExport, cptReport, listPlatformProjects, pushPlatformExport, type PlatformPlacement } from "../ifcx/platformExport";
 
@@ -27,6 +26,7 @@ async function run(call: BridgeCall, changeView: (view: string) => void): Promis
     const files = await pushPlatformExport(result, address, target);
     return { project: target.label, title: source.meta.title, open: open.cpts.length, withoutPosition: source.cpts.filter((c) => !c.position).map((c) => c.id), cpts: result.cpts, reports: result.reports, files, model: result.files[0].name };
   }
+  const { executeStudioTool } = await import("./studioTools");
   return executeStudioTool(call.tool, args, changeView);
 }
 

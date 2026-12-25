@@ -1,3 +1,4 @@
+import { publicDataFetch as fetch } from "../utils/publicDataFetch";
 import type { Diagnostic } from "../validation/report";
 import { readSourceFile } from "../utils/sourceEncoding";
 import { withMarkers } from "../components/chart/markers";

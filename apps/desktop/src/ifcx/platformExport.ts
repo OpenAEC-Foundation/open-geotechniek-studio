@@ -11,6 +11,7 @@
 //    gebouwmodel: de RD-coördinaten van de oorsprong van dat model, de draaiing
 //    van zijn x-as en de NAP-hoogte van zijn nulpeil. Zonder plaatsing blijft
 //    het model rond zijn eigen RD-referentiepunt staan, met z in m NAP.
+import { publicDataFetch as fetch } from "../utils/publicDataFetch";
 import type { Cpt } from "../types/cpt";
 import { documentIfcx, stringifyIfcx, type IfcxSource } from "./documentIfcx";
 import type { IfcxDocument, IfcxEntry } from "./projectIfcx";

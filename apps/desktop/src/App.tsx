@@ -43,6 +43,9 @@ import "./themes.css";
 import "./App.css";
 import "./styles/shell.css";
 import { OaIcon } from "./components/icons/oaIcon";
+import { IS_PLATFORM } from "./utils/buildMode";
+import { siteHost } from "./utils/siteHost";
+import { useSupercloud } from "./mcp/useSupercloud";
 
 /**
  * Detached window — shows only one view, no ribbon/backstage/etc.
@@ -107,6 +110,8 @@ function App() {
   const [theme, setTheme] = useState("light");
   const [activeView, setActiveView] = useState("default");
   useStudioMcp(setActiveView);
+  const setHostTheme = useCallback((value: string) => setTheme(applyTheme(value)), []);
+  useSupercloud(setActiveView, setHostTheme);
   useStudioBridge(setActiveView);
 
   // Start sidebar — shown only on first launch.
@@ -158,6 +163,7 @@ function App() {
   // File-objects die we via `file.text()` lezen.
   const [dragOver, setDragOver] = useState(false);
   useEffect(() => {
+    if (!IS_TAURI) return;
     const isOpenable = (path: string) =>
       /\.(gef|xml|ifcgis|ifcgeo|ifcx)$/i.test(path);
 
@@ -292,7 +298,7 @@ function App() {
   // — daar laten we de gebruiker zelf File → Open kiezen.
   const autoloadDoneRef = useRef(false);
   useEffect(() => {
-    if (IS_TAURI || autoloadDoneRef.current) return;
+    if (IS_TAURI || IS_PLATFORM || siteHost() || autoloadDoneRef.current) return;
     const docs = useCptStore.getState().documents;
     if (docs.length > 0) {
       autoloadDoneRef.current = true;
@@ -442,11 +448,11 @@ function App() {
       case "report":
         return <ReportPreview />;
       case "map":
-        return <MapView />;
+        return IS_PLATFORM ? <div className="placeholder"><p>{t("common:docs.externalData")}</p></div> : <MapView />;
       case "ifc":
         return <IfcView />;
       case "tekening":
-        return <SonderingstekeningView key={activeDocId ?? "empty"} />;
+        return IS_PLATFORM ? <div className="placeholder"><p>{t("common:docs.externalData")}</p></div> : <SonderingstekeningView key={activeDocId ?? "empty"} />;
       case "calculations":
         return <CalculationsView />;
       case "soil3d":
@@ -460,7 +466,7 @@ function App() {
     <>
       <TitleBar
         onSettingsClick={() => setSettingsOpen(true)}
-        onFeedbackClick={() => setFeedbackOpen(true)}
+        onFeedbackClick={() => { if (!IS_PLATFORM) setFeedbackOpen(true); }}
       />
       {dragOver && (
         <div className="drop-overlay">

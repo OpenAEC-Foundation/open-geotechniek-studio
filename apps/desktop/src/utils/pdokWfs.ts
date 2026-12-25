@@ -1,3 +1,4 @@
+import { publicDataFetch as fetch } from "./publicDataFetch";
 /**
  * Lightweight PDOK WFS GetFeature helper. Fetches GeoJSON-encoded
  * features within a lat/lon bounding box and returns the FeatureCollection

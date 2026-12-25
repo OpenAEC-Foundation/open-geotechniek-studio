@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import "./TitleBar.css";
 import { OaIcon } from "./icons/oaIcon";
+import { IS_TAURI } from "../utils/platform";
 
 interface TitleBarProps {
   onSettingsClick?: () => void;
@@ -25,6 +26,7 @@ function TitleBar({ onSettingsClick, onFeedbackClick }: TitleBarProps) {
   }, []);
 
   useEffect(() => {
+    if (!IS_TAURI) return;
     import("@tauri-apps/api/app")
       .then(({ getVersion }) => getVersion())
       .then(setAppVersion)
@@ -40,6 +42,7 @@ function TitleBar({ onSettingsClick, onFeedbackClick }: TitleBarProps) {
   }, [getWindow]);
 
   useEffect(() => {
+    if (!IS_TAURI) return;
     updateMaximizedState();
 
     let cleanup: (() => void) | undefined;
@@ -56,6 +59,7 @@ function TitleBar({ onSettingsClick, onFeedbackClick }: TitleBarProps) {
   const handleClose = async () => (await getWindow()).close();
 
   const handleDoubleClick = async (e: React.MouseEvent) => {
+    if (!IS_TAURI) return;
     if ((e.target as HTMLElement).closest(".titlebar-button")) return;
     (await getWindow()).toggleMaximize();
   };
@@ -122,14 +126,17 @@ function TitleBar({ onSettingsClick, onFeedbackClick }: TitleBarProps) {
       </span>
 
       <div className="titlebar-controls">
-        <button
-          className="send-feedback-btn"
-          onClick={onFeedbackClick}
-          tabIndex={-1}
-        >
-          {t("sendFeedback")}
-        </button>
-        <button
+        {/* De SuperCloud heeft een eigen feedbackknop; in de werkplekbouw geen eigen knop. */}
+        {import.meta.env.MODE !== "platform" && (
+          <button
+            className="send-feedback-btn"
+            onClick={onFeedbackClick}
+            tabIndex={-1}
+          >
+            {t("sendFeedback")}
+          </button>
+        )}
+        {IS_TAURI && <><button
           className="titlebar-button titlebar-minimize"
           onClick={handleMinimize}
           aria-label={t("minimize")}
@@ -158,7 +165,7 @@ function TitleBar({ onSettingsClick, onFeedbackClick }: TitleBarProps) {
           tabIndex={-1}
         >
           <OaIcon id="window.close" />
-        </button>
+        </button></>}
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { publicDataFetch as fetch } from "../../utils/publicDataFetch";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import proj4 from "proj4";

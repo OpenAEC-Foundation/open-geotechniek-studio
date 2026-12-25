@@ -1,3 +1,5 @@
+import { publicDataFetch as fetch } from "../../utils/publicDataFetch";
+import { IS_PLATFORM } from "../../utils/buildMode";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import "./ReleaseNotesPanel.css";
@@ -31,6 +33,7 @@ export function ReleaseNotesPanel() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (IS_PLATFORM) { setReleases(FALLBACK_RELEASES); return; }
     let aborted = false;
     (async () => {
       // Try cache first

@@ -4,6 +4,8 @@ import "./StatusBar.css";
 import { useReportBrand } from "../report/useReportBrand";
 import { openSettings } from "./settings/SettingsDialog";
 import { StudioMcpIndicator } from "../mcp/StudioMcpIndicator";
+import { DocsStatus } from "./DocsStatus";
+import { IS_PLATFORM } from "../utils/buildMode";
 
 /**
  * Status bar — shows hovered CPT values on the right, opened-CPT count on the left.
@@ -26,7 +28,7 @@ export default function StatusBar() {
         </div>
       </div>
 
-      <div className="status-bar-center" />
+      <div className="status-bar-center"><DocsStatus /></div>
 
       <div className="status-bar-right">
         <div className="status-hover-values">
@@ -69,7 +71,7 @@ export default function StatusBar() {
         <button type="button" className="status-item status-brand" title={t("settings:brand.statusTitle")} onClick={() => openSettings("brand")}>
           {t("settings:brand.status", { name: brand })}
         </button>
-        <StudioMcpIndicator />
+        {IS_PLATFORM ? <span role="status">{t("mcp.available")}</span> : <StudioMcpIndicator />}
       </div>
     </div>
   );

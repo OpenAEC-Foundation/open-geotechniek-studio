@@ -1,5 +1,9 @@
 import { decodeSource } from "./sourceEncoding";
+import { kiesUitDocs, siteHost } from "./siteHost";
 import type { Diagnostic } from "../validation/report";
+import type { DocsDocument } from "./siteHost";
+import { IS_PLATFORM } from "./buildMode";
+import i18next from "i18next";
 /**
  * Browser-fallback voor `@tauri-apps/plugin-dialog` open() — gebruikt
  * een verborgen `<input type="file">` zodat de webversie van de app
@@ -17,6 +21,7 @@ import type { Diagnostic } from "../validation/report";
  */
 
 export interface BrowserPickedFile {
+  docs?: DocsDocument;
   /** Originele bestandsnaam zoals de gebruiker 'm geselecteerd heeft. */
   name: string;
   diagnostics?: Diagnostic[];
@@ -36,6 +41,10 @@ export interface BrowserPickOptions {
  * Resolves met een (lege) array bij annulering.
  */
 export function pickFiles(opts: BrowserPickOptions = {}): Promise<BrowserPickedFile[]> {
+  // In de SuperCloud-werkplek: kiezen uit dezelfde map in Docs (utils/siteHost.ts).
+  const host = siteHost();
+  if (host) return kiesUitDocs(host, opts.accept);
+  if (IS_PLATFORM) return Promise.reject(new Error(i18next.t("common:docs.unavailable")));
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";

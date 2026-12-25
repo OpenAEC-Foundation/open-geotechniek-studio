@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useCptStore } from "../../store/useCptStore";
 import LocationMiniMap from "./LocationMiniMap";
 import { zoneName } from "../../utils/soilZones";
+import { IS_PLATFORM } from "../../utils/buildMode";
 
 const ROBERTSON_ZONES = [
   { number: 1, name: "Gevoelig fijnkorrelig",  color: "#00BCD4" },
@@ -31,7 +32,7 @@ export default function RightPanel() {
 
   return (
     <div className="right-panel-body">
-      {hasGeoCpt && (
+      {hasGeoCpt && !IS_PLATFORM && (
         <section className="right-panel-section">
           <h3 className="right-panel-title">{t("location", "Locatie")}</h3>
           <LocationMiniMap cpts={cpts} activeId={activeId} />

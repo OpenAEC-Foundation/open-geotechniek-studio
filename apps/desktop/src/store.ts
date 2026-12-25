@@ -1,5 +1,7 @@
 import { load, type Store } from "@tauri-apps/plugin-store";
 import { IS_TAURI } from "./utils/platform";
+import { IS_PLATFORM } from "./utils/buildMode";
+import { siteHost } from "./utils/siteHost";
 
 /**
  * App-wide key/value preferences store.
@@ -26,6 +28,13 @@ async function getStore(): Promise<Store> {
 }
 
 export async function getSetting<T>(key: string, fallback: T): Promise<T> {
+  const host = siteHost();
+  if (host || IS_PLATFORM) {
+    if (key === "language" && host?.taal) return host.taal as T;
+    if (key === "theme" && host?.thema) return host.thema as T;
+    try { return (await host?.settings?.get(key)) as T ?? fallback; }
+    catch { return fallback; }
+  }
   if (IS_TAURI) {
     try {
       const store = await getStore();
@@ -46,6 +55,12 @@ export async function getSetting<T>(key: string, fallback: T): Promise<T> {
 }
 
 export async function setSetting<T>(key: string, value: T): Promise<void> {
+  const host = siteHost();
+  if (host || IS_PLATFORM) {
+    // Let callers surface a host failure; never silently persist to another account's browser.
+    await host?.settings?.set(key, value);
+    return;
+  }
   if (IS_TAURI) {
     try {
       const store = await getStore();
