@@ -56,7 +56,7 @@
     "clearAll": "Limpar tudo",
     "justNow": "Agora mesmo",
     "openTitle": "Abrir",
-    "openAnyHint": "Ensaio CPT (GEF / BRO-XML) ou projeto/ensaio (.ifcgeo) — cada ficheiro abre no seu próprio separador",
+    "openAnyHint": "Ensaio CPT (GEF / BRO-XML) ou projeto/ensaio (.ifcx) — cada ficheiro abre no seu próprio separador",
     "noRecent": "Sem ficheiros recentes",
     "remove": "Remover"
   }

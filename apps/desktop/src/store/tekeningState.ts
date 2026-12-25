@@ -28,6 +28,7 @@
  * expliciet in lat/lon.
  */
 
+import { stableUuid } from "../ifcx/projectIfcx";
 import { resolveSoort, soortHasFriction, type SonderingSoort } from "../components/panels/tekening/sonderingSoort";
 
 export interface TekeningMarker {
@@ -72,6 +73,8 @@ export interface TekeningLine {
   lon1: number;
   lat2: number;
   lon2: number;
+  /** Eigen kleur; zonder geldt de kleur van het soort lijn. */
+  color?: string;
 }
 
 export interface TekeningCoordTag {
@@ -105,6 +108,8 @@ export interface TekeningOverlay {
   widthMeters: number;
   centerLat?: number;
   centerLon?: number;
+  /** Draaiing in graden, met de klok mee. */
+  rotation?: number;
 }
 
 export interface TekeningTitleBlock {
@@ -138,12 +143,14 @@ export interface TekeningFullState {
   /** Tekst-opmerkingen (optioneel). */
   notes?: TekeningNote[];
   overlay: TekeningOverlay | null;
+  /** Eigen logo in het titelblok, als data-URL. */
+  logo?: string;
   titleBlock: TekeningTitleBlock;
 }
 
 let latest: TekeningFullState | null = null;
 const latestByDocument = new Map<string, TekeningFullState>();
-let pendingRestore: TekeningFullState | null = null;
+let pendingRestore: { documentId?: string; state: TekeningFullState } | null = null;
 
 export function setLatestTekening(state: TekeningFullState, documentId?: string | null): void {
   latest = state;
@@ -155,8 +162,14 @@ export function getLatestTekening(documentId?: string): TekeningFullState | null
   return latest;
 }
 
-export function setPendingTekeningRestore(state: TekeningFullState | null): void {
-  pendingRestore = state;
+/** Een project is (opnieuw) geopend: de tekening van het scherm hoort niet meer bij het bestand. */
+export function forgetTekening(documentId: string): void {
+  latestByDocument.delete(documentId);
+  if (pendingRestore?.documentId === documentId) pendingRestore = null;
+}
+
+export function setPendingTekeningRestore(state: TekeningFullState | null, documentId?: string): void {
+  pendingRestore = state && { state, documentId };
 }
 
 /**
@@ -165,8 +178,10 @@ export function setPendingTekeningRestore(state: TekeningFullState | null): void
  * restores its tekening, and a subsequent re-mount doesn't re-apply
  * stale data.
  */
-export function consumePendingTekeningRestore(): TekeningFullState | null {
-  const r = pendingRestore;
+export function consumePendingTekeningRestore(documentId?: string): TekeningFullState | null {
+  // The drawing of another project stays waiting for that project.
+  if (pendingRestore?.documentId && pendingRestore.documentId !== documentId) return null;
+  const r = pendingRestore?.state ?? null;
   pendingRestore = null;
   return r;
 }
@@ -211,6 +226,7 @@ export function tekeningStateToIfcgis(s: TekeningFullState): unknown {
       lon1: l.lon1,
       lat2: l.lat2,
       lon2: l.lon2,
+      ...(l.color ? { color: l.color } : {}),
     })),
     coord_tags: s.coordTags.map((c) => ({
       id: c.id,
@@ -218,6 +234,13 @@ export function tekeningStateToIfcgis(s: TekeningFullState): unknown {
       lon: c.lon,
       ...(c.label ? { label: c.label } : {}),
     })),
+    vlakken: (s.vlakken ?? []).map((v) => ({
+      id: v.id,
+      points: v.points.map((p) => ({ lat: p.lat, lon: p.lon })),
+      fill_color: v.fillColor,
+      stroke_color: v.strokeColor,
+    })),
+    notes: (s.notes ?? []).map((n) => ({ id: n.id, lat: n.lat, lon: n.lon, text: n.text })),
     overlay: s.overlay
       ? {
           id: s.overlay.id,
@@ -231,8 +254,10 @@ export function tekeningStateToIfcgis(s: TekeningFullState): unknown {
           ...(s.overlay.centerLon !== undefined
             ? { center_lon: s.overlay.centerLon }
             : {}),
+          ...(s.overlay.rotation ? { rotation: s.overlay.rotation } : {}),
         }
       : null,
+    ...(s.logo ? { logo: s.logo } : {}),
   };
 }
 
@@ -287,6 +312,7 @@ export function tekeningStateFromIfcgis(j: unknown): TekeningFullState | null {
       lon1: Number(l.lon1),
       lat2: Number(l.lat2),
       lon2: Number(l.lon2),
+      color: typeof l.color === "string" ? l.color : undefined,
     }),
   );
   const coordTags = (Array.isArray(t.coord_tags) ? t.coord_tags : []).map(
@@ -297,6 +323,15 @@ export function tekeningStateFromIfcgis(j: unknown): TekeningFullState | null {
       label: typeof c.label === "string" ? c.label : undefined,
     }),
   );
+  const vlakken = (Array.isArray(t.vlakken) ? t.vlakken : []).map((v: Record<string, unknown>) => ({
+    id: String(v.id),
+    points: (Array.isArray(v.points) ? v.points : []).map((p: Record<string, unknown>) => ({ lat: Number(p.lat), lon: Number(p.lon) })),
+    fillColor: String(v.fill_color ?? ""),
+    strokeColor: String(v.stroke_color ?? ""),
+  }));
+  const notes = (Array.isArray(t.notes) ? t.notes : []).map((n: Record<string, unknown>) => ({
+    id: String(n.id), lat: Number(n.lat), lon: Number(n.lon), text: String(n.text ?? ""),
+  }));
   const overlayObj = t.overlay as Record<string, unknown> | null | undefined;
   const overlay = overlayObj
     ? {
@@ -315,6 +350,7 @@ export function tekeningStateFromIfcgis(j: unknown): TekeningFullState | null {
           typeof overlayObj.center_lon === "number"
             ? overlayObj.center_lon
             : undefined,
+        rotation: Number(overlayObj.rotation) || undefined,
       }
     : null;
   return {
@@ -329,7 +365,10 @@ export function tekeningStateFromIfcgis(j: unknown): TekeningFullState | null {
     rasters,
     lines,
     coordTags,
+    vlakken,
+    notes,
     overlay,
+    logo: typeof t.logo === "string" ? t.logo : undefined,
     titleBlock: {
       project: "",
       projectNumber: "",
@@ -413,15 +452,8 @@ export interface DeliverableInput {
   activeLayerIds: string[];
 }
 
-/** Minimal IFC-compatible 22-char GUID, gegenereerd uit timestamp +
- *  random. Niet strikt IFC-spec (die wil base64-encoded 128-bit), maar
- *  uniek genoeg voor onze deliverable-snapshots — downstream-tools
- *  treat het als een opaque string. */
-function makeGuid(): string {
-  const ts = Date.now().toString(36).padStart(8, "0");
-  const rnd = Math.random().toString(36).slice(2, 16).padStart(14, "0");
-  return (ts + rnd).slice(0, 22);
-}
+/** GUID van 22 tekens. Hetzelfde object houdt dezelfde, zodat opslaan zonder wijziging niets wijzigt. */
+const makeGuid = (kind: string, id: string) => stableUuid(`deliverable:${kind}:${id}`).replace(/-/g, "").slice(0, 22);
 
 export function buildDeliverable(input: DeliverableInput): unknown {
   const { projectName, projectNumber, tek, activeLayerIds } = input;
@@ -433,7 +465,7 @@ export function buildDeliverable(input: DeliverableInput): unknown {
         m.kind === "bore"
           ? "IfcAnnotation/Boring"
           : "IfcAnnotation/Sondering",
-      guid: makeGuid(),
+      guid: makeGuid("marker", m.id),
       name: m.id,
       geometry: [[m.lat, m.lon]],
       properties: {
@@ -446,7 +478,7 @@ export function buildDeliverable(input: DeliverableInput): unknown {
   for (const r of tek.rasters) {
     annotations.push({
       ifc_class: "IfcAnnotation/Raster",
-      guid: makeGuid(),
+      guid: makeGuid("raster", r.id),
       name: r.id,
       geometry: [[r.centerLat, r.centerLon]],
       properties: {
@@ -465,7 +497,7 @@ export function buildDeliverable(input: DeliverableInput): unknown {
         l.kind === "dimension"
           ? "IfcAnnotation/Dimension"
           : "IfcAnnotation/Line",
-      guid: makeGuid(),
+      guid: makeGuid("line", l.id),
       name: l.id,
       geometry: [
         [l.lat1, l.lon1],
@@ -478,7 +510,7 @@ export function buildDeliverable(input: DeliverableInput): unknown {
   for (const c of tek.coordTags) {
     annotations.push({
       ifc_class: "IfcAnnotation/CoordTag",
-      guid: makeGuid(),
+      guid: makeGuid("coordTag", c.id),
       name: c.id,
       geometry: [[c.lat, c.lon]],
       properties: { label: c.label ?? null },
@@ -488,7 +520,7 @@ export function buildDeliverable(input: DeliverableInput): unknown {
   if (tek.overlay && tek.overlay.centerLat != null && tek.overlay.centerLon != null) {
     annotations.push({
       ifc_class: "IfcGeographicElement/Overlay",
-      guid: makeGuid(),
+      guid: makeGuid("overlay", tek.overlay.id),
       name: tek.overlay.name,
       geometry: [[tek.overlay.centerLat, tek.overlay.centerLon]],
       properties: {
@@ -500,7 +532,7 @@ export function buildDeliverable(input: DeliverableInput): unknown {
   }
   return {
     ifc_class: "IfcDrawingSheet",
-    guid: makeGuid(),
+    guid: makeGuid("sheet", projectName),
     name: `${projectName || "Situatietekening"} — Situatietekening`,
     paper_size: tek.paperSize,
     orientation: "landscape",

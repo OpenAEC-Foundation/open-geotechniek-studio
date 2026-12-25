@@ -31,3 +31,9 @@ Three.js
 - MIT License; the complete notice is included in the frontend at
   licenses/three-MIT.txt, available offline in the desktop frontend as well.
 - Used for the interactive pile geometry and spring selection.
+
+openaec-file
+- Source: OpenAEC Blueprint (OpenAEC Foundation), copied unchanged to openaec/crates/openaec-file;
+  apps/desktop/src/openaec-kit holds its WebAssembly build and TypeScript side.
+- Uses ifcx-save: https://github.com/OpenAEC-Foundation/ifcx
+- License: LGPL-3.0-only, https://www.gnu.org/licenses/lgpl-3.0.txt

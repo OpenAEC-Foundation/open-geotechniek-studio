@@ -7,8 +7,8 @@
   },
   "drop": {
     "openFailed": "Nie można otworzyć {{name}}: {{message}}",
-    "hint": "Upuść, aby otworzyć — GEF, BRO XML lub .ifcgeo",
-    "browserOpenFailed": "Nie udało się otworzyć {{name}} w trybie przeglądarki:\n{{message}}\n\nWskazówka: BHR-GT XML, GMW XML i GEF działają w przeglądarce. Do BRO CPT XML i plików projektu potrzebna jest wersja desktopowa."
+    "hint": "Upuść, aby otworzyć — GEF, BRO XML lub .ifcx",
+    "browserOpenFailed": "Nie udało się otworzyć {{name}} w trybie przeglądarki:\n{{message}}"
   },
   "errorBoundary": {
     "title": "⚠ Awaria renderowania React — ErrorBoundary najwyższego poziomu",
@@ -18,7 +18,8 @@
     "componentStack": "Stos komponentów"
   },
   "backstage": {
-    "noProject": "Brak aktywnego projektu — otwórz lub utwórz projekt .ifcgeo.",
+    "noProject": "Brak aktywnego projektu — otwórz lub utwórz projekt.",
+    "savedMerged": "Zapisano. Ktoś inny również zmienił ten plik; jego zmiany zostały zachowane. Otwórz plik ponownie, aby je zobaczyć.",
     "projectFilter": "Plik Open Geotechniek Studio",
     "saveFailed": "Zapis nie powiódł się: {{error}}",
     "geoObjectFilter": "Obiekt geotechniczny (.ifcgeo)",
@@ -26,7 +27,7 @@
     "snapshotSaveFailed": "Zapis migawki nie powiódł się: {{error}}",
     "gefExportStopped": "Eksport GEF przerwany: {{error}}",
     "broBrowserUnavailable": "Generowanie nowej dostawy BRO jest dostępne tylko przez starszy eksport desktopowy. Użyj GEF lub migawki JSON, aby wykonać eksport wierny źródłu.",
-    "browserOpenFailed": "Nie udało się otworzyć {{name}} w trybie przeglądarki:\n{{message}}\n\nWskazówka: BHR-GT XML, GMW XML, GEF i BRO CPT XML działają w przeglądarce. Do plików projektu .ifcgeo/.ifcgis potrzebna jest wersja desktopowa.",
+    "browserOpenFailed": "Nie udało się otworzyć {{name}} w trybie przeglądarki:\n{{message}}",
     "openFailed": "Nie udało się otworzyć {{name}}: {{message}}",
     "minutesAgo": "{{n}} min temu",
     "hoursAgo": "{{n}} godz. temu",
@@ -68,6 +69,9 @@
     "none": "Nie znaleziono wydań"
   },
   "store": {
+    "newerSubsurface": "Ten plik zawiera dane podłoża z nowszej wersji. Zaktualizuj aplikację, aby je zmienić.",
+    "foreignContent": "Ten plik zawiera dane innego oprogramowania, które nie mieszczą się w tym formacie. Zapisz go jako .ifcx.",
+    "notSaved": "Nic nie zapisano.",
     "noProject": "Brak aktywnego projektu.",
     "noProjectForBro": "Brak aktywnego projektu — nie można dodać sondowania BRO.",
     "dissipationWithoutCpt": "{{file}} to test dysypacji należący do sondowania {{parent}}. Najpierw otwórz to sondowanie lub projekt, który je zawiera, a następnie dodaj test dysypacji.",

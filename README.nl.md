@@ -40,7 +40,7 @@ Er is nog geen ingebouwde updater: installeer een nieuwe versie over de oude hee
 ## Waarom deze app?
 
 - **Vrij en open.** MIT-licentie. Geen licentiekosten, geen account, geen lock-in.
-- **Open formaten.** GEF en BRO-XML erin, GEF, CSV en GeoJSON eruit; een heel project is één `.ifcgeo`-bestand (IFCX JSON) dat je zelf kunt lezen.
+- **Open formaten.** GEF en BRO-XML erin, GEF, CSV en GeoJSON eruit; een heel project is één `.ifcx`-bestand (IFC5 JSON) dat je zelf kunt lezen.
 - **BRO en PDOK op de kaart.** Laad met één klik de sonderingen en boringen in een gebied, op luchtfoto's, gebouwen, percelen en hoogtes.
 - **Rapporten die je kunt overdragen.** Voorblad, coördinatentabel, overzichtskaart en een pagina per sondering, in de huisstijl van OpenAEC.
 - **Berekeningen die je kunt nalopen.** Elke paalberekening toont de formule, de ingevulde waarden en de uitkomst, naast de invoer.
@@ -100,13 +100,13 @@ De ondersteunde paalsystemen en hun grenzen staan in [PAALSOORTEN.md](apps/deskt
 |---------|--------|----------------------|
 | **GEF** (`.gef`) | Ja | Ja, GEF-CPT 1.1.2 |
 | **BRO-XML** sondering en BHR-GT | Ja | Nee |
-| **Project** (`.ifcgeo`, IFCX JSON) | Ja | Ja |
+| **Project** (`.ifcx`) | Ja | Ja |
 | **IFCX** | Ja | Ja, experimentele momentopname |
 | **IFC4x3** (STEP) | Ja, om te bekijken | Nee: de oude export was niet schema-geldig en staat uit |
 | **CSV**, **GeoJSON** | Nee | Ja |
 | **PDF** | Nee | Ja: sonderingsrapport, situatietekening, paalrapporten |
 
-Een projectbestand bewaart de sonderingen, de importmeldingen, de situatietekening en de berekeningen. Oudere `.ifcgis`- en `.ifcx`-projecten blijven te openen.
+Een projectbestand bewaart de sonderingen, de importmeldingen, de situatietekening en de berekeningen, elk als eigen node. Wat andere software in het bestand zette, blijft bij het opslaan staan, net als wijzigingen die iemand anders er intussen in opsloeg. Oudere `.ifcgeo`- en `.ifcgis`-projecten blijven te openen en houden hun formaat; met **Opslaan als** worden ze `.ifcx`.
 
 ## MCP
 

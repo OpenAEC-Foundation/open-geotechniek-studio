@@ -52,6 +52,8 @@ uuid = { version = "1.23.1", features = ["v4"] }
 # cpt-core: CPT domain library (parsers, Robertson, layers, report).
 # openaec-core: production-grade PDF generator (V1/V2 schema).
 # openaec-engine: PDF rendering engine.
+# Saving a project without losing what someone else put in the file (from the OpenAEC Blueprint).
+openaec-file   = { path = "../../../openaec/crates/openaec-file" }
 cpt-core       = { path = "../../../../crates-warehouse/cpt-core" }
 openaec-core   = { path = "../../../../crates-warehouse/openaec-core" }
 openaec-engine = { path = "../../../../crates-warehouse/openaec-engine" }

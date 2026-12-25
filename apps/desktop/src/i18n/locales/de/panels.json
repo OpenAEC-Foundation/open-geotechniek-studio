@@ -60,12 +60,11 @@
     "copy": "JSON kopieren",
     "failed": "Vorschau konnte nicht erstellt werden:",
     "generating": "IFCX wird erzeugt…",
-    "hint": "Dies ist genau der Inhalt, der beim Speichern des Projekts in die <0>.ifcgis</0>-Datei geschrieben wird — JSON im Format IFC5-alpha (IFCX) mit den Entitäten IfcProject, IfcSite und IfcBorehole sowie Querverweisen über <1>path</1>.",
+    "hint": "Das schreibt die App für dieses Projekt in die Datei. Jede Sondierung, Bohrung, Berechnung und jedes Zeichnungsobjekt ist ein eigener Knoten. Was andere Software in die Datei geschrieben hat, bleibt beim Speichern erhalten und wird hier nicht gezeigt.",
     "noDoc": "Kein aktives Dokument — öffnen oder erstellen Sie ein Projekt, um eine IFCX-Vorschau zu sehen.",
     "projectOnly": "Die IFCX-Vorschau funktioniert nur für Projektdokumente. Für einzelne Sondierungen oder Bohrungen verwenden Sie den Tab IFC.",
     "size": "{{bytes}} Byte IFCX (IFC5 alpha)",
-    "tip": "Tipp: Die IFCX-Konvertierung erfordert die Funktion <0>to_ifcx_json</0> auf der Rust-Seite (ifcgis-0.4+). Starten Sie die Tauri-Dev-App neu, wenn Sie gerade einen neuen cpt-core-Build erstellt haben.",
-    "title": "IFCX-Vorschau — was in die .ifcgis-Datei geschrieben wird"
+    "title": "IFCX-Vorschau des Projekts"
   },
   "layerAnalysis": {
     "invalidDepth": "Quellpunkt {{n}}: ungültige oder abnehmende Tiefe wird für die Schichteninterpretation nicht verwendet.",
@@ -210,8 +209,8 @@
     "close": "Schließen",
     "cptMeta": "{{points}} Punkte · {{depth}} m Tiefe",
     "newProject": "Neues Projekt",
-    "noProject": "Kein aktives Projekt — öffnen oder erstellen Sie ein <0>.ifcgis</0>-Projekt.",
-    "noProjectHint": "Der aktive Tab ist eine einzelne Sondierung. Projektinfos (Titel, Auftraggeber, Standort, Sondierungsliste) gehören zu einem Projekt — erstellen Sie eines oder öffnen Sie eine vorhandene <0>.ifcgis</0>-Datei."
+    "noProject": "Kein aktives Projekt — öffnen oder erstellen Sie ein <0>.ifcx</0>-Projekt.",
+    "noProjectHint": "Der aktive Tab ist eine einzelne Sondierung. Projektinfos (Titel, Auftraggeber, Standort, Sondierungsliste) gehören zu einem Projekt — erstellen Sie eines oder öffnen Sie eine vorhandene <0>.ifcx</0>-Datei."
   },
   "reportPreview": {
     "chartScale": "Diagrammmaßstab",

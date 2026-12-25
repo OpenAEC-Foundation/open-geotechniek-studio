@@ -1,7 +1,6 @@
-import { invoke } from "@tauri-apps/api/core";
-import { markProjectSaved, newProjectDocument, openPathByExtension, addCptToActiveProject, openDocumentForPath, useCptStore } from "../store/useCptStore";
+import { newProjectDocument, openPathByExtension, addCptToActiveProject, openDocumentForPath, useCptStore } from "../store/useCptStore";
 import { readSourceFile } from "../utils/sourceEncoding";
-import { activeProjectPayload, projectNameFromFilename } from "../store/projectSerialization";
+import { saveProject } from "../store/projectSave";
 import { useCalculationsStore } from "../calc/framework/store";
 import { CALC_REGISTRY, getCalcModule } from "../calc/framework/registry";
 import { getPileType } from "../calc/modules/pile-bearing-capacity/catalog";
@@ -381,11 +380,8 @@ export async function executeStudioTool(tool: string, rawArgs: unknown, changeVi
     }
     case "studio_save_project": {
       keys(args, ["path"]); const path = filePath(args.path, true); const doc = project();
-      const payload = activeProjectPayload(doc.id);
-      const title = projectNameFromFilename(path);
-      await invoke("save_project_ifcgis_full", { path, payload: { ...payload, project: { ...payload.project, title } } });
-      markProjectSaved(doc.id, title, path, doc.meta.title);
-      return { path, documentId: doc.id, title };
+      const { title, merged } = await saveProject(doc.id, path);
+      return { path, documentId: doc.id, title, ...(merged ? { mergedChangesOfOthers: true } : {}) };
     }
     default: throw new Error(`Onbekende Studio MCP-opdracht: ${tool}`);
   }

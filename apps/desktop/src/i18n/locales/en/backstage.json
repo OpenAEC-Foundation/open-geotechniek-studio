@@ -56,7 +56,7 @@
     "clearAll": "Clear all",
     "justNow": "Just now",
     "openTitle": "Open",
-    "openAnyHint": "CPT (GEF / BRO-XML) or project/CPT (.ifcgeo) — each file opens in its own tab",
+    "openAnyHint": "CPT (GEF / BRO-XML) or project/CPT (.ifcx) — each file opens in its own tab",
     "noRecent": "No recent files",
     "remove": "Remove"
   }

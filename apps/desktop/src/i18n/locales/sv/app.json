@@ -7,8 +7,8 @@
   },
   "drop": {
     "openFailed": "Kunde inte öppna {{name}}: {{message}}",
-    "hint": "Släpp för att öppna — GEF, BRO-XML eller .ifcgeo",
-    "browserOpenFailed": "Det gick inte att öppna {{name}} i webbläsarläge:\n{{message}}\n\nTips: BHR-GT XML, GMW XML och GEF fungerar i webbläsaren. För BRO CPT-XML och projektfiler behöver du skrivbordsversionen."
+    "hint": "Släpp för att öppna — GEF, BRO-XML eller .ifcx",
+    "browserOpenFailed": "Det gick inte att öppna {{name}} i webbläsarläge:\n{{message}}"
   },
   "errorBoundary": {
     "title": "⚠ React-renderingskrasch — ErrorBoundary på toppnivå",
@@ -18,7 +18,8 @@
     "componentStack": "Komponentstack"
   },
   "backstage": {
-    "noProject": "Inget aktivt projekt — öppna eller skapa ett .ifcgeo-projekt.",
+    "noProject": "Inget aktivt projekt — öppna eller skapa ett projekt.",
+    "savedMerged": "Sparat. Någon annan har också ändrat den här filen; de ändringarna har behållits. Öppna filen igen för att se dem.",
     "projectFilter": "Open Geotechniek Studio-fil",
     "saveFailed": "Det gick inte att spara: {{error}}",
     "geoObjectFilter": "Geotekniskt objekt (.ifcgeo)",
@@ -26,7 +27,7 @@
     "snapshotSaveFailed": "Det gick inte att spara ögonblicksbilden: {{error}}",
     "gefExportStopped": "GEF-exporten stoppades: {{error}}",
     "broBrowserUnavailable": "Att skapa en ny BRO-leverans är bara möjligt via den äldre skrivbordsexporten. Använd GEF eller en JSON-ögonblicksbild för en källtrogen export.",
-    "browserOpenFailed": "Det gick inte att öppna {{name}} i webbläsarläge:\n{{message}}\n\nTips: BHR-GT XML, GMW XML, GEF och BRO CPT-XML fungerar i webbläsaren. För .ifcgeo/.ifcgis-projektfiler behöver du skrivbordsversionen.",
+    "browserOpenFailed": "Det gick inte att öppna {{name}} i webbläsarläge:\n{{message}}",
     "openFailed": "Det gick inte att öppna {{name}}: {{message}}",
     "minutesAgo": "för {{n}} min sedan",
     "hoursAgo": "för {{n}} h sedan",
@@ -68,6 +69,9 @@
     "none": "Inga versioner hittades"
   },
   "store": {
+    "newerSubsurface": "Den här filen har undergrundsdata från en nyare version. Uppdatera appen för att ändra dem.",
+    "foreignContent": "Den här filen innehåller data från annan programvara som inte ryms i detta format. Spara den som .ifcx.",
+    "notSaved": "Inget sparades.",
     "noProject": "Inget aktivt projekt.",
     "noProjectForBro": "Inget aktivt projekt — kan inte lägga till BRO-sonderingen.",
     "dissipationWithoutCpt": "{{file}} är ett dissipationsförsök till CPT {{parent}}. Öppna först den CPT:n eller projektet som innehåller den och lägg sedan till dissipationsförsöket.",

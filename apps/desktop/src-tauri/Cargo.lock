@@ -2300,6 +2300,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ifcx-save"
+version = "0.1.0"
+source = "git+https://github.com/OpenAEC-Foundation/ifcx?rev=c7c8ce4fc96405b897003f0a31a3a7bf5fd5d09f#c7c8ce4fc96405b897003f0a31a3a7bf5fd5d09f"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+]
+
+[[package]]
 name = "image"
 version = "0.25.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3422,6 +3432,7 @@ dependencies = [
  "lopdf 0.34.0",
  "openaec-core",
  "openaec-engine",
+ "openaec-file",
  "pdf-writer",
  "quick-xml 0.36.2",
  "reqwest 0.12.28",
@@ -3474,6 +3485,16 @@ dependencies = [
  "thiserror 2.0.18",
  "tracing",
  "ttf-parser 0.25.1",
+]
+
+[[package]]
+name = "openaec-file"
+version = "2026.45.0"
+dependencies = [
+ "base64 0.22.1",
+ "ifcx-save",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -12,11 +12,11 @@ import {
   newProjectDocument,
   openPathByExtension,
   openContentByFilename,
-  markProjectSaved,
 } from "../../store/useCptStore";
 import { IS_TAURI, files as filesPlatform } from "../../utils/platform";
-import { downloadBlobAsFile, saveJsonAsFile } from "../../utils/browserSave";
-import { activeProjectPayload, projectNameFromFilename } from "../../store/projectSerialization";
+import { chooseBrowserTarget, downloadBlobAsFile } from "../../utils/browserSave";
+import { projectNameFromFilename } from "../../store/projectSerialization";
+import { ownFile, saveKinds, saveProject as saveProjectFile } from "../../store/projectSave";
 import ExtensionManagerPanel from "./ExtensionManagerPanel";
 import "./Backstage.css";
 import { OaIcon, oaIcon } from "../icons/oaIcon";
@@ -100,59 +100,36 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
     [onClose]
   );
 
-  // ── .ifcgis project file actions ────────────────────────────
-  // Save only makes sense when the active doc is a project.
-  // We bouwen een volledig ifcgis-0.2 payload (header + project + cpts
-  // + bores + crs + tekening + title_block) en geven dat aan de
-  // Rust-command `save_project_ifcgis_full`. Daar wordt het tegen het
-  // schema gevalideerd vóór schrijven, zodat een corrupt project niet
-  // op schijf belandt.
-  const saveProject = useCallback(async () => {
+  // Opslaan gaat naar het eigen bestand; een nieuw project en Opslaan als vragen eerst waarheen.
+  const saveProject = useCallback(async (saveAs = false) => {
     if (saving.current) return;
     if (!activeDoc || activeDoc.kind !== "project") {
-      alert(ta("noProject", "Geen project actief — open of maak een .ifcgeo project."));
+      alert(ta("noProject", "Geen project actief — open of maak een project."));
       return;
     }
     saving.current = true;
     try {
-      const payload = activeProjectPayload(activeDoc.id);
-      const defaultName = `${activeDoc.meta.title || "project"}.ifcgeo`;
-      const contentForName = (filename: string) => ({
-        ...payload,
-        project: { ...payload.project, title: projectNameFromFilename(filename) },
-      });
-      const tauriDst = IS_TAURI
-      ? await save({
-          defaultPath: defaultName,
-          // `.ifcgeo` is sinds 2026 de officiële extensie voor zowel
-          // single-CPT-snapshots als hele projecten. De CONTENT is 100%
-          // IFCX-shaped (IFC5 alpha JSON); de loader sniffed het schema
-          // om project vs single te onderscheiden. `.ifcgis` en `.ifcx`
-          // blijven leesbaar in de open-dialog (legacy bestanden).
-          filters: [
-            { name: ta("projectFilter", "Open Geotechniek Studio bestand"), extensions: ["ifcgeo", "ifcgis", "ifcx"] },
-          ],
-        })
-      : null;
-      if (IS_TAURI && !tauriDst) return;
-      let savedName: string | null;
-      if (IS_TAURI && tauriDst) {
-        await invoke("save_project_ifcgis_full", {
-          payload: contentForName(tauriDst),
-          path: tauriDst,
+      const own = ownFile(activeDoc);
+      const kinds = saveKinds(activeDoc);
+      const name = own ? projectNameFromFilename(own) : activeDoc.meta.title || "project";
+      let result;
+      if (IS_TAURI) {
+        const chosen = own && !saveAs ? own : await save({
+          defaultPath: own ? own.replace(/\.[^.\\/]+$/, `.${kinds[0]}`) : `${name}.${kinds[0]}`,
+          filters: kinds.map((kind) => ({ name: kind === "ifcx" ? "IFCX (.ifcx)" : ta("projectFilter", "Open Geotechniek Studio bestand"), extensions: [kind] })),
         });
-        savedName = tauriDst;
+        if (!chosen) return;
+        result = await saveProjectFile(activeDoc.id, /\.(ifcx|ifcgeo|ifcgis)$/i.test(chosen) ? chosen : `${chosen}.${kinds[0]}`);
       } else {
-        // Browser-fallback: download het project als JSON via showSaveFilePicker
-        // (Chrome/Edge) of <a download> (overige browsers). Geen Rust-zijde
-        // validatie — de gebruiker krijgt de raw payload.
-        savedName = await saveJsonAsFile(contentForName, defaultName);
+        const kind = saveAs ? kinds[0] : kinds[kinds.length - 1];
+        const target = await chooseBrowserTarget(`${name}.${kind}`, { "application/json": [`.${kind}`] });
+        if (!target) return;
+        result = await saveProjectFile(activeDoc.id, target.name, target);
       }
-      if (!savedName) return;
-      markProjectSaved(activeDoc.id, projectNameFromFilename(savedName), tauriDst ?? undefined, activeDoc.meta.title);
+      if (result.merged) alert(ta("savedMerged", "Opgeslagen. Iemand anders wijzigde dit bestand ook; die wijzigingen zijn bewaard. Open het bestand opnieuw om ze te zien."));
       onClose();
     } catch (err) {
-      console.error("save_project_ifcgis_full failed", err);
+      console.error("save project failed", err);
       alert(ta("saveFailed", "Opslaan mislukt: {{error}}", { error: String(err) }));
     } finally {
       saving.current = false;
@@ -164,7 +141,7 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s" && activeDoc?.kind === "project") {
         event.preventDefault();
-        onSave();
+        void saveProject(event.shiftKey);
       }
     };
     window.addEventListener("ogs:save-project", onSave);
@@ -240,13 +217,13 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
   );
 
   /// Routes the Save-As button by document kind. CPT docs surface the
-  /// format-picker submenu; project docs save .ifcgis directly.
+  /// format-picker submenu; project docs ask for a file.
   const onSaveAs = useCallback(() => {
     if (activeDoc?.kind === "cpt") {
       setShowCptSaveAsMenu((v) => !v);
       return;
     }
-    void saveProject();
+    void saveProject(true);
   }, [activeDoc, saveProject]);
 
   // Single "open anything" entry. Combined filter — the file's extension
@@ -282,9 +259,7 @@ export default function Backstage({ open, onClose, onOpenSettings, onOpenFile }:
           alert(
             ta(
               "browserOpenFailed",
-              "Kon {{name}} niet openen in browser-modus:\n{{message}}\n\n" +
-                "Tip: BHR-GT XML + GMW XML + GEF + BRO CPT-XML werken wél in de browser. " +
-                "Voor .ifcgeo/.ifcgis projectbestanden heb je de desktop-versie nodig.",
+              "Kon {{name}} niet openen in browser-modus:\n{{message}}",
               { name: f.name, message: msg },
             ),
           );
@@ -634,7 +609,7 @@ function OpenPanel({
           </div>
           <div className="bs-open-card-text">
             <strong>{t("openPanel.openTitle", "Openen")}</strong>
-            <span>{t("openPanel.openAnyHint", "Sondering (GEF / BRO-XML) of project/sondering (.ifcgeo) — elk bestand opent in een eigen tab")}</span>
+            <span>{t("openPanel.openAnyHint", "Sondering (GEF / BRO-XML) of project/sondering (.ifcx) — elk bestand opent in een eigen tab")}</span>
           </div>
         </button>
       </div>

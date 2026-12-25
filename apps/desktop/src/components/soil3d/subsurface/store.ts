@@ -38,6 +38,9 @@ interface SubsurfaceState {
   remove: (docId: string) => void;
 }
 
+/** Of deze versie het bewaarde blok kan lezen. */
+export const readsSubsurface = (data: unknown): boolean => (data as Partial<SubsurfaceData> | null)?.schema === "ogs.subsurface/1";
+
 /** Leest een bewaard `subsurface`-blok; onbekend of beschadigd geeft een leeg model. */
 export function parseSubsurface(data: unknown): SubsurfaceData {
   const d = data as Partial<SubsurfaceData> | null;
