@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { numberLocale } from "../../calc/i18n";
 import Modal from "../Modal";
 import { useCptStore } from "../../store/useCptStore";
-import { serializeActiveProject } from "../../store/projectSerialization";
+import { documentText } from "../../module/screen";
 import "./IfcxPreviewDialog.css";
 
 /**
@@ -48,7 +48,7 @@ export default function IfcxPreviewDialog({ open, onClose }: IfcxPreviewDialogPr
     setError(null);
     void (async () => {
       try {
-        const text = await serializeActiveProject(activeDoc.id);
+        const text = await documentText();
         setIfcxText(text);
       } catch (err) {
         console.error("ifcx preview failed", err);

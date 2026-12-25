@@ -737,7 +737,9 @@
       "stall": "geen verbetering meer",
       "stopped": "gestopt",
       "exhausted": "alle varianten doorgerekend"
-    }
+    },
+    "busy": "Er loopt al een zoektocht. Stop die eerst.",
+    "changed": "De berekening is intussen gewijzigd. De zoektocht is gestopt."
   },
   "corrosion": {
     "title": "Afroesting",

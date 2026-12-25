@@ -111,6 +111,23 @@ export function validateCpt(value: unknown): asserts value is Cpt {
   validatePosition(value.position);
 }
 
+const isBore = (b: unknown): b is Bore => object(b) && typeof b.id === "string" && !!b.id && object(b.metadata) && Array.isArray(b.layers);
+
+function validateLayers(bore: Bore): void {
+  validatePosition(bore.position);
+  if (typeof bore.metadata.source_file !== "string" || bore.layers.some(layer =>
+    !object(layer) || typeof layer.top_depth !== "number" || !Number.isFinite(layer.top_depth) ||
+    typeof layer.base_depth !== "number" || !Number.isFinite(layer.base_depth) ||
+    layer.top_depth < 0 || layer.base_depth <= layer.top_depth || typeof layer.soil_name !== "string")) {
+    throw new Error(m("project.invalidBoreLayers", "Ongeldige boorlagen."));
+  }
+}
+
+export function validateBore(value: unknown): asserts value is Bore {
+  if (!isBore(value)) throw new Error(m("project.invalidBoreList", "Ongeldige boringenlijst."));
+  validateLayers(value);
+}
+
 function validatePosition(value: unknown): void {
   if (value == null) return;
   if (!object(value) || ["x_rd", "y_rd"].some(key => typeof value[key] !== "number" || !Number.isFinite(value[key])) ||
@@ -147,19 +164,10 @@ export function readProjectFile(content: string): { project: ProjectFile; layout
   if (data.cpts !== undefined && !Array.isArray(data.cpts)) throw new Error(m("project.invalidCptList", "Ongeldige sonderingenlijst."));
   for (const cpt of (data.cpts ?? []) as unknown[]) validateCpt(cpt);
   if (data.cpts) data.cpts = (data.cpts as Cpt[]).map(migrateCpt);
-  if (data.bores !== undefined && (!Array.isArray(data.bores) || data.bores.some(b =>
-      !object(b) || typeof b.id !== "string" || !b.id || !object(b.metadata) || !Array.isArray(b.layers)))) {
+  if (data.bores !== undefined && (!Array.isArray(data.bores) || !data.bores.every(isBore))) {
     throw new Error(m("project.invalidBoreList", "Ongeldige boringenlijst."));
   }
-  for (const bore of (data.bores ?? []) as Bore[]) {
-    validatePosition(bore.position);
-    if (typeof bore.metadata.source_file !== "string" || bore.layers.some(layer =>
-      !object(layer) || typeof layer.top_depth !== "number" || !Number.isFinite(layer.top_depth) ||
-      typeof layer.base_depth !== "number" || !Number.isFinite(layer.base_depth) ||
-      layer.top_depth < 0 || layer.base_depth <= layer.top_depth || typeof layer.soil_name !== "string")) {
-      throw new Error(m("project.invalidBoreLayers", "Ongeldige boorlagen."));
-    }
-  }
+  for (const bore of (data.bores ?? []) as Bore[]) validateLayers(bore);
   for (const objects of [data.cpts ?? [], data.bores ?? []] as { id: string }[][]) {
     if (new Set(objects.map(item => item.id)).size !== objects.length) {
       throw new Error(m("project.duplicateId", "Dubbele object-id in projectbestand; import zou gegevens overschrijven."));

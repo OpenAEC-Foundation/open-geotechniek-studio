@@ -80,39 +80,6 @@
   "topotijdreis": "Cartes historiques",
   "newProjectTitle": "Nouveau projet",
   "newProjectWithCpts": "Nouveau projet ({{count}} essais CPT)",
-  "mcp": {
-    "starting": "Démarrage MCP…",
-    "startingHint": "Démarrage de la connexion MCP locale.",
-    "unavailable": "MCP indisponible",
-    "desktopOnly": "Le pilotage MCP est disponible dans l'application de bureau.",
-    "busy": "MCP occupé · {{action}}",
-    "connectedFailed": "MCP connecté · commande échouée",
-    "availableFailed": "MCP disponible · commande échouée",
-    "error": "Erreur MCP",
-    "connected": "MCP connecté",
-    "clients": "{{count}} client(s) MCP : {{names}}",
-    "available": "MCP disponible",
-    "availableHint": "Le serveur MCP local de Studio est disponible. Aucun client MCP n'est connecté.",
-    "notReady": "La connexion MCP de Studio n'est pas encore prête.",
-    "actions": {
-      "studio_get_state": "Lecture de l'état du projet",
-      "studio_get_cpt": "Lecture de l'essai CPT",
-      "studio_new_project": "Création du projet",
-      "studio_open_file": "Ouverture du fichier",
-      "studio_select_document": "Sélection du document",
-      "studio_show_view": "Ouverture de la vue",
-      "studio_set_project_meta": "Modification des données du projet",
-      "studio_save_project": "Enregistrement du projet",
-      "studio_add_calculation": "Ajout d'un calcul",
-      "studio_update_calculation": "Modification du calcul",
-      "studio_select_calculation": "Sélection du calcul",
-      "studio_get_calculation": "Lecture du calcul",
-      "studio_get_capacity_table": "Lecture du tableau de capacité portante",
-      "studio_get_foundation_advice": "Lecture de l'avis de fondation",
-      "studio_export_report": "Export du rapport",
-      "studio_export_ifcx": "Export IFCX"
-    }
-  },
   "docs": {
     "nameInDocs": "Nom dans Docs",
     "noFiles": "Ce dossier Docs ne contient pas encore de fichiers correspondants.",
@@ -123,5 +90,38 @@
     "unsupported": "Ce fichier n’est pas pris en charge.",
     "openFailed": "Échec de l’ouverture depuis Docs : {{error}}",
     "externalData": "BRO et PDOK sont indisponibles dans cet espace. Ouvrez des fichiers depuis Docs ou utilisez l’application de bureau pour les cartes externes."
+  },
+  "ai": {
+    "status": "IA",
+    "statusReady": "IA : MCP",
+    "available": "IA disponible",
+    "statusTitle": "Connecter à l’IA : votre propre assistant utilise cette application",
+    "title": "Connecter à l’IA",
+    "text": "Claude, Codex ou un autre assistant IA peut faire tout ce que vous pouvez faire dans cette application, et vous le voyez agir. L’assistant se connecte lui-même :",
+    "ask": "Dites ceci à votre assistant IA",
+    "say": "Connecte-toi à Open Geotechniek Studio. Exécute ceci : {{command}}",
+    "json": "Ou mettez ceci dans les réglages d’un autre programme (mcpServers)",
+    "browser": "La connexion avec l’IA fonctionne dans l’application de bureau. Dans le SuperCloud, vous utilisez l’assistant de l’espace de travail.",
+    "copy": "Copier",
+    "copied": "Copié",
+    "allow": "L’IA peut utiliser cette application",
+    "launcher": "Cela se règle dans le lanceur OpenAEC, au même endroit pour toutes vos applications.",
+    "whenClosed": "Quand l’application est fermée",
+    "closed": {
+      "launch": "Démarrer l’application",
+      "headless": "Travailler sans fenêtre",
+      "error": "Ne rien faire"
+    },
+    "readFolder": "Peut ouvrir depuis",
+    "writeFolder": "Peut enregistrer dans",
+    "documents": "Documents (par défaut)",
+    "choose": "Choisir…",
+    "notKept": "Le choix n’a pas été enregistré : {{error}}"
+  },
+  "update": {
+    "ready": "La version {{version}} est prête",
+    "now": "Mettre à jour",
+    "busy": "Téléchargement…",
+    "failed": "La mise à jour a échoué : {{error}}"
   }
 }

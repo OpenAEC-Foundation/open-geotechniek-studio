@@ -3,14 +3,17 @@
 // touches window, document, React, a store of the screen or @tauri-apps.
 import "./surroundings";
 import "../i18n/headless";
+import i18next from "i18next";
+import proj4 from "proj4";
 import { boreFacts, cptFacts, previewHtml } from "./preview";
 import { host } from "../openaec-kit/host";
 import { newId } from "../openaec-kit/ids";
 import type { Params } from "../openaec-kit/session";
 import { nodesText, SEPARATE, writeNodes, type NodePaths } from "../ifcx/projectNodes";
 import { PROJECT_FILE } from "../ifcx/schema";
-import { documentIfcxText } from "../ifcx/documentIfcx";
-import { hasForeignNodes, parseCptSnapshot, readProjectFile, type Layout } from "../types/projectFile";
+import { bearingCriterion, documentIfcxText } from "../ifcx/documentIfcx";
+import { hasForeignNodes, parseCptSnapshot, readProjectFile, validateBore, validateCpt, type Layout } from "../types/projectFile";
+import { withDrawing } from "./drawing";
 import type { Cpt, ProjectMeta, ReportTexts } from "../types/cpt";
 import { looksLikeBoringXml, parseBhrgtXml, type Bore } from "../types/bore";
 import { looksLikeGef, parseGef } from "../types/gefParser";
@@ -21,7 +24,7 @@ import { decodeSource } from "../utils/sourceEncoding";
 import { analyzeLayers } from "../utils/layerAnalysis";
 import { generateBrowserReport } from "../utils/browserReport";
 import { DEFAULT_SECTIONS, type ReportSections } from "../store/reportSectionsState";
-import { attachValidation, validationOf, type Diagnostic } from "../validation/report";
+import { attachValidation, diagnosticsCsv, validationOf, type Diagnostic } from "../validation/report";
 import { analyseDissipation } from "../dissipatie/analysis";
 import { belongsToCpt, coneAreaFromFile, withDissipationTest, withoutDissipationTest, withTestChange } from "../dissipatie/cptDissipation";
 import { looksLikeGefDissipation, parseGefDissipation } from "../dissipatie/gefDissipation";
@@ -30,9 +33,20 @@ import { calculationPatch } from "../calc/framework/inputPatch";
 import { fromIfcxArray, toIfcxArray, unreadCalculations } from "../calc/framework/persistence";
 import type { CalculationInstance, ProjectContext } from "../calc/framework/types";
 import { chooseLevels, computeCapacityMatrix, defaultCapacityConfig, invalidReason } from "../calc/modules/pile-bearing-capacity/capacity-table";
+import { buildSoilModel } from "../components/soil3d/soilModel";
+import { buildSubsurfaceIfcx } from "../components/soil3d/subsurface/ifcx";
+import { emptySubsurface, parseSubsurface, readsSubsurface } from "../components/soil3d/subsurface/store";
+import { tensionSource } from "../calc/modules/pile-bearing-capacity/pile-advice";
 import { buildPilePlanExport } from "../calc/modules/pile-bearing-capacity/pile-plan-export";
 import type { PileInput } from "../calc/modules/pile-bearing-capacity/types";
+import { projectAdvice } from "../calc/modules/pile-bearing-capacity/pile-advice";
+import type { LateralInput } from "../calc/modules/laterally-loaded-pile/compute";
+import { optimizerSummary, runOptimizer, settingsFor, withOptimized, withoutOutcomes, type OptimizerSettings } from "../calc/modules/laterally-loaded-pile/optimizer";
 import { foundationAdvice } from "../calc/modules/foundation-advice/pile-options";
+import { prefillSupplement } from "../broExport/broCptSupplement";
+import { writeBroCptXml } from "../broExport/broCptWriter";
+import { catalogToIfcgisLayers } from "../utils/gisLayerCatalog";
+import { RD_PROJ } from "../utils/rd";
 
 type Json = Record<string, unknown>;
 
@@ -52,25 +66,49 @@ export interface Project {
 /** Velden die elk voor zich iets zeggen: twee mensen mogen er ieder een wijzigen. */
 export const separate = SEPARATE;
 
-const empty = (): Project => ({
-  meta: { title: "Nieuw project", client: "", location: "", project_number: "", author: "", date: new Date().toISOString().slice(0, 10) },
+const empty = (author = ""): Project => ({
+  meta: { title: i18next.t("common:newProjectTitle", { defaultValue: "Nieuw project" }), client: "", location: "", project_number: "", author, date: new Date().toISOString().slice(0, 10) },
   otherMeta: {}, cpts: new Map(), bores: new Map(), calculations: [], unread: [], rest: {},
 });
 let project = empty();
 let paths: NodePaths = new Map();
-/** De opbouw waarin het bestand van dit formaat stond. Een ouder formaat wordt alleen in zijn eigen bestand geschreven. */
-let layouts = new Map<string, Layout>();
+/** Waar een project uit komt. */
+interface Origin {
+  /** De opbouw waarin het bestand van dit formaat stond. Een ouder formaat wordt alleen in zijn eigen bestand geschreven. */
+  layouts: Map<string, Layout>;
+  /** Een ouder bestand met het project op één plek, als er ook iets van een ander in staat: dat gaat mee naar elk formaat. */
+  whole: Json | null;
+}
+const newOrigin = (): Origin => ({ layouts: new Map(), whole: null });
+let origin = newOrigin();
+/** Bij ongedaan maken en bij een ander tabblad komt alleen de tekst terug die deze module schreef. Hier staat waar die bij hoort. */
+const origins = new Map<string, Origin>();
+const wholeKey = (layout: Layout, file: Json) => `whole ${layout.kind === "embedded" ? layout.path : String((file.header as Json).id)}`;
 
 /** The document, for the screen: read it again when `subscribe` of the session calls. */
 export const getProject = () => project;
 
 export function create(): void {
-  project = empty();
+  // Wie verder werkt in een nieuw project, is meestal dezelfde persoon.
+  project = empty(project.meta.author);
+  // De kaartlagen gaan mee voor andere tools die het bestand openen.
+  project.rest = { gis: { epsg: 28992, name: "Amersfoort / RD New", center: null, layers: catalogToIfcgisLayers() } };
   paths = new Map();
-  layouts = new Map();
+  origin = newOrigin();
 }
 
 export function open(text: string, kind: string): void {
+  // Een losse sondering of boring in een eigen tabblad.
+  if (kind === "cpt" || kind === "bore") {
+    const one: unknown = JSON.parse(text);
+    if (kind === "cpt") validateCpt(one);
+    else validateBore(one);
+    create();
+    if (kind === "cpt") project.cpts.set((one as Cpt).id, one as Cpt);
+    else project.bores.set((one as Bore).id, one as Bore);
+    project.meta.title = (one as Cpt | Bore).id;
+    return;
+  }
   const read = readProjectFile(text);
   const { project: header, cpts, bores, calculations, ...rest } = read.project as unknown as Json & { project: Json; cpts?: Cpt[]; bores?: Bore[] };
   const { title, client, location, project_number, author, date, report_texts, ...otherMeta } = header;
@@ -89,9 +127,18 @@ export function open(text: string, kind: string): void {
     rest,
   };
   paths = read.paths ?? new Map();
-  // `undo` geeft de tekst die deze module zelf schreef. Alleen een bestand met iets van een ander past niet in een ouder formaat.
-  if (kind !== "ifcx" || hasForeignNodes(text)) layouts = new Map();
-  layouts.set(kind, read.layout ?? { kind: "nodes" });
+  const layout: Layout = read.layout ?? { kind: "nodes" };
+  const file = layout.kind === "embedded" || layout.kind === "header" ? JSON.parse(text) as Json : null;
+  const whole = file && hasForeignNodes(text) ? file : null;
+  // Een bestand met nodes van een ander past niet in een ouder formaat.
+  const key = whole ? wholeKey(layout, whole) : layout.kind === "nodes" && !hasForeignNodes(text) ? paths.get("project") : undefined;
+  origin = (kind === "ifcx" && key !== undefined && origins.get(key)) || newOrigin();
+  origin.layouts.set(kind, layout);
+  origin.whole = whole;
+  if (whole) {
+    origin.layouts.set("ifcx", layout);
+    origins.set(key!, origin);
+  }
 }
 
 function payload(): Json {
@@ -108,10 +155,22 @@ function payload(): Json {
 }
 
 export function write(kind: string): string {
-  const layout = layouts.get(kind) ?? (kind === "ifcx" ? { kind: "nodes" as const } : null);
+  const layout = origin.layouts.get(kind) ?? (kind === "ifcx" ? { kind: "nodes" as const } : null);
   if (!layout) throw new Error(`Een nieuw bestand gaat in .ifcx; .${kind} wordt alleen bijgewerkt als het project eruit komt.`);
-  if (layout.kind === "nodes") return nodesText(writeNodes(payload(), paths));
+  // Het berekende advies gaat mee voor andere tools; bij het openen rekent deze module het zelf weer uit.
+  if (layout.kind === "nodes") {
+    const text = nodesText(writeNodes({ ...payload(), advice: projectAdvice(project.calculations, project.cpts) }, paths));
+    origins.set(paths.get("project")!, origin);
+    return text;
+  }
   if (layout.kind === "plain") return JSON.stringify(payload(), null, 2);
+  if (origin.whole) {
+    const { whole } = origin, header = whole.header as { metadata?: Json };
+    if (layout.kind === "header") return JSON.stringify({ ...whole, header: { ...header, metadata: { ...header.metadata, openGeoStudio: payload() } } });
+    return JSON.stringify({ ...whole, data: (whole.data as { path: string; attributes: Json }[]).map((node) => (node.path !== layout.path ? node : {
+      ...node, attributes: { ...node.attributes, [PROJECT_FILE]: { ...node.attributes[PROJECT_FILE] as Json, content: payload() } },
+    })) });
+  }
   // Een ouder bestand met het hele project op één plek; openaec-file zet dit terug zonder de rest te wijzigen.
   return JSON.stringify(layout.kind === "header"
     ? { header: { metadata: { openGeoStudio: payload() } }, imports: [], schemas: {}, data: [] }
@@ -177,7 +236,101 @@ async function importCpt({ path, replace }: Params) {
   const there = cpts.filter((cpt) => project.cpts.has(cpt.id));
   if (there.length && replace !== true) throw new Error(`Sondering ${there.map((cpt) => cpt.id).join(", ")} zit al in het project. Geef replace: true om te vervangen.`);
   for (const cpt of cpts) project.cpts.set(cpt.id, withDiagnostics(cpt, diagnostics));
-  return { ids: cpts.map((cpt) => cpt.id), warnings: cpts.flatMap((cpt) => validationOf(cpt)?.diagnostics.map((one) => one.message) ?? []).concat(diagnostics.map((one) => one.message)).slice(0, 20) };
+  return imported(cpts, diagnostics);
+}
+export const imported = (cpts: Cpt[], diagnostics: Diagnostic[] = []) => ({ ids: cpts.map((cpt) => cpt.id), warnings: cpts.flatMap((cpt) => validationOf(cpt)?.diagnostics.map((one) => one.message) ?? []).concat(diagnostics.map((one) => one.message)).slice(0, 20) });
+
+/** Een ding met de gegeven velden gewijzigd; `null` haalt een veld weg. */
+const withChanges = <T extends object>(one: T, changes: unknown): T =>
+  Object.fromEntries(Object.entries({ ...one, ...(changes as Json) }).filter(([, value]) => value !== null && value !== undefined)) as T;
+
+/** Zet een gewijzigd ding op zijn plek. Bij een andere naam blijft het in het bestand hetzelfde ding. */
+function put<T extends { id: string }>(all: Map<string, T>, kind: string, was: string, now: T): Map<string, T> {
+  if (was === now.id) return new Map(all).set(was, now);
+  if (all.has(now.id)) throw new Error(`${now.id} zit al in het project.`);
+  const path = paths.get(`${kind} ${was}`);
+  if (path) paths.set(`${kind} ${now.id}`, path);
+  paths.delete(`${kind} ${was}`);
+  return new Map([...all].map(([id, one]) => (id === was ? [now.id, now] : [id, one])));
+}
+
+function addCpt({ cpt: given, replace }: Params) {
+  validateCpt(given);
+  if (project.cpts.has(given.id) && replace !== true) throw new Error(`Sondering ${given.id} zit al in het project. Geef replace: true om te vervangen.`);
+  project.cpts.set(given.id, given);
+  return { id: given.id };
+}
+function updateCpt({ id, changes }: Params) {
+  const cpt = withChanges(cptOf(id), changes);
+  validateCpt(cpt);
+  project.cpts = put(project.cpts, "cpt", String(id), cpt);
+  return { id: cpt.id };
+}
+function addBore({ bore: given, replace }: Params) {
+  validateBore(given);
+  if (project.bores.has(given.id) && replace !== true) throw new Error(`Boring ${given.id} zit al in het project. Geef replace: true om te vervangen.`);
+  project.bores.set(given.id, given);
+  return { id: given.id };
+}
+function updateBore({ id, changes }: Params) {
+  const bore = withChanges(boreOf(id), changes);
+  validateBore(bore);
+  project.bores = put(project.bores, "bore", String(id), bore);
+  return { id: bore.id };
+}
+
+export const broId = (id: unknown, start: string) => {
+  if (!new RegExp(`^${start}\\d{12}$`).test(String(id))) throw new Error(`Een BRO-nummer hiervoor is ${start} met twaalf cijfers.`);
+  return String(id);
+};
+async function importBroCpt({ id, replace }: Params) {
+  const name = broId(id, "CPT");
+  const cpts = parseBroCptXmlMany(await host.call<string>("bro.cpt", { id: name }), `${name}.xml`);
+  for (const cpt of cpts) addCpt({ cpt, replace });
+  return imported(cpts);
+}
+async function importBroBore({ id, replace }: Params) {
+  const name = broId(id, "BHR");
+  return addBore({ bore: parseBhrgtXml(await host.call<string>("bro.bore", { id: name }), `${name}.xml`), replace });
+}
+
+const cell = (value: unknown) => (value === undefined || value === null ? "" : String(value));
+async function exportCsv({ id, path }: Params) {
+  const columns = ["depth", "depth_nap", "qc", "fs", "rf", "u2", "inclination"] as const;
+  const rows = cptOf(id).points.map((point) => columns.map((column) => cell(point[column])).join(","));
+  return { path: await host.writeText(String(path), "csv", `${columns.join(",")}\n${rows.map((row) => `${row}\n`).join("")}`) };
+}
+async function exportGeojson({ ids, path }: Params) {
+  const cpts = ids === undefined ? [...project.cpts.values()] : (ids as string[]).map(cptOf);
+  const features = cpts.flatMap((cpt) => (cpt.position ? [{
+    type: "Feature",
+    properties: { id: cpt.id, z_nap: cpt.position.z_nap, max_depth: cpt.points.reduce((most, point) => Math.max(most, point.depth), 0), date: cpt.metadata.date, source_file: cpt.metadata.source_file },
+    geometry: { type: "Point", coordinates: proj4(RD_PROJ, "WGS84", [cpt.position.x_rd, cpt.position.y_rd]) },
+  }] : []));
+  return { path: await host.writeText(String(path), "geojson", JSON.stringify({ type: "FeatureCollection", features }, null, 2)), count: features.length };
+}
+async function exportBro({ id, path }: Params) {
+  const cpt = cptOf(id), today = new Date().toISOString().slice(0, 10);
+  const { xml, warnings } = writeBroCptXml(cpt, prefillSupplement(cpt), { today });
+  return { path: await host.writeText(String(path), "xml", xml), warnings };
+}
+
+const drawing = () => ({ drawing: project.rest.tekening ?? null, titleBlock: project.rest.title_block ?? null });
+function updateDrawing({ drawing: changes, titleBlock }: Params) {
+  project.rest = withDrawing(project.rest, changes as Json | undefined, titleBlock as Json | undefined, project.meta);
+  const { gis, tekening } = project.rest as { gis?: Json; tekening?: Json };
+  if (gis?.center === null && tekening?.center) project.rest = { ...project.rest, gis: { ...gis, center: tekening.center } };
+  return drawing();
+}
+
+const subsurface = () => (project.rest.subsurface ?? null) as Json | null;
+function updateSubsurface({ changes }: Params) {
+  const now = subsurface();
+  if (now && now.schema !== "ogs.subsurface/1") throw new Error("Dit bestand heeft ondergrondgegevens van een nieuwere versie. Werk de app bij om ze te wijzigen.");
+  const next = { schema: "ogs.subsurface/1", area: null, regis: null, geotop: null, wells: null, fetched: {}, ...now, ...(changes as Json) } as Json;
+  next.groundwater = { phreaticNap: null, heads: [], source: null, ...(now?.groundwater as Json | undefined), ...((changes as Json).groundwater as Json | undefined) };
+  project.rest = { ...project.rest, subsurface: next };
+  return { groundwater: next.groundwater };
 }
 
 async function importBore({ path, replace }: Params) {
@@ -198,7 +351,7 @@ function dissipationTest({ cptId, testId }: Params) {
 function updateProject(params: Params) {
   const { introduction, levelling, groundwater, number, ...fields } = params as Record<string, string | undefined>;
   const meta: ProjectMeta = { ...project.meta, ...fields, ...(number === undefined ? {} : { project_number: number }) };
-  if (!meta.title.trim()) throw new Error("De projectnaam mag niet leeg zijn.");
+  if (fields.title !== undefined && !fields.title.trim()) throw new Error("De projectnaam mag niet leeg zijn.");
   if (fields.date !== undefined && !/^(\d{4}-\d{2}-\d{2})?$/.test(fields.date)) throw new Error("Geef de datum als jjjj-mm-dd.");
   const given = Object.entries({ introduction, levelling, groundwater }).filter(([, text]) => text !== undefined);
   const texts = Object.fromEntries(Object.entries({ ...meta.report_texts, ...Object.fromEntries(given) }).filter(([, text]) => text?.trim()));
@@ -208,31 +361,37 @@ function updateProject(params: Params) {
   return meta;
 }
 
-function addCalculation({ module, name, input }: Params) {
+function addCalculation({ module, name, input, id, complete }: Params) {
   const core = getCalcCore(String(module));
   if (!core) throw new Error(`Onbekende rekenmodule ${module}. calculation.modules geeft ze.`);
   const now = new Date().toISOString();
   const instance: CalculationInstance = {
-    id: newId(), moduleId: core.id, name: String(name ?? "").trim() || core.name,
-    input: calculationPatch(core.id, core.defaultInput(context()), input ?? {}, context()), createdAt: now, updatedAt: now,
+    id: freeId(id), moduleId: core.id, name: String(name ?? "").trim() || core.name,
+    input: complete === true ? input ?? core.defaultInput(context()) : calculationPatch(core.id, core.defaultInput(context()), input ?? {}, context()), createdAt: now, updatedAt: now,
   };
   project.calculations = [...project.calculations, instance];
   return { id: instance.id, name: instance.name, ...outcome(instance) };
 }
 
-function updateCalculation({ id, name, input }: Params) {
+/** Het id dat het scherm koos, of een nieuw. */
+function freeId(id: unknown): string {
+  if (project.calculations.some((one) => one.id === id)) throw new Error(`Berekening ${id} is er al.`);
+  return id === undefined ? newId() : String(id);
+}
+
+function updateCalculation({ id, name, input, complete }: Params) {
   const { instance } = calculationOf(id);
   const next = { ...instance, name: name === undefined ? instance.name : String(name).trim() || instance.name,
-    input: input === undefined ? instance.input : calculationPatch(instance.moduleId, instance.input, input, context()) };
+    input: input === undefined ? instance.input : complete === true ? input : calculationPatch(instance.moduleId, instance.input, input, context()) };
   if (!changed(instance, next)) return { id, ...outcome(instance) };
   next.updatedAt = new Date().toISOString();
   project.calculations = project.calculations.map((one) => (one === instance ? next : one));
   return { id, ...outcome(next) };
 }
 
-function duplicateCalculation({ id }: Params) {
+function duplicateCalculation({ id, newId: given }: Params) {
   const { instance } = calculationOf(id), now = new Date().toISOString();
-  const copy = { ...structuredClone(instance), id: newId(), name: `${instance.name} (kopie)`, createdAt: now, updatedAt: now };
+  const copy = { ...structuredClone(instance), id: freeId(given), name: `${instance.name} (kopie)`, createdAt: now, updatedAt: now };
   project.calculations = project.calculations.flatMap((one) => (one === instance ? [one, copy] : [one]));
   return { id: copy.id, name: copy.name };
 }
@@ -260,10 +419,21 @@ function capacityTable({ id }: Params) {
   };
 }
 async function exportPilePlan({ id, cptsPath, advicePath }: Params) {
-  const { cptsCsv, adviceCsv, ...about } = buildPilePlanExport(capacityMatrix(id), project.cpts);
+  const { cptsCsv, adviceCsv, ...about } = buildPilePlanExport(capacityMatrix(id), project.cpts, tensionSource(pileCalculation(id), project.calculations));
   return { cptsPath: await host.writeText(String(cptsPath), "csv", cptsCsv), advicePath: await host.writeText(String(advicePath), "csv", adviceCsv), ...about };
 }
 
+async function exportSubsurface({ path }: Params) {
+  if (!project.cpts.size) throw new Error("Voeg eerst een sondering toe: het grondmodel komt daaruit.");
+  const criterion = bearingCriterion(project.calculations);
+  const model = buildSoilModel([...project.cpts.values()], { bearingQcMpa: criterion.qcMpa, bearingMinThicknessM: criterion.minThicknessM });
+  const stored = project.rest.subsurface;
+  const file = buildSubsurfaceIfcx({
+    model, subsurface: readsSubsurface(stored) ? parseSubsurface(stored) : emptySubsurface(), project: { title: project.meta.title || "Project", number: project.meta.project_number, author: project.meta.author },
+  });
+  const strata = file.data.filter((one) => (one.attributes?.["bsi::ifc::class"] as { code?: string } | undefined)?.code === "IfcGeotechnicalStratum").length;
+  return { path: await host.writeText(String(path), "ifcx", JSON.stringify(file)), strata, cpts: model.columns.length };
+}
 async function exportReport({ path, sections }: Params) {
   const chosen: ReportSections = { ...DEFAULT_SECTIONS, ...(sections as Partial<ReportSections> | undefined), bores: [...project.bores.values()] };
   return { path: await host.writeBytes(String(path), "pdf", await generateBrowserReport([...project.cpts.values()], project.meta, chosen)) };
@@ -273,6 +443,17 @@ async function exportModel({ path }: Params) {
   if (!project.cpts.size) throw new Error("Voeg eerst een sondering toe: het grondmodel komt daaruit.");
   const text = documentIfcxText({ id: "project", meta: project.meta, cpts: [...project.cpts.values()], calculations: project.calculations });
   return { path: await host.writeText(String(path), "ifcx", text) };
+}
+
+async function optimize({ id, settings }: Params) {
+  const { instance } = calculationOf(id);
+  if (instance.moduleId !== "laterally-loaded-pile") throw new Error("Dit kan alleen met een berekening van een horizontaal belaste paal.");
+  const input = instance.input as LateralInput;
+  const chosen = settingsFor(input, settings as Partial<OptimizerSettings> | undefined);
+  const result = await runOptimizer(withoutOutcomes(input), chosen);
+  const next = withOptimized(input, chosen, result);
+  project.calculations = project.calculations.map((one) => (one === instance ? { ...instance, input: next, updatedAt: new Date().toISOString() } : one));
+  return optimizerSummary(result);
 }
 
 const inspect = () => ({
@@ -289,7 +470,10 @@ const commands: Record<string, (params: Params) => unknown> = {
   "project.update": updateProject,
 
   "cpt.import": importCpt,
+  "cpt.importBro": importBroCpt,
+  "cpt.add": addCpt,
   "cpt.get": ({ id }) => cptOf(id),
+  "cpt.update": updateCpt,
   "cpt.layers": ({ id }) => analyzeLayers(cptOf(id)),
   "cpt.remove": ({ id }) => {
     cptOf(id);
@@ -300,6 +484,21 @@ const commands: Record<string, (params: Params) => unknown> = {
     const { text, warnings } = exportGef(cptOf(id));
     return { path: await host.writeText(String(path), "gef", text), warnings };
   },
+  "cpt.exportIfcgeo": async ({ id, path }) => ({ path: await host.writeText(String(path), "ifcgeo", JSON.stringify(cptOf(id), null, 2)) }),
+  "cpt.exportBro": exportBro,
+  "cpt.exportChecks": async ({ id, path }) => {
+    const report = validationOf(cptOf(id));
+    if (!report) throw new Error("Bij deze sondering is niet bewaard wat er bij het lezen is gevonden. Lees het bronbestand opnieuw in.");
+    const csv = String(path).toLowerCase().endsWith(".csv");
+    return { path: await host.writeText(String(path), csv ? "csv" : "json", csv ? diagnosticsCsv(report) : JSON.stringify(report, null, 2)) };
+  },
+  "cpt.exportLayers": async ({ id, path }) => {
+    const { provenance, warnings } = analyzeLayers(cptOf(id));
+    const interpretation = "Indicatieve qc/Rf-zones; handmatige grenzen zijn eigen interpretatie, geen grondsoortverificatie.";
+    return { path: await host.writeText(String(path), "json", JSON.stringify({ ...provenance, warnings, interpretation }, null, 2)) };
+  },
+  "cpt.exportCsv": exportCsv,
+  "cpt.exportGeojson": exportGeojson,
 
   "dissipation.get": (params) => {
     const { cpt, test } = dissipationTest(params);
@@ -316,7 +515,10 @@ const commands: Record<string, (params: Params) => unknown> = {
   },
 
   "bore.import": importBore,
+  "bore.importBro": importBroBore,
+  "bore.add": addBore,
   "bore.get": ({ id }) => boreOf(id),
+  "bore.update": updateBore,
   "bore.remove": ({ id }) => {
     boreOf(id);
     project.bores.delete(String(id));
@@ -340,6 +542,14 @@ const commands: Record<string, (params: Params) => unknown> = {
   "calculation.capacityTable": capacityTable,
   "calculation.foundationAdvice": ({ id }) => foundationAdvice(calculationOf(id).instance, project.calculations, project.cpts),
   "calculation.exportPilePlan": exportPilePlan,
+
+  "calculation.optimize": optimize,
+
+  "drawing.get": drawing,
+  "drawing.update": updateDrawing,
+  "subsurface.get": subsurface,
+  "subsurface.update": updateSubsurface,
+  "subsurface.export": exportSubsurface,
 
   "report.export": exportReport,
   "model.export": exportModel,

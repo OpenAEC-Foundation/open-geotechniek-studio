@@ -6,6 +6,11 @@ import { VariantsBar } from './VariantsPanel';
 import { OptimizerDialog } from './OptimizerDialog';
 import { laterallyLoadedPileModule as module } from './module';
 import { designOf, newVariant } from './variants';
+import { offerOptimizing } from '../../../module/optimizing';
+import { flush } from '../../../module/screen';
+import { startTestScreen } from '../../../module/testScreen';
+import { newProjectDocument, useCptStore } from '../../../store/useCptStore';
+import { useCalculationsStore } from '../../framework/store';
 
 afterEach(cleanup);
 function Host({ start, spy }: { start: LateralInput; spy: (i: LateralInput) => void }) {
@@ -56,10 +61,16 @@ describe('varianten in de interface', () => {
   });
 
   it('optimaliseert in stukjes zonder worker en zet de beste als varianten', async () => {
-    const spy = vi.fn();
+    await startTestScreen();
+    offerOptimizing(true);
+    newProjectDocument();
     const base: LateralInput = { ...structuredClone(lateralExample), pileSystemId: 'steel-tube-closed', springWidthM: .3239,
       section: { ...lateralExample.section, kind: 'steel-tube', diameterMm: 323.9, wallMm: 10, tubeFydMpa: 355 } };
-    render(<OptimizerDialog input={base} onChange={spy} onClose={() => {}} forceMainThread />);
+    const doc = useCptStore.getState().activeDocId!;
+    useCalculationsStore.getState().addCalculation(doc, 'laterally-loaded-pile', 'Horizontaal', base as never);
+    await flush();
+    const variants = () => (useCalculationsStore.getState().getActive()!.instance.input as unknown as LateralInput).variants;
+    render(<OptimizerDialog input={base} onClose={() => {}} />);
     expect(screen.getByText(/Zoekruimte: 84 varianten/)).toBeInTheDocument(); // 12 diameters × 7 wanddikten
     // Kleine zoekruimte: drie diameters.
     for (const d of ['168,3', '193,7', '219,1', '244,5', '355,6', '406,4', '457', '508', '559', '610']) fireEvent.click(screen.getByRole('button', { name: d }));
@@ -67,8 +78,8 @@ describe('varianten in de interface', () => {
     fireEvent.change(screen.getByLabelText('Populatie'), { target: { value: '6' } });
     fireEvent.blur(screen.getByLabelText('Populatie'));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Start' })); });
-    await waitFor(() => expect(spy).toHaveBeenCalled(), { timeout: 60000 });
-    const out = spy.mock.lastCall![0] as LateralInput;
+    await waitFor(() => expect(variants()?.optimizer?.evaluated).toBeGreaterThan(0), { timeout: 60000 });
+    const out = { variants: variants() };
     expect(out.variants!.optimizer!.evaluated).toBeGreaterThan(0);
     expect(out.variants!.items.every((v) => v.origin === 'optimizer')).toBe(true);
     expect(out.variants!.items.length).toBeGreaterThan(0);

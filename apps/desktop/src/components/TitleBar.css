@@ -172,3 +172,5 @@
 .send-feedback-btn:hover {
   color: var(--theme-accent-hover);
 }
+
+.titlebar-update { display: inline-flex; align-items: center; gap: 8px; margin-right: 8px; font-size: 11px; white-space: nowrap; }

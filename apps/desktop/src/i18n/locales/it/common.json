@@ -80,39 +80,6 @@
   "topotijdreis": "Mappe storiche",
   "newProjectTitle": "Nuovo progetto",
   "newProjectWithCpts": "Nuovo progetto ({{count}} prove CPT)",
-  "mcp": {
-    "starting": "Avvio MCP…",
-    "startingHint": "Avvio della connessione MCP locale.",
-    "unavailable": "MCP non disponibile",
-    "desktopOnly": "Il controllo MCP è disponibile nell'app desktop.",
-    "busy": "MCP occupato · {{action}}",
-    "connectedFailed": "MCP connesso · comando non riuscito",
-    "availableFailed": "MCP disponibile · comando non riuscito",
-    "error": "Errore MCP",
-    "connected": "MCP connesso",
-    "clients": "{{count}} client MCP: {{names}}",
-    "available": "MCP disponibile",
-    "availableHint": "Il server MCP locale di Studio è disponibile. Nessun client MCP è connesso.",
-    "notReady": "La connessione MCP di Studio non è ancora pronta.",
-    "actions": {
-      "studio_get_state": "Lettura stato progetto",
-      "studio_get_cpt": "Lettura prova CPT",
-      "studio_new_project": "Creazione progetto",
-      "studio_open_file": "Apertura file",
-      "studio_select_document": "Selezione documento",
-      "studio_show_view": "Apertura vista",
-      "studio_set_project_meta": "Modifica dati progetto",
-      "studio_save_project": "Salvataggio progetto",
-      "studio_add_calculation": "Aggiunta calcolo",
-      "studio_update_calculation": "Modifica calcolo",
-      "studio_select_calculation": "Selezione calcolo",
-      "studio_get_calculation": "Lettura calcolo",
-      "studio_get_capacity_table": "Lettura tabella capacità portante",
-      "studio_get_foundation_advice": "Lettura parere sulle fondazioni",
-      "studio_export_report": "Esportazione relazione",
-      "studio_export_ifcx": "Esportazione IFCX"
-    }
-  },
   "docs": {
     "nameInDocs": "Name in Docs",
     "noFiles": "There are no matching files in this Docs folder yet.",
@@ -123,5 +90,38 @@
     "unsupported": "Questo file non è supportato.",
     "openFailed": "Apertura da Docs non riuscita: {{error}}",
     "externalData": "BRO e PDOK non sono disponibili nello spazio di lavoro. Aprire file da Docs o usare l’app desktop per le mappe esterne."
+  },
+  "ai": {
+    "status": "IA",
+    "statusReady": "IA: MCP",
+    "available": "IA disponibile",
+    "statusTitle": "Collega all’IA: il tuo assistente usa questa app",
+    "title": "Collega all’IA",
+    "text": "Claude, Codex o un altro assistente IA può fare tutto ciò che puoi fare tu in questa app, e lo vedi accadere. L’assistente si collega da solo:",
+    "ask": "Dì questo al tuo assistente IA",
+    "say": "Collegati a Open Geotechniek Studio. Esegui questo: {{command}}",
+    "json": "Oppure inserisci questo nelle impostazioni di un altro programma (mcpServers)",
+    "browser": "Il collegamento con l’IA funziona nell’app desktop. Nella SuperCloud si usa l’assistente dell’area di lavoro.",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "allow": "L’IA può usare questa app",
+    "launcher": "Si imposta nel launcher OpenAEC, in un solo posto per tutte le app.",
+    "whenClosed": "Quando l’app è chiusa",
+    "closed": {
+      "launch": "Avviare l’app",
+      "headless": "Lavorare senza finestra",
+      "error": "Non fare nulla"
+    },
+    "readFolder": "Può aprire da",
+    "writeFolder": "Può salvare in",
+    "documents": "Documenti (predefinito)",
+    "choose": "Scegli…",
+    "notKept": "La scelta non è stata salvata: {{error}}"
+  },
+  "update": {
+    "ready": "La versione {{version}} è pronta",
+    "now": "Aggiorna",
+    "busy": "Download in corso…",
+    "failed": "Aggiornamento non riuscito: {{error}}"
   }
 }

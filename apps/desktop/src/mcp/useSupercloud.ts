@@ -25,7 +25,7 @@ function openInitialFile(host: SiteHost) {
   }
   return request;
 }
-export function useSupercloud(changeView: (view: string) => void, changeTheme: (theme: string) => void) {
+export function useSupercloud(changeTheme: (theme: string) => void) {
   useEffect(() => {
     let active = true;
     const apply = () => {
@@ -40,7 +40,7 @@ export function useSupercloud(changeView: (view: string) => void, changeTheme: (
       if (host?.taal) void i18next.changeLanguage(host.taal);
       if (host?.thema) changeTheme(host.thema);
     };
-    const stopTools = IS_PLATFORM ? registerSiteAppTools(changeView) : undefined;
+    const stopTools = IS_PLATFORM ? registerSiteAppTools() : undefined;
     const preventNavigation = (event: MouseEvent) => {
       const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
       if (IS_PLATFORM && link && !link.hasAttribute("download") && !link.getAttribute("href")?.startsWith("#")) {
@@ -57,5 +57,5 @@ export function useSupercloud(changeView: (view: string) => void, changeTheme: (
       window.removeEventListener("openaec-host-preferences", preferences);
       document.removeEventListener("click", preventNavigation, true);
     };
-  }, [changeView, changeTheme]);
+  }, [changeTheme]);
 }

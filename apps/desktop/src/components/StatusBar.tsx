@@ -3,7 +3,8 @@ import { useCptStore } from "../store/useCptStore";
 import "./StatusBar.css";
 import { useReportBrand } from "../report/useReportBrand";
 import { openSettings } from "./settings/SettingsDialog";
-import { StudioMcpIndicator } from "../mcp/StudioMcpIndicator";
+import { openAi } from "./ai/AiDialog";
+import { IS_TAURI } from "../utils/platform";
 import { DocsStatus } from "./DocsStatus";
 import { IS_PLATFORM } from "../utils/buildMode";
 
@@ -71,7 +72,7 @@ export default function StatusBar() {
         <button type="button" className="status-item status-brand" title={t("settings:brand.statusTitle")} onClick={() => openSettings("brand")}>
           {t("settings:brand.status", { name: brand })}
         </button>
-        {IS_PLATFORM ? <span role="status">{t("mcp.available")}</span> : <StudioMcpIndicator />}
+        {IS_PLATFORM ? <span role="status">{t("ai.available")}</span> : <button type="button" className="status-item status-brand" title={t("ai.statusTitle")} onClick={openAi}>{IS_TAURI ? t("ai.statusReady") : t("ai.status")}</button>}
       </div>
     </div>
   );

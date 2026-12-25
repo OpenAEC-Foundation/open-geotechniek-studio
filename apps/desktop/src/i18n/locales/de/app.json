@@ -83,5 +83,14 @@
     "unknownCptFormat": "Unbekanntes Sondierungsformat ({{filename}}). Erwartet: GEF oder BRO-Sondierungs-XML.",
     "pdfWindowClosed": "Das PDF-Fenster wurde geschlossen. Öffnen Sie den Bericht erneut.",
     "popupBlocked": "Erlauben Sie Pop-ups oder verwenden Sie „PDF erzeugen“ zum Herunterladen."
+  },
+  "session": {
+    "mayDrop": "Es gibt nicht gespeicherte Änderungen. Fortfahren, ohne sie zu speichern?",
+    "dropIt": "Nicht speichern",
+    "keepIt": "Abbrechen",
+    "clash": "Es wurde nichts gespeichert. Jemand anderes hat dasselbe in dieser Datei geändert. Speichern Sie unter einem anderen Namen oder öffnen Sie die Datei erneut.",
+    "tab": "Jetzt ist ein anderes Dokument vorn. Es wurde nichts getan.",
+    "unsaved": "Das Dokument hat nicht gespeicherte Änderungen.",
+    "noPlace": "Dafür sind Sondierungen mit einer Lage nötig."
   }
 }

@@ -83,5 +83,14 @@
     "unknownCptFormat": "Ukendt CPT-format ({{filename}}). Forventede GEF eller BRO CPT XML.",
     "pdfWindowClosed": "PDF-vinduet blev lukket. Åbn rapporten igen.",
     "popupBlocked": "Tillad pop op-vinduer, eller brug Generér PDF for at downloade."
+  },
+  "session": {
+    "mayDrop": "Der er ændringer, som ikke er gemt. Fortsæt uden at gemme dem?",
+    "dropIt": "Gem ikke",
+    "keepIt": "Annuller",
+    "clash": "Intet blev gemt. En anden ændrede det samme i denne fil. Gem under et andet navn, eller åbn filen igen.",
+    "tab": "Et andet dokument ligger nu forrest. Intet blev gjort.",
+    "unsaved": "Dokumentet har ændringer, som ikke er gemt.",
+    "noPlace": "Dette kræver sonderinger med en placering."
   }
 }

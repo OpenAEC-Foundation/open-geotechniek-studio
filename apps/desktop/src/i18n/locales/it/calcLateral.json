@@ -737,7 +737,9 @@
     "toeStep": "Passo [m]",
     "variantName": "Ott. {{n}}",
     "walls": "Parete [mm]",
-    "widthFollows": "Larghezza efficace delle molle del terreno = larghezza del palo"
+    "widthFollows": "Larghezza efficace delle molle del terreno = larghezza del palo",
+    "busy": "Una ricerca è già in corso. Fermala prima.",
+    "changed": "Il calcolo è cambiato nel frattempo. La ricerca è stata fermata."
   },
   "corrosion": {
     "title": "Corrosione",

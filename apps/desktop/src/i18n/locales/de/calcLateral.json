@@ -737,7 +737,9 @@
     "toeStep": "Schritt [m]",
     "variantName": "Opt. {{n}}",
     "walls": "Wand [mm]",
-    "widthFollows": "Wirksame Breite der Bodenfedern = Pfahlbreite"
+    "widthFollows": "Wirksame Breite der Bodenfedern = Pfahlbreite",
+    "busy": "Es läuft bereits eine Suche. Stoppen Sie diese zuerst.",
+    "changed": "Die Berechnung wurde inzwischen geändert. Die Suche wurde gestoppt."
   },
   "corrosion": {
     "title": "Abrostung",

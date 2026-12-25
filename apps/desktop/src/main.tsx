@@ -138,6 +138,8 @@ if (LDraggable?.prototype && typeof L.DomEvent?.on === "function") {
 import "./i18n/config";
 import App from "./App";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { getDetachedParams } from "./hooks/useWindowManager";
+import { startApp } from "./module/startApp";
 
 // Production: disable context menu and browser dev shortcuts
 if (import.meta.env.PROD) {
@@ -160,6 +162,9 @@ if (import.meta.env.PROD) {
     if ((e.ctrlKey && e.key === "r") || e.key === "F5") { e.preventDefault(); return; }
   });
 }
+
+// Een los venster toont alleen; het hoofdvenster heeft de documenten.
+if (!getDetachedParams().detached) startApp().catch((error) => showError("start", error));
 
 try {
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

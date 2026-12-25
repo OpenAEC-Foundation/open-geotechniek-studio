@@ -83,5 +83,14 @@
     "unknownCptFormat": "Okänt CPT-format ({{filename}}). Förväntade GEF eller BRO CPT XML.",
     "pdfWindowClosed": "PDF-fönstret stängdes. Öppna rapporten igen.",
     "popupBlocked": "Tillåt popup-fönster eller använd Skapa PDF för att ladda ned."
+  },
+  "session": {
+    "mayDrop": "Det finns ändringar som inte har sparats. Fortsätta utan att spara dem?",
+    "dropIt": "Spara inte",
+    "keepIt": "Avbryt",
+    "clash": "Ingenting sparades. Någon annan ändrade samma sak i filen. Spara med ett annat namn eller öppna filen igen.",
+    "tab": "Ett annat dokument ligger nu överst. Ingenting gjordes.",
+    "unsaved": "Dokumentet har osparade ändringar.",
+    "noPlace": "Detta kräver sonderingar med ett läge."
   }
 }

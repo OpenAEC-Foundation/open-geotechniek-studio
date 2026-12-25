@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useCptStore } from "../store/useCptStore";
+import { closeDocument } from "../module/screen";
 import "./DocumentBar.css";
 import { OaIcon } from "./icons/oaIcon";
 
@@ -14,7 +15,6 @@ export default function DocumentBar({ onOpenClick }: DocumentBarProps) {
   const documents = useCptStore((s) => s.documents);
   const activeDocId = useCptStore((s) => s.activeDocId);
   const setActiveDoc = useCptStore((s) => s.setActiveDoc);
-  const closeDoc = useCptStore((s) => s.closeDoc);
 
   const barRef = useRef<HTMLDivElement>(null);
   // Het actieve tabblad blijft in beeld, ook bij veel open documenten.
@@ -38,7 +38,7 @@ export default function DocumentBar({ onOpenClick }: DocumentBarProps) {
               <span className="document-tab-icon">
                 <OaIcon id={doc.kind === "project" ? "file.type-project" : "file.type-other"} />
               </span>
-              <span className="document-tab-title">{doc.title}</span>
+              <span className="document-tab-title">{doc.title}{doc.unsaved ? " *" : ""}</span>
               <span
                 className="document-tab-close"
                 role="button"
@@ -46,7 +46,7 @@ export default function DocumentBar({ onOpenClick }: DocumentBarProps) {
                 aria-label={t("close")}
                 onClick={(e) => {
                   e.stopPropagation();
-                  void closeDoc(doc.id);
+                  void closeDocument(doc.id);
                 }}
               >
                 <OaIcon id="document.close" />

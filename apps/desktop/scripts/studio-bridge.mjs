@@ -1,11 +1,11 @@
 // A bridge to the web version of Open Geotechniek Studio on this computer, for a program that
-// steers it (an assistant, a script). The desktop app has its MCP server; the web version, as it
+// steers it (an assistant, a script). The desktop app has geo-cli; the web version, as it
 // runs in a browser or in a web frame of the BIM suite, has none. A page of the web version in
-// development connects here and runs what is asked through the same tools as the desktop app.
+// development connects here and runs the commands of src/module/commands.json, as geo-cli does in the desktop app.
 //
 //   node scripts/studio-bridge.mjs            (listens on 127.0.0.1:3021)
 //   GET  /status                              the pages connected
-//   POST /call   {"tool": "...", "arguments": {...}}   runs a tool in the page connected last
+//   POST /call   {"tool": "document.inspect", "arguments": {...}}   gives a command in the page connected last
 //
 // Only the web version itself may connect: other websites open in the same browser are refused.
 // /status and /call are for programs on this computer, not for web pages. Does the web version run

@@ -737,7 +737,9 @@
     "toeStep": "Steg [m]",
     "variantName": "Opt. {{n}}",
     "walls": "Vägg [mm]",
-    "widthFollows": "Verksam bredd för jordfjädrar = pålbredd"
+    "widthFollows": "Verksam bredd för jordfjädrar = pålbredd",
+    "busy": "En sökning pågår redan. Stoppa den först.",
+    "changed": "Beräkningen har ändrats under tiden. Sökningen stoppades."
   },
   "corrosion": {
     "title": "Korrosion",

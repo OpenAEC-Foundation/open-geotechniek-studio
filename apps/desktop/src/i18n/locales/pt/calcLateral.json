@@ -737,7 +737,9 @@
     "toeStep": "Passo [m]",
     "variantName": "Opt. {{n}}",
     "walls": "Parede [mm]",
-    "widthFollows": "Largura efetiva das molas de solo = largura da estaca"
+    "widthFollows": "Largura efetiva das molas de solo = largura da estaca",
+    "busy": "Já está a decorrer uma pesquisa. Pare-a primeiro.",
+    "changed": "O cálculo foi entretanto alterado. A pesquisa foi parada."
   },
   "corrosion": {
     "title": "Corrosão",

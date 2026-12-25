@@ -7,6 +7,7 @@ import { create, getProject, open, run, write } from "./module";
 
 const folder = mkdtempSync(join(tmpdir(), "module-"));
 vi.mock("../openaec-kit/host", () => ({ host: {
+  call: () => readFileSync(fixture("dissipatie/__fixtures__/sondering-met-dissipatie.xml"), "utf8"),
   readBytes: (path: string) => new Uint8Array(readFileSync(path)),
   writeText: (path: string, _kind: string, text: string) => (writeFileSync(path, text), path),
   writeBytes: (path: string, _kind: string, data: Uint8Array) => (writeFileSync(path, data), path),
@@ -24,8 +25,8 @@ describe("het document", () => {
   it("heeft voor elke opdracht uit de lijst een uitvoering", async () => {
     // Deze doet de sessie zelf, of ze zijn van het venster.
     const session = /^(file|edit|app)\./;
-    for (const { id } of list.filter((one) => !session.test(one.id))) {
-      const why = await (async () => run(id, {}))().then(() => "", String);
+    for (const { id } of list.filter((one) => !session.test(one.id) && !one.needsApp)) {
+      const why = await (async () => run(id, { path: join(folder, "leeg") }))().then(() => "", String);
       expect(why, id).not.toContain("Unknown command");
     }
   });
@@ -95,14 +96,86 @@ describe("de opdrachten", () => {
     expect(inspect().calculations.map((one) => one.id)).toEqual([copy.id]);
   });
 
+  it("wijzigen een sondering en houden bij een andere naam hetzelfde ding in het bestand", async () => {
+    const { ids: [id] } = await run("cpt.import", { path: gef }) as { ids: string[] };
+    const place = (name: string) => (JSON.parse(write("ifcx")).data as { path: string; attributes?: Record<string, unknown> }[])
+      .find((node) => node.attributes?.["bsi::ifc::prop::Name"] === name)?.path;
+    const path = place(id);
+    expect(path).toBeTruthy();
+    run("cpt.update", { id, changes: { id: "S99", position: { x_rd: 1000, y_rd: 2000, z_nap: 0 } } });
+    expect(run("cpt.get", { id: "S99" })).toMatchObject({ position: { x_rd: 1000 } });
+    expect(place("S99")).toBe(path);
+    expect(() => run("cpt.update", { id: "S99", changes: { points: [{ depth: "1" }] } })).toThrow("Ongeldige");
+    expect(run("cpt.get", { id: "S99" })).toMatchObject({ points: expect.arrayContaining([expect.objectContaining({ depth: expect.any(Number) })]) });
+    run("cpt.add", { cpt: { ...getProject().cpts.get("S99")!, id: "S100" } });
+    expect(() => run("cpt.update", { id: "S100", changes: { id: "S99" } })).toThrow("al in het project");
+    expect(() => run("cpt.add", { cpt: getProject().cpts.get("S99") })).toThrow("replace");
+  });
+
+  it("halen een sondering op uit de BRO met een nummer", async () => {
+    await expect(run("cpt.importBro", { id: "../CPT000000000001" })).rejects.toThrow("twaalf cijfers");
+    const { ids } = await run("cpt.importBro", { id: "CPT000000000001" }) as { ids: string[] };
+    expect(getProject().cpts.has(ids[0])).toBe(true);
+    await expect(run("cpt.importBro", { id: "CPT000000000001" })).rejects.toThrow("al in het project");
+  });
+
+  it("maken en wijzigen een boring", () => {
+    const layer = { top_depth: 0, base_depth: 1, soil_name: "zand" };
+    run("bore.add", { bore: { id: "B1", metadata: { source_file: "" }, layers: [layer] } });
+    run("bore.update", { id: "B1", changes: { layers: [layer, { ...layer, top_depth: 1, base_depth: 2 }] } });
+    expect(run("bore.get", { id: "B1" })).toMatchObject({ layers: [{}, {}] });
+    expect(() => run("bore.update", { id: "B1", changes: { layers: [{ ...layer, base_depth: 0 }] } })).toThrow("boorlagen");
+  });
+
+  it("wijzigen de tekening en de grondwaterstand en laten de rest van het bestand staan", () => {
+    open(everything, "ifcx");
+    const { drawing } = run("drawing.get", {}) as { drawing: Record<string, unknown> };
+    run("drawing.update", { drawing: { scale: 500 }, titleBlock: { drawn_by: "AB" } });
+    expect(run("drawing.get", {})).toMatchObject({ drawing: { ...drawing, scale: 500 }, titleBlock: { drawn_by: "AB" } });
+    const before = run("subsurface.get", {}) as { groundwater: { heads: unknown } };
+    run("subsurface.update", { changes: { groundwater: { phreaticNap: -1.25 } } });
+    expect(run("subsurface.get", {})).toEqual({ ...before, groundwater: { ...before.groundwater, phreaticNap: -1.25 } });
+    const text = write("ifcx");
+    open(text, "ifcx");
+    expect(write("ifcx")).toBe(text);
+  });
+
+  it("zoeken de lichtste paal en bewaren de varianten", async () => {
+    await run("cpt.import", { path: gef });
+    const { id } = await add("laterally-loaded-pile");
+    const result = await run("calculation.optimize", { id, settings: { population: 4, generations: 1, wallsMm: [10, 20] } }) as { evaluated: number; best: object[] };
+    expect(result.evaluated).toBeGreaterThan(0);
+    expect(run("calculation.get", { id })).toMatchObject({ input: { variants: { optimizer: { evaluated: result.evaluated } } } });
+  });
+
+  it("bewaren een half ingevulde berekening van het scherm zoals hij is", async () => {
+    const { id } = run("calculation.add", { module: "tension-pile", id: "van-het-scherm", complete: true, input: { sizeMm: null } }) as { id: string };
+    expect(id).toBe("van-het-scherm");
+    expect(getProject().calculations[0].input).toEqual({ sizeMm: null });
+    expect(() => run("calculation.add", { module: "tension-pile", id })).toThrow("is er al");
+  });
+
+  it("openen een losse sondering uit een eigen tabblad", async () => {
+    const { ids: [id] } = await run("cpt.import", { path: gef }) as { ids: string[] };
+    const cpt = JSON.stringify(getProject().cpts.get(id));
+    open(cpt, "cpt");
+    expect(inspect().cpts.map((one) => one.id)).toEqual([id]);
+    expect(() => open("{}", "bore")).toThrow();
+    expect(inspect().cpts.map((one) => one.id)).toEqual([id]);
+  });
+
   it("maken rapporten, een GEF en een grondmodel", async () => {
     const { ids: [id] } = await run("cpt.import", { path: gef }) as { ids: string[] };
     const calc = await add("foundation-advice");
-    const files = { pdf: join(folder, "advies.pdf"), report: join(folder, "rapport.pdf"), gef: join(folder, "s.gef"), model: join(folder, "model.ifcx") };
+    const files = { pdf: join(folder, "advies.pdf"), report: join(folder, "rapport.pdf"), gef: join(folder, "s.gef"), csv: join(folder, "s.csv"), geojson: join(folder, "s.geojson"), model: join(folder, "model.ifcx") };
     await run("calculation.report", { id: calc.id, path: files.pdf });
     await run("report.export", { path: files.report });
     await run("cpt.exportGef", { id, path: files.gef });
+    await run("cpt.exportCsv", { id, path: files.csv });
+    await run("cpt.exportGeojson", { path: files.geojson });
     await run("model.export", { path: files.model });
+    expect(readFileSync(files.csv, "utf8").split("\n")[0]).toBe("depth,depth_nap,qc,fs,rf,u2,inclination");
+    expect(JSON.parse(readFileSync(files.geojson, "utf8")).type).toBe("FeatureCollection");
     expect(readFileSync(files.pdf, "latin1").slice(0, 4)).toBe("%PDF");
     expect(readFileSync(files.report, "latin1").slice(0, 4)).toBe("%PDF");
     expect(readFileSync(files.gef, "latin1")).toContain("#EOH");

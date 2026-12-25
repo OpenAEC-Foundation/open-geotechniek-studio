@@ -1,17 +1,18 @@
 // Instelscherm en voortgang van de optimalisatie op gewicht.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import Modal from '../../../components/Modal';
 import { NumField } from '../../framework/views/SheetForm';
 import { numberLocale } from '../../i18n';
-import i18next from 'i18next';
 import type { LateralInput } from './compute';
 import type { SectionKind } from './section';
 import { CONCRETE_CLASSES, STEEL_GRADES } from './materials';
 import { SHEET_PILE_GRADES, sheetPileCatalog } from '../../library/sheetPiles';
-import { BAR_SERIES, OPT_KINDS, WALL_SERIES, buildSpace, defaultSettings, recordOf, seriesOf, spaceSize, type GenerationPoint, type OptimizerProgress, type OptimizerResult, type OptimizerSettings } from './optimizer';
-import { startOptimizer, type OptimizerRun } from './optimizer-client';
-import { KIND_KEYS, newVariant, type LateralVariant } from './variants';
+import { BAR_SERIES, OPT_KINDS, WALL_SERIES, buildSpace, seriesOf, settingsFor, spaceSize, type GenerationPoint, type OptimizerSettings } from './optimizer';
+import { KIND_KEYS } from './variants';
+import { useCalculationsStore } from '../../framework/store';
+import { useOptimizing } from '../../../module/optimizing';
+import { execute, NotNow, runCommand } from '../../../openaec-kit/session';
 
 const n = (v: number, d = 0) => Number.isFinite(v) ? v.toLocaleString(numberLocale(), { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
 const toggle = <T,>(list: T[], v: T) => list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
@@ -41,19 +42,15 @@ export function HistoryChart({ history }: { history: GenerationPoint[] }) {
   </svg>;
 }
 
-export function OptimizerDialog({ input, onChange, onClose, onShowVariants, forceMainThread }: { input: LateralInput; onChange: (next: LateralInput) => void; onClose: () => void; onShowVariants?: () => void; forceMainThread?: boolean }) {
+export function OptimizerDialog({ input, onClose, onShowVariants }: { input: LateralInput; onClose: () => void; onShowVariants?: () => void }) {
   const { t } = useTranslation('calcLateral');
-  const [st, setSt] = useState<OptimizerSettings>(() => ({ ...defaultSettings(input), ...input.variants?.optimizer?.settings }));
+  const [st, setSt] = useState<OptimizerSettings>(() => settingsFor(input));
   const set = (patch: Partial<OptimizerSettings>) => setSt((s) => ({ ...s, ...patch }));
-  const [progress, setProgress] = useState<OptimizerProgress | null>(null);
-  const [result, setResult] = useState<OptimizerResult | null>(null);
+  const { busy: running, mode, progress, result } = useOptimizing();
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const run = useRef<OptimizerRun | null>(null), latest = useRef(input);
-  latest.current = input;
-  useEffect(() => () => run.current?.stop(), []);
+  // Wie het venster sluit, wacht er niet meer op.
+  useEffect(() => { useOptimizing.setState({ progress: null, result: null }); return () => runCommand('calculation.stopOptimizing'); }, []);
   const size = useMemo(() => spaceSize(buildSpace(input, st)), [input, st]);
-  const running = busy;
   const head = input.headNap ?? 0;
   const sizesOf = (k: SectionKind) => st.sizes[k] ?? [];
   const steelKinds = st.kinds.some((k) => k === 'steel-tube' || k === 'filled-tube'), concreteKinds = st.kinds.some((k) => k !== 'steel-tube' && k !== 'sheet-pile');
@@ -61,18 +58,8 @@ export function OptimizerDialog({ input, onChange, onClose, onShowVariants, forc
   const walls = [...new Set([...WALL_SERIES, input.section.wallMm])].sort((a, b) => a - b), bars = [...new Set([...BAR_SERIES, input.section.barDiameterMm])].sort((a, b) => a - b);
 
   const start = () => {
-    setResult(null); setError(null); setProgress(null); setBusy(true);
-    const r = startOptimizer(input, st, setProgress, i18next.language, forceMainThread);
-    run.current = r;
-    r.result.then((res) => {
-      setBusy(false); setResult(res);
-      // De beste tien als varianten; eerdere uitkomsten van de optimalisatie gaan eruit.
-      const base = latest.current, cfg = base.variants ?? { items: [] };
-      const kept = cfg.items.filter((v) => v.origin !== 'optimizer');
-      const added: LateralVariant[] = [];
-      res.best.filter((c) => c.violation === 0).forEach((c, i) => added.push({ ...newVariant({ items: [...kept, ...added] }, c.design, undefined, 'optimizer'), name: t('optimizer.variantName', 'Opt. {{n}}', { n: i + 1 }) }));
-      onChange({ ...base, variants: { ...cfg, maxDisplacementMm: cfg.maxDisplacementMm ?? st.maxDisplacementMm, items: [...kept, ...added], optimizer: recordOf(st, res) } });
-    }, (e) => { setBusy(false); setError(e instanceof Error ? e.message : String(e)); });
+    setError(null);
+    execute('calculation.optimize', { id: useCalculationsStore.getState().activeCalcId, settings: st }).catch((e) => { if (!(e instanceof NotNow)) setError(e instanceof Error ? e.message : String(e)); });
   };
   const best = result?.best.filter((c) => c.violation === 0) ?? [];
   const reason = result ? t(`optimizer.reason.${result.reason}`, { generations: 'na het ingestelde aantal generaties', stall: 'geen verbetering meer', stopped: 'gestopt', exhausted: 'alle varianten doorgerekend' }[result.reason]) : '';
@@ -120,11 +107,11 @@ export function OptimizerDialog({ input, onChange, onClose, onShowVariants, forc
 
       <div className="lat-opt-actions">
         {!running ? <button type="button" className="is-primary" disabled={size === 0} onClick={start}>{t('optimizer.start', 'Start')}</button>
-          : <button type="button" onClick={() => run.current?.stop()}>{t('optimizer.stop', 'Stoppen')}</button>}
+          : <button type="button" onClick={() => runCommand('calculation.stopOptimizing')}>{t('optimizer.stop', 'Stoppen')}</button>}
         {progress && <div className="lat-opt-progress" role="status">
           <progress max={progress.generations} value={progress.generation} />
           <span>{t('optimizer.progress', 'Generatie {{g}} van {{n}} · {{evaluated}} doorgerekend · beste {{best}}', { g: progress.generation, n: progress.generations, evaluated: progress.evaluated, best: progress.bestKg === null ? '—' : `${n(progress.bestKg)} kg` })}</span>
-          {run.current && <small>{run.current.mode === 'worker' ? t('optimizer.modeWorker', 'rekent in een web worker') : t('optimizer.modeMain', 'rekent in stukjes op de hoofddraad')}</small>}
+          {mode && <small>{mode === 'worker' ? t('optimizer.modeWorker', 'rekent in een web worker') : t('optimizer.modeMain', 'rekent in stukjes op de hoofddraad')}</small>}
         </div>}
       </div>
       {error && <p className="lat-table-error">{error}</p>}

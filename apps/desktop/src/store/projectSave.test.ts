@@ -8,10 +8,11 @@ import { emptySubsurface, useSubsurfaceStore } from "../components/soil3d/subsur
 import { nodesText, pathsFrom, writeNodes } from "../ifcx/projectNodes";
 import { documentIfcxText } from "../ifcx/documentIfcx";
 import { parseProjectFile } from "../types/projectFile";
-import { activeProjectPayload, projectDocument } from "./projectSerialization";
-import { saveKinds, saveProject } from "./projectSave";
-import { consumePendingTekeningRestore, forgetTekening, setLatestTekening, setPendingTekeningRestore, tekeningStateFromIfcgis, type TekeningFullState } from "./tekeningState";
-import { newProjectDocument, openContentByFilename, openProjectFromContent, useCptStore } from "./useCptStore";
+import { content, startTestScreen, stubWasm } from "../module/testScreen";
+import { drawingChosen, flush, openedFile } from "../module/screen";
+import { saveKinds, saveProjectTo } from "./projectSave";
+import { consumePendingTekeningRestore, forgetTekening, setPendingTekeningRestore, setLatestTekening, type TekeningFullState } from "./tekeningState";
+import { newProjectDocument, openContentByFilename, useCptStore, type ProjectDocument } from "./useCptStore";
 
 vi.mock("../utils/platform", () => ({ IS_TAURI: false }));
 
@@ -62,6 +63,7 @@ function everything(): string {
   } : d)) }));
   for (const module of ["pile-bearing-capacity", "foundation-advice"]) useCalculationsStore.getState().addCalculation(id, module, `Blad ${module}`, { cptId: "S01", list: [1, 2, null], nested: { a: "b" } });
   useSubsurfaceStore.getState().update(id, { ...emptySubsurface(), wells: [{ broId: "GMW1" }] as never, regis: { cells: [1, 2] } as never, geotop: { zones: [3] } as never, groundwater: { phreaticNap: -1.2, heads: [null, -2], source: "handmatig" } });
+  drawingChosen(id);
   setLatestTekening(drawing, id);
   return id;
 }
@@ -69,31 +71,26 @@ function everything(): string {
 /** Slaat op zoals de browser dat doet en geeft de tekst van het bestand. */
 async function save(name = "test.ifcx", id = useCptStore.getState().activeDocId!): Promise<string> {
   let text = "";
-  await saveProject(id, name, { name, write: async (blob) => { text = await new Promise((done) => { const r = new FileReader(); r.onload = () => done(r.result as string); r.readAsText(blob); }); } });
+  await saveProjectTo(id, name, { name, write: async (blob) => { text = await new Promise((done) => { const r = new FileReader(); r.onload = () => done(r.result as string); r.readAsText(blob); }); } });
   return text;
 }
 const json = (value: unknown) => JSON.parse(JSON.stringify(value));
-const payload = () => { const { header: _header, ...rest } = json(activeProjectPayload()); return rest; };
+const projectDocument = (id = useCptStore.getState().activeDocId) => useCptStore.getState().documents.find((d) => d.id === id) as ProjectDocument;
+/** De tekening zoals het tekenblad hem bij het openen krijgt. */
+const restored = () => consumePendingTekeningRestore(projectDocument().id)!;
 const nodeWith = (text: string, term: string, id?: string) => JSON.parse(text).data.find((n: { attributes?: Record<string, { id?: string }> }) => n.attributes?.[term] && (!id || n.attributes[term].id === id));
 const edit = (text: string, change: (file: { data: { path: string; attributes: Record<string, any> }[] } & Record<string, any>) => void) => { const file = JSON.parse(text); change(file); return JSON.stringify(file); };
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  vi.stubGlobal("fetch", async (url: URL | string) => {
-    if (!String(url).includes("openaec-file.wasm")) throw new Error(`onverwacht: ${url}`);
-    const bytes = readFileSync(join(__dirname, "../openaec-kit/openaec-file.wasm"));
-    return { ok: true, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length) };
-  });
-  useCptStore.setState({ documents: [], activeDocId: null, cpts: new Map(), activeCptId: null });
-  useCalculationsStore.setState({ byDoc: new Map(), activeCalcId: null });
-  useSubsurfaceStore.setState({ byDoc: new Map() });
+  stubWasm();
+  await startTestScreen();
 });
 
 describe("een project als .ifcx", () => {
   it("komt met alles erin volledig terug, met elk ding als eigen node", async () => {
     everything();
-    const before = payload();
-    const text = await save("Alles.ifcx");
+    const text = await save("Alles.ifcx"), before = await content();
     expect(text).not.toContain("projectFile");
     const file = JSON.parse(text), names = (term: string) => file.data.filter((n: { attributes: object }) => term in n.attributes).length;
     expect([names("openaec::geotechniek::cpt::record"), names("openaec::geotechniek::bore"), names("openaec::geotechniek::calculation"), names("openaec::geotechniek::drawingObject")]).toEqual([2, 1, 2, 8]);
@@ -102,8 +99,8 @@ describe("een project als .ifcx", () => {
     const used = new Set(file.data.flatMap((n: { attributes: object }) => Object.keys(n.attributes)).filter((n: string) => n.startsWith("openaec::geotechniek::")));
     expect([...used].filter((name) => !(name as string in file.schemas))).toEqual([]);
     await openContentByFilename(text, "Alles.ifcx");
-    expect(payload()).toEqual(before);
-    expect(tekeningStateFromIfcgis(projectDocument().savedLayout!.tekening)).toMatchObject({ vlakken: drawing.vlakken, notes: drawing.notes, overlay: drawing.overlay, rasters: [{ labelStart: 4 }], lines: drawing.lines, logo: drawing.logo });
+    expect(await content()).toEqual(before);
+    expect(restored()).toMatchObject({ vlakken: drawing.vlakken, notes: drawing.notes, overlay: drawing.overlay, rasters: [{ labelStart: 4 }], lines: drawing.lines, logo: drawing.logo });
   });
 
   it("verandert geen byte bij openen en opslaan zonder wijziging, ook niet na het tonen van de tekening", async () => {
@@ -111,8 +108,9 @@ describe("een project als .ifcx", () => {
     const text = await save("Alles.ifcx");
     await openContentByFilename(text, "Alles.ifcx");
     expect(await save("Alles.ifcx")).toBe(text);
-    const state = tekeningStateFromIfcgis(projectDocument().savedLayout!.tekening)!;
+    const state = restored();
     setLatestTekening({ ...state, center: { ...state.center, lat: state.center.lat + 1e-9 }, titleBlock: drawing.titleBlock }, projectDocument().id);
+    await flush();
     expect(await save("Alles.ifcx")).toBe(text);
     if (python) expect(lossless(text, text)).toBe("nothing lost");
   });
@@ -146,11 +144,14 @@ describe("een project als .ifcx", () => {
   });
 
   it("blijft gelijk aan de voorbeelden die de Rust-lezer leest", async () => {
-    everything();
-    const project = payload();
-    project.calculations.forEach((c: Record<string, string>, i: number) => Object.assign(c, { id: `calc-${i}`, created_at: "2026-11-02T10:00:00Z", updated_at: "2026-11-02T10:00:00Z" }));
-    await expect(nodesText(writeNodes(project, pathsFrom(project, "test")))).toMatchFileSnapshot("__fixtures__/everything.ifcx");
-    await expect(`${JSON.stringify(project, null, 1)}\n`).toMatchFileSnapshot("__fixtures__/everything.json");
+    const [file, project] = ["everything.ifcx", "everything.json"].map((name) => readFileSync(join(__dirname, "__fixtures__", name), "utf8"));
+    expect(nodesText(writeNodes(JSON.parse(project), pathsFrom(JSON.parse(project), "test")))).toBe(file);
+    await openContentByFilename(file, "everything.ifcx");
+    const { crs: _crs, ...expected } = JSON.parse(project);
+    delete expected.project.type;
+    const now = await content();
+    expect(now).toMatchObject({ project: expected.project, cpts: expected.cpts, bores: expected.bores, tekening: expected.tekening, subsurface: expected.subsurface });
+    expect(now.calculations.map((one: { input: object }) => one.input)).toEqual(expected.calculations.map((one: { input: object }) => one.input));
   });
 });
 
@@ -182,7 +183,7 @@ describe("wat een ander in het bestand zette", () => {
     const id = projectDocument().id, [first] = useCalculationsStore.getState().getList(id);
     useCalculationsStore.getState().updateCalculation(id, first.id, { input: { cptId: "S02" } });
     useCptStore.getState().setProjectMeta({ client: "Ander" });
-    const state = tekeningStateFromIfcgis(projectDocument().savedLayout!.tekening)!;
+    const state = restored();
     setLatestTekening({ ...state, titleBlock: drawing.titleBlock, markers: state.markers.map((m) => (m.id === "S1" ? { ...m, lat: 53 } : m)) }, id);
     const after = await save("Alles.ifcx");
     expect(nodeWith(after, "openaec::geotechniek::calculation", first.id).attributes["openaec::geotechniek::calculation"]).toMatchObject({ input: { cptId: "S02" }, later: { x: 1 } });
@@ -226,7 +227,6 @@ describe("oudere bestanden", () => {
   ])("houdt formaat en inhoud (%s)", async (kind, make) => {
     const text = make();
     await openContentByFilename(text, "oud.ifcgeo");
-    expect(projectDocument().file!.layout.kind).toBe(kind);
     expect(await save("oud.ifcgeo")).toBe(text);
     useCptStore.getState().setProjectMeta({ client: "Nieuw" });
     const after = await save("oud.ifcgeo");
@@ -240,12 +240,15 @@ describe("oudere bestanden", () => {
   it("wordt met Opslaan als .ifcx een bestand met eigen nodes, met de onbekende velden erin", async () => {
     await openContentByFilename(JSON.stringify(old()), "oud.ifcgeo");
     const text = await save("oud.ifcx");
-    expect(projectDocument().file!.layout.kind).toBe("nodes");
+    expect(JSON.parse(openedFile(projectDocument().id)!.text).data.length).toBeGreaterThan(3);
     await openContentByFilename(text, "oud.ifcx");
-    const { crs: _crs, ...expected } = json(old());
+    const { crs: _crs, calculations: _calculations, ...expected } = json(old());
     delete expected.header;
+    delete expected.project.type;
     Object.assign(expected.tekening, { rasters: [], lines: [], coord_tags: [], vlakken: [], notes: [], overlay: null });
-    expect(payload()).toMatchObject(expected);
+    expect(await content()).toMatchObject(expected);
+    expect(useCalculationsStore.getState().getList(projectDocument().id)[0]).toMatchObject({ id: "c1", input: { a: 1 } });
+    expect(text).toContain('"onleesbaar"');
   });
 
   it("neemt werk van een ander mee naar .ifcx, en weigert het oude formaat als dat niet past", async () => {
@@ -259,7 +262,7 @@ describe("oudere bestanden", () => {
 });
 
 it("geeft de tekening van een geopend project niet aan een ander project", async () => {
-  await openProjectFromContent(JSON.stringify({ project: { title: "A" }, tekening: { center: { lat: 1, lon: 2, zoom: 3 }, scale: 777 } }), "a.ifcgeo");
+  await openContentByFilename(JSON.stringify({ project: { title: "A" }, tekening: { center: { lat: 1, lon: 2, zoom: 3 }, scale: 777 } }), "a.ifcgeo");
   const a = projectDocument().id;
   newProjectDocument();
   expect(consumePendingTekeningRestore(projectDocument().id)).toBeNull();

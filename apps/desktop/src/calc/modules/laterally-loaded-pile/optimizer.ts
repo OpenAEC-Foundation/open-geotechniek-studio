@@ -24,7 +24,8 @@ import { PREFAB_SQUARE, STEEL_TUBE_OD } from '../pile-bearing-capacity/standard-
 import { CONCRETE_CLASSES, STEEL_GRADES, concreteClassOf, designConcrete, steelGradeOf } from './materials';
 import { SHEET_PILES, SHEET_PILE_GRADES, findSheetPile } from '../../library/sheetPiles';
 import { defaultSheet } from './sheet-section';
-import { designLabel, designOf, evaluateVariant, pileWidthM, systemFor, withSystem, type VariantDesign, type VariantOutcome } from './variants';
+import { designLabel, designOf, evaluateVariant, newVariant, pileWidthM, systemFor, withSystem, type LateralVariant, type VariantDesign, type VariantOutcome } from './variants';
+import { ct } from '../../i18n';
 
 /** Ronde betonpalen [mm]: dezelfde reeks als de paaltabel (pile-table.ts). */
 export const ROUND_SERIES = [300, 350, 400, 450, 500, 550, 600];
@@ -287,6 +288,29 @@ export async function runOptimizer(base: LateralInput, st: OptimizerSettings, ho
   }
   return done('generations', Math.min(generation, gens));
 }
+
+/** De instellingen voor een zoektocht: de standaard, die van de vorige keer, en wat nu is gekozen. */
+export const settingsFor = (input: LateralInput, chosen?: Partial<OptimizerSettings>): OptimizerSettings =>
+  ({ ...defaultSettings(input), ...input.variants?.optimizer?.settings, ...chosen });
+
+/** De invoer waarmee de zoektocht rekent, zonder de uitkomsten die erbij bewaard zijn. */
+export const withoutOutcomes = (input: LateralInput): LateralInput => {
+  const { variants: _variants, pileTable: _table, ...base } = input;
+  return base as LateralInput;
+};
+
+/** De invoer met de beste tien als varianten; eerdere uitkomsten van de optimalisatie gaan eruit. */
+export function withOptimized(input: LateralInput, st: OptimizerSettings, result: OptimizerResult): LateralInput {
+  const cfg = input.variants ?? { items: [] }, items: LateralVariant[] = cfg.items.filter((v) => v.origin !== 'optimizer');
+  result.best.filter((c) => c.violation === 0).forEach((c, i) => items.push({ ...newVariant({ items }, c.design, undefined, 'optimizer'), name: ct('calcLateral', 'optimizer.variantName', 'Opt. {{n}}', { n: i + 1 }) }));
+  return { ...input, variants: { ...cfg, maxDisplacementMm: cfg.maxDisplacementMm ?? st.maxDisplacementMm, items, optimizer: recordOf(st, result) } };
+}
+
+/** De uitkomst voor wie de opdracht gaf. */
+export const optimizerSummary = ({ best, evaluated, feasible, spaceSize: size, generations, reason, ms }: OptimizerResult) => ({
+  evaluated, feasible, spaceSize: size, generations, reason, ms,
+  best: best.map((c) => ({ label: c.label, lengthM: c.design.lengthM, kg: c.objectiveKg, uc: c.outcome.uc, meetsRequirements: c.violation === 0 })),
+});
 
 /** Alle ontwerpen in de zoekruimte; voor de controle van het algoritme op een kleine ruimte. */
 export function enumerate(base: LateralInput, st: OptimizerSettings): VariantDesign[] {

@@ -6,7 +6,6 @@ import TitleBar from "./components/TitleBar";
 import Ribbon from "./components/ribbon/Ribbon";
 import DocumentBar from "./components/DocumentBar";
 import StatusBar from "./components/StatusBar";
-import { useStudioMcp } from "./mcp/useStudioMcp";
 import { useStudioBridge } from "./mcp/useStudioBridge";
 import Backstage from "./components/backstage/Backstage";
 import SettingsDialog, { applyTheme, OPEN_SETTINGS_EVENT } from "./components/settings/SettingsDialog";
@@ -47,6 +46,11 @@ import { OaIcon } from "./components/icons/oaIcon";
 import { IS_PLATFORM } from "./utils/buildMode";
 import { siteHost } from "./utils/siteHost";
 import { useSupercloud } from "./mcp/useSupercloud";
+import AiDialog from "./components/ai/AiDialog";
+import { onCommand, runCommand } from "./module/screen";
+
+/** De weergaven van `view.show`, zoals dit scherm ze noemt. */
+const VIEWS: Record<string, string> = { chart: "default", map: "map", report: "report", drawing: "tekening", calculations: "calculations", ifc: "ifc", soil3d: "soil3d" };
 
 /**
  * Detached window — shows only one view, no ribbon/backstage/etc.
@@ -97,6 +101,7 @@ function DetachedApp({ view, title }: { view: string; title: string }) {
 
 function App() {
   const activeDocId = useCptStore((state) => state.activeDocId);
+  const drawingShown = useCptStore((state) => { const doc = state.documents.find((d) => d.id === state.activeDocId); return doc?.kind === "project" ? doc.drawingShown : 0; });
   // Check if this is a detached window
   const detachedParams = getDetachedParams();
   if (detachedParams.detached && detachedParams.view) {
@@ -110,10 +115,11 @@ function App() {
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [theme, setTheme] = useState("light");
   const [activeView, setActiveView] = useState("default");
-  useStudioMcp(setActiveView);
+  // Een AI-assistent of een knop elders wisselt de weergave; het lint volgt.
+  useEffect(() => onCommand("view.show", ({ view }) => setActiveView(VIEWS[String(view)])), []);
   const setHostTheme = useCallback((value: string) => setTheme(applyTheme(value)), []);
-  useSupercloud(setActiveView, setHostTheme);
-  useStudioBridge(setActiveView);
+  useSupercloud(setHostTheme);
+  useStudioBridge();
 
   // Start sidebar — shown only on first launch.
   // Once the user dismisses it, the flag flips and it never auto-opens again.
@@ -377,6 +383,21 @@ function App() {
     }).catch(() => {});
   }, []);
 
+  // Ongedaan maken met het toetsenbord; in een tekstveld doet het veld dat zelf.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const field = event.target instanceof HTMLElement && event.target.closest("input:not([type=checkbox]):not([type=radio]), textarea, [contenteditable]");
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || field) return;
+      const key = event.key.toLowerCase();
+      if (key !== "z" && key !== "y") return;
+      event.preventDefault();
+      if (key === "y" || event.shiftKey) runCommand("edit.redo");
+      else runCommand("edit.undo");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   // Left panel resize handler
   const handleLeftResizeMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -453,7 +474,7 @@ function App() {
       case "ifc":
         return <IfcView />;
       case "tekening":
-        return IS_PLATFORM ? <div className="placeholder"><p>{t("common:docs.externalData")}</p></div> : <SonderingstekeningView key={activeDocId ?? "empty"} />;
+        return IS_PLATFORM ? <div className="placeholder"><p>{t("common:docs.externalData")}</p></div> : <SonderingstekeningView key={`${activeDocId ?? "empty"}:${drawingShown ?? 0}`} />;
       case "calculations":
         return <CalculationsView />;
       case "soil3d":
@@ -571,6 +592,7 @@ function App() {
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} theme={theme} onThemeChange={setTheme} />
       <FeedbackDialog open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
       <ProjectSettingsDialog open={projectSettingsOpen} onClose={() => setProjectSettingsOpen(false)} />
+      <AiDialog />
       <CompanyDialogHost />
       <BoreEditorHost />
       <DigitizeHost />

@@ -1,11 +1,8 @@
 // Opslaan van de BRO-registratieverzoeken: één bestand per sondering.
-import { IS_TAURI } from "../utils/platform";
-import { downloadBlobAsFile, saveBlobAsFile } from "../utils/browserSave";
+import { chooseFile, inApp } from "../openaec-kit/file";
+import { give } from "../module/screen";
 
-export interface BroFile { filename: string; xml: string }
-
-const MIME = "application/xml";
-const blob = (xml: string) => new Blob([xml], { type: `${MIME};charset=utf-8` });
+export interface BroFile { id: string; filename: string }
 
 /**
  * Sla de bestanden op. Eén bestand: een gewoon opslaan-venster. Meer bestanden: in de
@@ -13,24 +10,17 @@ const blob = (xml: string) => new Blob([xml], { type: `${MIME};charset=utf-8` })
  * Geeft het aantal opgeslagen bestanden; 0 als de gebruiker annuleert.
  */
 export async function saveBroFiles(files: BroFile[]): Promise<number> {
-  if (!files.length) return 0;
-  if (IS_TAURI) {
-    const { writeTextFile } = await import("@tauri-apps/plugin-fs");
-    if (files.length === 1) {
-      const { save } = await import("@tauri-apps/plugin-dialog");
-      const path = await save({ defaultPath: files[0].filename, filters: [{ name: "BRO-XML", extensions: ["xml"] }] });
-      if (!path) return 0;
-      await writeTextFile(path, files[0].xml);
-      return 1;
-    }
+  let start = "";
+  if (files.length === 1) {
+    const path = await chooseFile("save", ["xml"], files[0].filename.replace(/\.xml$/i, ""));
+    return path && await give("cpt.exportBro", { id: files[0].id, path, overwrite: true }) ? 1 : 0;
+  }
+  if (inApp && files.length) {
     const { open } = await import("@tauri-apps/plugin-dialog");
     const folder = await open({ directory: true, multiple: false, title: "Map voor de BRO-XML-bestanden" });
     if (!folder || Array.isArray(folder)) return 0;
-    const { join } = await import("@tauri-apps/api/path");
-    for (const file of files) await writeTextFile(await join(folder, file.filename), file.xml);
-    return files.length;
+    start = `${folder.replace(/[\\/]+$/, "")}${folder.includes("\\") ? "\\" : "/"}`;
   }
-  if (files.length === 1) return (await saveBlobAsFile(blob(files[0].xml), files[0].filename, { [MIME]: [".xml"] })) ? 1 : 0;
-  for (const file of files) downloadBlobAsFile(blob(file.xml), file.filename);
+  for (const { id, filename } of files) await give("cpt.exportBro", { id, path: start + filename, overwrite: true });
   return files.length;
 }

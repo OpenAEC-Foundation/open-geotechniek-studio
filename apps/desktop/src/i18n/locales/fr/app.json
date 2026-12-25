@@ -83,5 +83,14 @@
     "unknownCptFormat": "Format de CPT inconnu ({{filename}}). GEF ou BRO CPT XML attendu.",
     "pdfWindowClosed": "La fenêtre PDF a été fermée. Ouvrez à nouveau le rapport.",
     "popupBlocked": "Autorisez les fenêtres contextuelles ou utilisez Générer le PDF pour télécharger."
+  },
+  "session": {
+    "mayDrop": "Des modifications ne sont pas enregistrées. Continuer sans les enregistrer ?",
+    "dropIt": "Ne pas enregistrer",
+    "keepIt": "Annuler",
+    "clash": "Rien n’a été enregistré. Quelqu’un d’autre a modifié la même chose dans ce fichier. Enregistrez sous un autre nom ou rouvrez le fichier.",
+    "tab": "Un autre document est maintenant au premier plan. Rien n’a été fait.",
+    "unsaved": "Le document contient des modifications non enregistrées.",
+    "noPlace": "Il faut pour cela des sondages avec une position."
   }
 }

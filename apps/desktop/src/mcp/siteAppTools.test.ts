@@ -1,17 +1,21 @@
-import "./studioTools";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { registerSiteAppTools } from "./siteAppTools";
 import { newProjectDocument, useCptStore } from "../store/useCptStore";
 import { useCalculationsStore } from "../calc/framework/store";
 import { bindDocsDocument } from "../utils/siteHost";
+import { onCommand } from "../module/screen";
+import { startTestScreen } from "../module/testScreen";
 vi.mock("../utils/platform", () => ({ IS_TAURI: false }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => null) }));
 let stop: () => void;
-beforeEach(() => {
+const view = vi.fn();
+beforeEach(async () => {
   vi.useFakeTimers();
-  useCptStore.setState({ documents: [], activeDocId: null, cpts: new Map(), activeCptId: null });
-  useCalculationsStore.setState({ byDoc: new Map(), activeCalcId: null });
-  stop = registerSiteAppTools(vi.fn());
+  view.mockClear();
+  await startTestScreen();
+  onCommand("view.show", ({ view: name }) => view(name));
+  onCommand("calculation.show", ({ id }) => { useCalculationsStore.getState().setActive(String(id)); view("calculations"); });
+  stop = registerSiteAppTools();
 });
 afterEach(() => { stop(); delete window.openaecHost; vi.clearAllTimers(); vi.useRealTimers(); });
 it("exposes prefixed definitions and executes the same live project/calculation operations", async () => {
@@ -25,6 +29,10 @@ it("exposes prefixed definitions and executes the same live project/calculation 
   expect(added.id).toBeTruthy();
   expect(useCptStore.getState().projectMeta).toMatchObject({ title: "Host project", project_number: "P123" });
   expect(useCalculationsStore.getState().getActive()?.instance.input).toMatchObject({ diameterMm: 250 });
+  expect(view).toHaveBeenLastCalledWith("calculations");
+  await api.run("geotechniek_update_calculation", { id: added.id, patch: { pileToeNap: -20 } });
+  expect(await api.run("geotechniek_get_calculation", { id: added.id })).toMatchObject({ instance: { input: { diameterMm: 250, pileToeNap: -20 } }, result: {} });
+  for (const patch of [{ diameterMm: "groot" }, { arbitraryCode: "run" }]) await expect(api.run("geotechniek_update_calculation", { id: added.id, patch })).rejects.toThrow();
   const state = await api.run("geotechniek_get_state") as { calculations: object[] };
   expect(state.calculations[0]).not.toHaveProperty("input");
 });
@@ -40,7 +48,8 @@ it("refuses filesystem operations and unknown actions without a Docs write", asy
 });
 it("paginates CPTs and omits the large source payload", async () => {
   const points = Array.from({ length: 450 }, (_, depth) => ({ depth, qc: 12 }));
-  useCptStore.setState({ cpts: new Map([["CPT1", { id: "CPT1", metadata: { source_file: "source.gef", extra: { raw: "private source" } }, points }]]) });
+  newProjectDocument();
+  useCptStore.setState((s) => ({ documents: s.documents.map((d) => (d.kind === "project" ? { ...d, cpts: new Map([["CPT1", { id: "CPT1", metadata: { source_file: "source.gef", extra: { raw: "private source" } }, points }]]) } : d)) }));
   const page = await window.__OPDS_APP__!.run("geotechniek_get_cpt", { id: "CPT1", offset: 200, limit: 50 }) as { points: { depth: number }[]; total: number };
   expect(page.total).toBe(450); expect(page.points).toHaveLength(50); expect(page.points[0].depth).toBe(200);
   expect(JSON.stringify(page)).not.toContain("private source");
