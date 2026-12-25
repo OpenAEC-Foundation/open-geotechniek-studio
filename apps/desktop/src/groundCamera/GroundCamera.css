@@ -22,3 +22,4 @@
 .ground-camera-warning svg { vertical-align: -3px; }
 .ground-camera-status { margin: auto; max-width: 320px; padding: 16px 20px; border-radius: 6px; background: rgba(39, 39, 42, 0.82); text-align: center; line-height: 1.5; }
 .ground-camera-status button { margin-top: 12px; padding: 0 20px; background: #d97706; color: #27272a; font-weight: 600; }
+.ground-camera-shaft { flex: 1; min-height: 0; width: 100%; touch-action: none; opacity: 0.9; }

@@ -1,10 +1,12 @@
 // Grond op camera: het camerabeeld met daaroverheen de grondkolom uit GeoTOP op de positie van het toestel.
-// De kolom staat niet op zijn plek in het beeld; dat vraagt ook richting en kanteling van het toestel.
-import { useCallback, useEffect, useRef, useState } from "react";
+// Als kolom naast het beeld, of als schacht onder je voeten die meebeweegt als je het toestel kantelt.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LITHOCLASSES } from "../components/soil3d/subsurface/geotop";
 import { OaIcon } from "../components/icons/oaIcon";
 import { crossesCell, fetchGroundColumn, toDepth, wgs84ToRd, type GroundColumn } from "./column";
+import Shaft, { askMotion } from "./ShaftView";
+import { shaftRadius } from "./shaft";
 import "./GroundCamera.css";
 
 const DEPTHS = [5, 10, 20, 30, 50];
@@ -38,6 +40,8 @@ export default function GroundCamera({ onClose }: { onClose: () => void }) {
   const [state, setState] = useState<State>({ step: "locating" });
   const [camera, setCamera] = useState(true);
   const [depth, setDepth] = useState(10);
+  const [look, setLook] = useState<"column" | "shaft">("column");
+  const [sensor, setSensor] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const m = (v: number, digits = 1) => v.toLocaleString(i18n.language, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
@@ -80,8 +84,9 @@ export default function GroundCamera({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
 
-  const layers = state.step === "ready" ? toDepth(state.column, depth) : [];
-  const name = (code: number) => t(`litho.${code}`, { defaultValue: LITHOCLASSES[code]?.name ?? String(code) });
+  const layers = useMemo(() => (state.step === "ready" ? toDepth(state.column, depth) : []), [state, depth]);
+  const name = useCallback((code: number) => t(`litho.${code}`, { defaultValue: LITHOCLASSES[code]?.name ?? String(code) }), [t]);
+  const metres = useCallback((v: number) => v.toLocaleString(i18n.language, { maximumFractionDigits: 1 }), [i18n.language]);
   return (
     <div className="ground-camera" role="dialog" aria-modal="true" aria-label={t("title")}>
       <video ref={video} className="ground-camera-video" autoPlay playsInline muted />
@@ -93,6 +98,7 @@ export default function GroundCamera({ onClose }: { onClose: () => void }) {
       {!camera && <p className="ground-camera-note">{t("noCamera")}</p>}
       {state.step === "ready" ? (
         <>
+          {look === "shaft" ? <Shaft layers={layers} surface={state.column.surface} depth={depth} label={t("shaft")} name={name} metres={metres} onSensor={setSensor} /> : (
           <div className="ground-camera-column" aria-label={t("column")}>
             {layers.map((layer) => {
               const share = (layer.top - layer.bottom) / depth;
@@ -104,10 +110,16 @@ export default function GroundCamera({ onClose }: { onClose: () => void }) {
               );
             })}
           </div>
+          )}
           <footer className="ground-camera-info">
             <div className="ground-camera-depths" role="group" aria-label={t("depth")}>
               {DEPTHS.map((d) => <button type="button" key={d} aria-pressed={d === depth} onClick={() => setDepth(d)}>{d} m</button>)}
             </div>
+            <div className="ground-camera-depths" role="group" aria-label={t("look")}>
+              <button type="button" aria-pressed={look === "column"} onClick={() => setLook("column")}>{t("column")}</button>
+              <button type="button" aria-pressed={look === "shaft"} onClick={() => void askMotion().then((works) => { setSensor(works); setLook("shaft"); })}>{t("shaft")}</button>
+            </div>
+            {look === "shaft" && <p>{t(sensor ? "shaftHelp" : "shaftDrag", { width: m(2 * shaftRadius(depth), 0) })}</p>}
             <p>{t("surface", { level: m(state.column.surface, 2) })}</p>
             <p>{t("accuracy", { gps: Math.ceil(state.accuracy), cell: state.column.cell, step: m(state.column.dz) })}</p>
             {crossesCell(state.column, state.accuracy) && <p className="ground-camera-warning"><OaIcon id="status.warning" /> {t("neighbour")}</p>}
