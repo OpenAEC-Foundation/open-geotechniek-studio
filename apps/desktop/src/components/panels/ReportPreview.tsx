@@ -100,7 +100,7 @@ export default function ReportPreview() {
     setLoading(true);
     setError(null);
 
-    reports.preview(cpts, projectMeta, sections)
+    reports.preview(cpts, projectMeta, { ...sections, bores })
       .then((bytes) => {
         if (cancelled) return;
         const u8 = new Uint8Array(bytes);
@@ -407,7 +407,7 @@ function ReportTextField({
           {sampleLabel}
         </button>
       </div>
-      <textarea
+      <textarea data-commit-draft
         aria-label={label}
         rows={4}
         value={draft}

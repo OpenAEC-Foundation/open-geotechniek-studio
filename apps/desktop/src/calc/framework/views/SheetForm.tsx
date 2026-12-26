@@ -55,7 +55,7 @@ export const NumField = forwardRef<HTMLInputElement, NumFieldProps>(function Num
     if (t === "" ? placeholder !== undefined : isNumber(t)) onChange({ target: { value: t === "" ? "" : String(Number(t)) } });
   };
   const invalid = draft !== null && !(normalise(draft) === "" ? placeholder !== undefined : isNumber(draft));
-  return <input ref={ref} {...rest} placeholder={placeholder} type="text" inputMode="decimal" autoComplete="off"
+  return <input ref={ref} {...rest} data-commit-draft placeholder={placeholder} type="text" inputMode="decimal" autoComplete="off"
     value={draft ?? shown} aria-invalid={invalid || rest["aria-invalid"] || undefined}
     onChange={(e) => setDraft(e.target.value)}
     onBlur={(e: FocusEvent<HTMLInputElement>) => { commit(); onBlur?.(e); }}

@@ -17,7 +17,7 @@ import type { Cpt, ProjectMeta } from "../types/cpt";
 import { noteRecentFile } from "../hooks/useRecentFiles";
 import { schemaOfText } from "../ifcx/schema";
 import commands from "./commands.json";
-import { changed, mergedDrawing, same } from "./drawing";
+import { changed, mergedDrawing, onto, same } from "./drawing";
 import * as module from "./module";
 
 type Json = Record<string, unknown>;
@@ -53,6 +53,8 @@ const stops: (() => void)[] = [];
 let say: (message: string, wrong: boolean) => void = () => {};
 
 const documents = () => useCptStore.getState().documents;
+const wellInFront = () => started && documents().find(d => d.id === useCptStore.getState().activeDocId)?.kind === "gwp";
+const independent = (id: string) => /^(app\.|view\.|file\.(open|new)$|document\.select$)/.test(id);
 const documentOf = (tab: string) => [...links].find(([, link]) => link.tab === tab)?.[0];
 const why = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -69,11 +71,26 @@ async function begin(options: ScreenOptions): Promise<void> {
   started = false;
   links.clear();
   say = options.say;
-  await startSession({ commands: commands as unknown as Command[], module, kinds: ["ifcx", "ifcgeo", "ifcgis"], tabs: true, name: nameNow, ...options });
+  await startSession({
+    get commands() {
+      // Een peilbuis is alleen een schermtab. Ook opdrachten van een assistent mogen het project erachter niet wijzigen.
+      return (wellInFront() && !giving ? commands.filter(c => independent(c.id)) : commands) as unknown as Command[];
+    },
+    module: { ...module, run: (id, params) => module.run(id, params, useCptStore.getState().activeCptId) },
+    kinds: ["ifcx", "ifcgeo", "ifcgis"], tabs: true, name: nameNow, ...options,
+  });
   await execute("file.close");
   seenFront = getState().front;
   started = true;
-  stops.push(subscribe(show), useCptStore.subscribe(later), useCalculationsStore.subscribe(later), useSubsurfaceStore.subscribe(later), onLatestTekening(later));
+  stops.push(subscribe(show), useCptStore.subscribe(later), useCalculationsStore.subscribe((state, before) => {
+    later();
+    if (state.byDoc === before.byDoc) return;
+    for (const doc of documents()) {
+      if (state.byDoc.get(doc.id) === before.byDoc.get(doc.id)) continue;
+      useCptStore.getState().invalidateIfcCache(doc.id);
+      scheduleIfcGenerate(doc);
+    }
+  }), useSubsurfaceStore.subscribe(later), onLatestTekening(later));
   // Wat er al open stond toen de sessie nog niet liep.
   later();
 }
@@ -82,11 +99,20 @@ async function begin(options: ScreenOptions): Promise<void> {
 function later() {
   if (!started || showing) return;
   clearTimeout(timer);
-  timer = setTimeout(() => void flush(), 80);
+  timer = setTimeout(() => void inOrder(async () => {}), 80);
 }
 
 /** Alles wat het scherm heeft, is hierna ook in de module. */
-export const flush = (): Promise<unknown> => inOrder(async () => {});
+export function flush(): Promise<unknown> {
+  commitDraft();
+  return inOrder(async () => {});
+}
+
+/** Getallen en rapportteksten gaan pas bij het verlaten van het veld naar de store. */
+function commitDraft() {
+  const field = document.activeElement;
+  if (field instanceof HTMLElement && field.matches("[data-commit-draft]")) field.blur();
+}
 
 /** Doe iets nadat het scherm is doorgegeven, en voordat er weer iets van het scherm bij komt. */
 function inOrder<T>(work: () => Promise<T>): Promise<T> {
@@ -111,13 +137,19 @@ function inOrder<T>(work: () => Promise<T>): Promise<T> {
 /** Een knop of toets. Wat er op het scherm net gewijzigd is, gaat voor. */
 export function runCommand(id: string, params?: Params): void {
   // Een los venster heeft geen documenten.
-  if (!starting) return;
-  void flush().then(() => start(id, params));
+  if (!starting || (wellInFront() && !independent(id))) return;
+  const doc = useCptStore.getState().activeDocId;
+  void flush().then(() => {
+    if (independent(id) || doc === useCptStore.getState().activeDocId) start(id, params);
+  });
 }
 
 /** Zoals `runCommand`, voor wie het antwoord nodig heeft. Geeft `undefined` als de persoon annuleerde. */
 export async function give<T = unknown>(id: string, params?: Params): Promise<T | undefined> {
+  const doc = useCptStore.getState().activeDocId;
+  if (wellInFront() && !independent(id)) return undefined;
   await flush();
+  if (!independent(id) && doc !== useCptStore.getState().activeDocId) return undefined;
   return execute(id, params).catch((error: unknown) => {
     if (error instanceof NotNow) return undefined;
     throw error;
@@ -384,7 +416,9 @@ function take<T>(pairs: Map<string, Pair>, id: string, shown: T | undefined, kep
     return undefined;
   }
   if (last && last.kept === kept) return shown;
-  if (shown !== undefined && last?.shown !== shown) return shown;
+  if (shown !== undefined && last?.shown !== shown) {
+    return last?.shown ? onto(kept as Json, last.shown as Json, shown as Json) as T : shown;
+  }
   const next = shown !== undefined && same(shown, kept) ? shown : kept;
   // Weggehaald op het scherm en nog niet doorgegeven.
   if (shown === undefined && last) return undefined;
@@ -437,7 +471,9 @@ function reconcile(id: string, link: Link) {
     }
 
     let meta = now.meta ?? kept.meta;
-    if (link.meta.kept !== kept.meta && now.meta === link.meta.shown) {
+    if (link.meta.kept !== kept.meta && now.meta && link.meta.shown && now.meta !== link.meta.shown) {
+      meta = onto(kept.meta as unknown as Json, link.meta.shown as Json, now.meta as unknown as Json) as unknown as ProjectMeta;
+    } else if (link.meta.kept !== kept.meta && now.meta === link.meta.shown) {
       if (!same(meta, kept.meta)) meta = kept.meta;
       if (now.meta) link.meta = { shown: meta, kept: kept.meta };
     }
@@ -541,6 +577,7 @@ function follow() {
 
 /** Sluit een tabblad; is er iets niet bewaard, dan zegt de persoon of dat weg mag. */
 export async function closeDocument(id: string): Promise<void> {
+  commitDraft();
   await inOrder(async () => {
     const link = links.get(id);
     if (!link) {
@@ -560,14 +597,17 @@ export async function closeDocument(id: string): Promise<void> {
 }
 
 /** Doe iets met een document vooraan, ook als de persoon intussen een ander tabblad koos. */
-export const withDocument = <T>(id: string, work: () => Promise<T>): Promise<T> =>
-  ready().then(() => inOrder(async () => {
+export async function withDocument<T>(id: string, work: () => Promise<T>): Promise<T> {
+  commitDraft();
+  await ready();
+  return inOrder(async () => {
     const link = links.get(id);
     if (!link || !(await bringToFront(link.tab))) throw new Error(i18next.t("app:store.noProject", { defaultValue: "Geen project actief." }));
     const answer = await work();
     reconcile(id, link);
     return answer;
-  }));
+  });
+}
 
 /** Het project vooraan als de tekst van een .ifcx, om te laten zien. */
 export async function documentText(): Promise<string> {

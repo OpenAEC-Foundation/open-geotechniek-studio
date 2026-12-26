@@ -1548,7 +1548,7 @@ export default function MapView() {
                      fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}"
                      stroke-linejoin="round" />
           </svg>
-          <span class="cpt-sondeer-label">${cpt.id}</span>
+          <span class="cpt-sondeer-label">${escapeHtml(cpt.id)}</span>
         </div>
       `;
       const marker = L.marker([lat, lon], {
@@ -1559,7 +1559,7 @@ export default function MapView() {
           iconAnchor: [11, 20],            // anchor at the apex (now at the bottom)
         }),
         opacity: layerOpacityRef.current["project-sonderingen"] ?? 1,
-      }).bindPopup(`<strong>${cpt.id}</strong><br>${cpt.metadata.project_name ?? ""}<br>RD ${cpt.position!.x_rd.toFixed(1)}, ${cpt.position!.y_rd.toFixed(1)}<br>${mt("popup.depthTo", "diepte tot {{depth}} m", { depth: cpt.points.reduce((m, p) => Math.max(m, p.depth), 0).toFixed(1) })}`);
+      }).bindPopup(`<strong>${escapeHtml(cpt.id)}</strong><br>${escapeHtml(cpt.metadata.project_name ?? "")}<br>RD ${cpt.position!.x_rd.toFixed(1)}, ${cpt.position!.y_rd.toFixed(1)}<br>${mt("popup.depthTo", "diepte tot {{depth}} m", { depth: cpt.points.reduce((m, p) => Math.max(m, p.depth), 0).toFixed(1) })}`);
 
       // Click handler met drie modes:
       //   1. Measure-mode (al actief) → CPT-to-CPT afstand kiezen

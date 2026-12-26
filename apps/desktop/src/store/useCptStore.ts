@@ -14,7 +14,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Cpt, ProjectMeta } from "../types/cpt";
 import type { Bore } from "../types/bore";
 import { parseBhrgtXml, looksLikeBoringXml } from "../types/bore";
-import { useCalculationsStore } from "../calc/framework/store";
+import { DEFAULT_SECTIONS } from "./reportSectionsState";
 
 // ─── Document model ──────────────────────────────────────────────
 //
@@ -566,6 +566,7 @@ const pdfDebounceTimers: Map<string, number> = new Map();
  */
 interface PdfQueueEntry {
   docId: string;
+  bores: Bore[];
   cpts: Cpt[];
   meta: ProjectMeta;
 }
@@ -585,7 +586,7 @@ async function runPdfQueue(): Promise<void> {
       }
       try {
         const {reports}=await import('../utils/platform');
-        const bytes=await reports.preview(entry.cpts,entry.meta);
+        const bytes = await reports.preview(entry.cpts, entry.meta, { ...DEFAULT_SECTIONS, bores: entry.bores });
         const state = useCptStore.getState();
         if (!state.documents.some((d) => d.id === entry.docId)) continue;
         state.setPdfCache(entry.docId, new Uint8Array(bytes));
@@ -608,6 +609,7 @@ export function schedulePdfPreview(doc: AppDocument): void {
   if (cpts.length === 0) return;
 
   const meta = doc.kind === "project" ? doc.meta : { ...DEFAULT_PROJECT_META };
+  const bores = doc.kind === "project" ? [...doc.bores.values()] : [];
   const docId = doc.id;
 
   // Coalesce rapid re-schedules per docId. Each call wins; the timer is
@@ -621,7 +623,7 @@ export function schedulePdfPreview(doc: AppDocument): void {
     for (let i = pdfQueue.length - 1; i >= 0; i--) {
       if (pdfQueue[i].docId === docId) pdfQueue.splice(i, 1);
     }
-    pdfQueue.push({ docId, cpts, meta });
+    pdfQueue.push({ docId, cpts, meta, bores });
     void runPdfQueue();
   }, PDF_DEBOUNCE_MS);
   pdfDebounceTimers.set(docId, timer);
@@ -666,7 +668,9 @@ export function scheduleIfcGenerate(doc: AppDocument): void {
       try {
         // IFC5 (IFCX alpha): sonderingen, laagindeling, grondmodel en palen.
         // Dynamisch geladen: de export trekt het rekenkader mee.
-        const { documentIfcxText } = await import("../ifcx/documentIfcx");
+        const [{ documentIfcxText }, { useCalculationsStore }] = await Promise.all([
+          import("../ifcx/documentIfcx"), import("../calc/framework/store"),
+        ]);
         const cpts = doc.kind === "cpt" ? [doc.cpt] : Array.from(doc.cpts.values());
         const content = documentIfcxText({ id: docId, meta, cpts, calculations: useCalculationsStore.getState().getList(docId) });
         const result: GeneratedIfcResult = { content, format, filename: `${doc.title}.ifcx`,

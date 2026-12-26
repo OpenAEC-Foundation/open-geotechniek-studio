@@ -87,7 +87,8 @@ function xmlEscapeHtml(s: string): string {
   return s
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 // ── Paper geometry ───────────────────────────────────────────────
@@ -2443,7 +2444,7 @@ export default function SonderingstekeningView() {
           <div class="tek-coord-text" style="position:absolute;left:${boxX}px;top:${boxY}px;width:${boxW}px;">
             <strong>x:</strong> ${x.toFixed(1)}<br>
             <strong>y:</strong> ${y.toFixed(1)}
-            ${t.label ? `<br><em>${t.label}</em>` : ""}
+            ${t.label ? `<br><em>${xmlEscapeHtml(t.label)}</em>` : ""}
           </div>
         </div>`;
       const m = L.marker([t.lat, t.lon], {
@@ -3348,7 +3349,7 @@ export default function SonderingstekeningView() {
           iconAnchor: [sym.anchorX, sym.anchorY],
         }),
       });
-      marker.bindTooltip(cpt.metadata.source_file || cpt.id, { permanent: false });
+      marker.bindTooltip(xmlEscapeHtml(cpt.metadata.source_file || cpt.id), { permanent: false });
       layer.addLayer(marker);
     }
   }, [project, labelLayout, symbolColors]);
@@ -3496,7 +3497,7 @@ export default function SonderingstekeningView() {
       const lbl = L.marker([r.centerLat, r.centerLon], {
         icon: L.divIcon({
           className: "tek-raster-label",
-          html: `<div class="tek-raster-label-pill">${r.id} · ${r.rows}×${r.cols} · ${r.spacingX.toFixed(0)}×${r.spacingY.toFixed(0)} m</div>`,
+          html: `<div class="tek-raster-label-pill">${xmlEscapeHtml(r.id)} · ${Number(r.rows)}×${Number(r.cols)} · ${r.spacingX.toFixed(0)}×${r.spacingY.toFixed(0)} m</div>`,
           iconSize: [120, 18],
           // Bij selectie zakt de pil onder het midden zodat de centrale
           // move-grip er niet overheen valt.

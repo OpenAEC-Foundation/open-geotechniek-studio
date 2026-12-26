@@ -179,8 +179,8 @@ export function write(kind: string): string {
 }
 
 const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
-const context = (): ProjectContext => ({
-  cpts: project.cpts, activeCptId: project.cpts.keys().next().value ?? null, projectMeta: project.meta, calculations: project.calculations,
+const context = (selected?: string | null): ProjectContext => ({
+  cpts: project.cpts, activeCptId: selected && project.cpts.has(selected) ? selected : project.cpts.keys().next().value ?? null, projectMeta: project.meta, calculations: project.calculations,
 });
 function cptOf(id: unknown): Cpt {
   const cpt = project.cpts.get(String(id));
@@ -365,13 +365,15 @@ function updateProject(params: Params) {
   return meta;
 }
 
-function addCalculation({ module, name, input, id, complete }: Params) {
+function addCalculation({ module, name, input, id, complete }: Params, selected?: string | null) {
   const core = getCalcCore(String(module));
   if (!core) throw new Error(`Onbekende rekenmodule ${module}. calculation.modules geeft ze.`);
+  const requested = (input as Json | undefined)?.cptId;
+  const ctx = context(typeof requested === "string" ? requested : selected);
   const now = new Date().toISOString();
   const instance: CalculationInstance = {
     id: freeId(id), moduleId: core.id, name: String(name ?? "").trim() || core.name,
-    input: complete === true ? input ?? core.defaultInput(context()) : calculationPatch(core.id, core.defaultInput(context()), input ?? {}, context()), createdAt: now, updatedAt: now,
+    input: complete === true ? input ?? core.defaultInput(ctx) : calculationPatch(core.id, core.defaultInput(ctx), input ?? {}, ctx), createdAt: now, updatedAt: now,
   };
   project.calculations = [...project.calculations, instance];
   return { id: instance.id, name: instance.name, ...outcome(instance) };
@@ -424,6 +426,7 @@ function capacityTable({ id }: Params) {
 }
 async function exportPilePlan({ id, cptsPath, advicePath }: Params) {
   const { cptsCsv, adviceCsv, ...about } = buildPilePlanExport(capacityMatrix(id), project.cpts, tensionSource(pileCalculation(id), project.calculations));
+  if (!about.ids.length) throw new Error("Geen van de sonderingen heeft een RD-positie. Er is niets geëxporteerd.");
   return { cptsPath: await host.writeText(String(cptsPath), "csv", cptsCsv), advicePath: await host.writeText(String(advicePath), "csv", adviceCsv), ...about };
 }
 
@@ -468,7 +471,7 @@ const inspect = () => ({
   other: Object.keys(project.rest),
 });
 
-const commands: Record<string, (params: Params) => unknown> = {
+const commands: Record<string, (params: Params, selected?: string | null) => unknown> = {
   "document.inspect": inspect,
   "document.preview": () => ({ html: previewHtml(project, (one) => outcome(one).status?.text ?? "") }),
   "project.update": updateProject,
@@ -528,8 +531,8 @@ const commands: Record<string, (params: Params) => unknown> = {
     project.bores.delete(String(id));
   },
 
-  "calculation.modules": () => CALC_CORES.map(({ id, name, subtitle, norm, status, defaultInput, buildReport }) => ({
-    id, name, subtitle, norm, status, report: !!buildReport, input: defaultInput(context()),
+  "calculation.modules": (_, selected) => CALC_CORES.map(({ id, name, subtitle, norm, status, defaultInput, buildReport }) => ({
+    id, name, subtitle, norm, status, report: !!buildReport, input: defaultInput(context(selected)),
   })),
   "calculation.add": addCalculation,
   "calculation.get": ({ id }) => {
@@ -559,8 +562,8 @@ const commands: Record<string, (params: Params) => unknown> = {
   "model.export": exportModel,
 };
 
-export function run(id: string, params: Params): unknown {
+export function run(id: string, params: Params, selected?: string | null): unknown {
   const command = commands[id];
   if (!command) throw new Error(`Unknown command ${id}.`);
-  return command(params);
+  return command(params, selected);
 }

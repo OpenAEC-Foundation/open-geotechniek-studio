@@ -4,6 +4,7 @@
 // - InheritedNote: regel in de horizontale invoer die zegt waar de gegevens
 //   vandaan komen, met "opnieuw overnemen".
 import { useTranslation } from 'react-i18next';
+import { useCptStore } from '../../../store/useCptStore';
 import { useCalculationsStore } from '../../framework/store';
 import type { PileInput } from '../pile-bearing-capacity/types';
 import type { LateralInput } from './compute';
@@ -13,11 +14,6 @@ import './lateral-input.css';
 
 const PILE_MODULE = 'pile-bearing-capacity', LATERAL_MODULE = 'laterally-loaded-pile';
 const nl = (v: number) => v.toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-function findCalc(id: string) {
-  for (const [docId, list] of useCalculationsStore.getState().byDoc) { const instance = list.find((c) => c.id === id); if (instance) return { docId, instance }; }
-  return null;
-}
 
 /** Knop bij een paaldraagvermogenberekening: voegt een horizontale berekening toe die de gegevens overneemt. */
 export function AddLateralCalculation({ input }: { input: PileInput }) {
@@ -40,16 +36,16 @@ export function AddLateralCalculation({ input }: { input: PileInput }) {
 export function InheritedNote({ input, onChange }: { input: LateralInput; onChange?: (next: LateralInput) => void }) {
   const { t } = useTranslation('calcLateral');
   const from = input.inherited;
+  const docId = useCptStore(s => s.activeDocId);
+  const source = useCalculationsStore(s => docId ? s.byDoc.get(docId)?.find(c => c.id === from?.calcId && c.moduleId === PILE_MODULE) : undefined);
   if (!from) return null;
-  const source = findCalc(from.calcId);
   const again = () => {
-    const now = findCalc(from.calcId);
-    if (!now || now.instance.moduleId !== PILE_MODULE) return;
-    const made = applyPile(input, now.instance.input as PileInput, { calcId: now.instance.id, name: now.instance.name });
+    if (!source) return;
+    const made = applyPile(input, source.input as PileInput, { calcId: source.id, name: source.name });
     if (made.ok) onChange?.(made.input);
   };
   return <p className="lat-inherited" role="note">
-    <span>{t('link.from', 'Overgenomen uit {{name}}', { name: source?.instance.name ?? from.name })}{from.cptId ? ` · ${from.cptId}` : ''} · {t('link.levels', 'maaiveld NAP {{surface}}, grondwater NAP {{water}}', { surface: nl(from.surfaceNap), water: nl(from.waterNap) })}</span>
+    <span>{t('link.from', 'Overgenomen uit {{name}}', { name: source?.name ?? from.name })}{from.cptId ? ` · ${from.cptId}` : ''} · {t('link.levels', 'maaiveld NAP {{surface}}, grondwater NAP {{water}}', { surface: nl(from.surfaceNap), water: nl(from.waterNap) })}</span>
     {source && onChange && <button type="button" className="lat-mini" onClick={again} title={t('link.againTitle', 'Paal, niveaus, grondlagen en N opnieuw uit de verticale berekening halen; H, M en de wapening blijven staan')}>{t('link.again', 'Opnieuw overnemen')}</button>}
   </p>;
 }

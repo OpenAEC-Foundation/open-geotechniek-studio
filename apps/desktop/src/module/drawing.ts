@@ -18,14 +18,14 @@ export const same = (a: unknown, b: unknown): boolean => {
  * Het bewaarde object met alleen wat de gebruiker wijzigde. `read` is wat de app van het bewaarde maakte, `now` wat ze nu
  * heeft: is een veld daarin gelijk, dan blijft het zoals het in het bestand stond. Onbekende velden blijven zo staan.
  */
-function onto(saved: Json, read: Json, now: Json): Json {
+export function onto(saved: Json, read: Json, now: Json): Json {
   const out: Json = { ...saved };
   for (const key of new Set([...Object.keys(read), ...Object.keys(now)])) {
     if (same(read[key], now[key])) continue;
     const [was, before, after] = [saved[key], read[key], now[key]];
     if (after === undefined) delete out[key];
-    else if (isObject(was) && isObject(before) && isObject(after)) out[key] = onto(was, before, after);
-    else if (Array.isArray(was) && Array.isArray(before) && Array.isArray(after) && was.every((item) => isObject(item) && item.id !== undefined)) {
+    else if (isObject(was) && (before === undefined || isObject(before)) && isObject(after)) out[key] = onto(was, before ?? {}, after);
+    else if (Array.isArray(was) && Array.isArray(before) && Array.isArray(after) && was.length && [...was, ...before, ...after].every((item) => isObject(item) && item.id !== undefined)) {
       out[key] = after.map((item: Json) => {
         const at = before.findIndex((other: Json) => other.id === item.id);
         return at < 0 ? item : onto(was[at] as Json, before[at] as Json, item);

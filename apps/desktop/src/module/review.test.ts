@@ -213,6 +213,7 @@ it("leaves the project behind a well untouched", async () => {
   await give("project.update", {client: "Keep"});
   useCptStore.setState(s => ({documents: [...s.documents, {kind: "gwp", id: "well", title: "Well", gwp: {broId: "well", tubes: []}}], activeDocId: "well"}));
   await give("edit.undo");
+  await expect(ai("project.update", {client: "Wrong tab"})).rejects.toThrow();
   expect(getProject().meta.client).toBe("Keep");
 });
 
