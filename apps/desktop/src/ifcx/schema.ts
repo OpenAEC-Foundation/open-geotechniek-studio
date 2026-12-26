@@ -106,6 +106,8 @@ export const OWN_SCHEMAS: IfcxSchemas = {
   "openaec::geotechniek::pile": {
     value: obj({ cpt: ref, pileType: text, diameterMm: real, headLevel: length, tipLevel: length, netDesignResistanceKn: opt(real) }),
   },
+  // Een geplaatst element (paal, damwandzijde, fundering) uit een berekening; de vorm staat in usd::usdgeom::mesh.
+  "openaec::geotechniek::placement": { value: obj({ calculationId: text, module: text, topLevel: length, bottomLevel: length }) },
   "openaec::geotechniek::project": { value: obj({ location: opt(text), date: opt(text), introduction: opt(text), levelling: opt(text), groundwater: opt(text) }) },
   // Het hele project als één blok, in bestanden van voor 2026.52; een nieuw bestand heeft eigen nodes (projectNodes.ts).
   [PROJECT_FILE]: { value: obj({ format: text, program: text, savedAt: text, content: S("Object") }) },

@@ -43,7 +43,7 @@ describe("module", () => {
     expect(onChange.mock.lastCall?.[0].factors.gammaPhi).toBe(1.2);
     expect(screen.getByRole("button", { name: "Voorstel uit sondering" })).toBeDisabled();
     expect(screen.getByText(/niet tegen de tekst van NEN 9997-1 en CUR 166 gelegd/)).toBeInTheDocument();
-    expect(screen.getByText(/levert daarvoor geen tabelwaarden/)).toBeInTheDocument();
+    expect(screen.getByText(/lage karakteristieke waarden van NEN 9997-1 tabel 2.b/)).toBeInTheDocument();
   });
 
   it("invoer beschoeiing: soort constructie, hout of eigen waarden, palen met schotten zonder anker", () => {
@@ -77,7 +77,7 @@ describe("module", () => {
     expect(compare.querySelectorAll("tbody tr")).toHaveLength(3); expect(compare).toHaveTextContent("Blum, ingeklemde voet");
     expect(screen.getByRole("table", { name: "Gronddrukcoëfficiënten per laag" })).toHaveTextContent("gekromd");
     expect(screen.getByRole("table", { name: "Spanningen per niveau" }).querySelectorAll("tbody tr")).toHaveLength(r.levels.length);
-    expect(screen.getByText(/Niet in deze versie: fasering/)).toBeInTheDocument();
+    expect(screen.getByText(/Niet in deze versie: de stabiliteit van het diepe glijvlak/)).toBeInTheDocument();
     cleanup();
     render(<module.ResultPanel input={input} result={{ ok: false, error: "Geen evenwicht" }} />);
     expect(screen.getByRole("alert")).toHaveTextContent("Geen evenwicht");
