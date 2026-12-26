@@ -27,11 +27,11 @@ export function number(value: unknown, label: string): number {
   return value;
 }
 const numericInputs = ["sideBMm", "maxLengthM", "diameterMm", "wallThicknessMm", "baseDiameterMm", "axialStiffnessKn", "pileTopNap", "pileToeNap", "waterNap", "excavationNap", "nEd", "nEk", "gammaM", "gammaFnk", "negKleefBottomNap", "posKleefTopNap", "ksMinFactor"];
-const optionalInputs = ["sideBMm", "maxLengthM", "baseDiameterMm", "axialStiffnessKn", "posKleefTopNap", "standard", "timberTaper", "projectFactors", "capacityTable", "concreteExtension", "presets"];
+const optionalInputs = ["sideBMm", "maxLengthM", "baseDiameterMm", "axialStiffnessKn", "posKleefTopNap", "standard", "timberTaper", "projectFactors", "capacityTable", "concreteExtension", "presets", "capPointQc15"];
 const numberList = (value: unknown, label: string) => { if (!Array.isArray(value) || !value.length) throw new Error(`${label} moet een niet-lege lijst zijn`); return value.map((v) => number(v, label)); };
 function pilePatch(input: unknown, patch: unknown, ctx: ProjectContext): PileInput {
   const fields = object(patch, "Invoerpatch");
-  keys(fields, [...numericInputs, "cptId", "standard", "pileTypeId", "soilProfile", "timberTaper", "projectFactors", "capacityTable", "concreteExtension", "presets"]);
+  keys(fields, [...numericInputs, "cptId", "standard", "pileTypeId", "soilProfile", "timberTaper", "projectFactors", "capacityTable", "concreteExtension", "presets", "capPointQc15"]);
   let next = structuredClone(object(input, "Berekeningsinvoer"));
   if (fields.standard != null && fields.standard !== next.standard) {
     const standard = text(fields.standard, "Normversie") as NonNullable<PileInput["standard"]>;
@@ -86,6 +86,9 @@ function pilePatch(input: unknown, patch: unknown, ctx: ProjectContext): PileInp
       if(pr.extensionLengthsM!==undefined)out.extensionLengthsM=numberList(pr.extensionLengthsM,'Opzetterlengtes');
       if(pr.timberToeMm!==undefined)out.timberToeMm=number(pr.timberToeMm,'Puntdiameter hout');
       next[key]=out;
+    } else if (key === "capPointQc15") {
+      if (typeof value !== "boolean") throw new Error("capPointQc15 moet waar of onwaar zijn");
+      if (value) next[key] = true; else delete next[key];
     } else if (key === "timberTaper") {
       const taper = object(value, "Houttapsheid"); keys(taper, ["toeDiameterMm", "lengthM"]);
       next[key] = { toeDiameterMm: number(taper.toeDiameterMm, "Puntdiameter"), lengthM: number(taper.lengthM, "Tapse lengte") };
@@ -187,7 +190,7 @@ function drivingPatch(input: unknown, patch: unknown, ctx: ProjectContext) {
 const OWN_FIELDS: Record<string, readonly string[]> = {
   'tension-pile': ['interpretationOverrides', 'excavationNap', 'ocr', 'tensionTopNap', 'soil', 'group', 'table'],
   'spread-foundation': ['vMinDKn', 'zeManualM', 'vGRepKn', 'hGRepKn', 'hQRepKn', 'mGRepKnm', 'mQRepKnm'],
-  'sheet-pile-wall': ['eiFactor', 'gammaWater', 'corrosion'],
+  'sheet-pile-wall': ['eiFactor', 'gammaWater', 'corrosion', 'cptIdLow', 'layerMinThicknessM', 'extraSupports', 'phases', 'cur', 'extraChecks', 'profileHigh', 'profileLow', 'loads'],
 };
 function plainPatch(moduleId: string, input: unknown, patch: unknown, ctx: ProjectContext) {
   const fields = object(patch, 'Invoerpatch'), next = structuredClone(object(input, 'Berekeningsinvoer'));

@@ -335,9 +335,13 @@ async function giveCalculations(link: Link, now: CalculationInstance[]) {
     if (link.calculations.get(one.id)?.shown === one) continue;
     const was = kept(one.id);
     const input = { input: one.input, complete: true };
-    const ok = !was ? await attempt("calculation.add", { id: one.id, module: one.moduleId, name: one.name, ...input })
-      : same(was.input, one.input) ? was.name === one.name || (await attempt("calculation.update", { id: one.id, name: one.name }))
-        : await attempt("calculation.update", { id: one.id, ...(was.name === one.name ? {} : { name: one.name }), ...input });
+    // De plaats in het project hoort bij de berekening; een lege plaatsing haalt haar weg.
+    const changes = !was ? {} : {
+      ...(was.name === one.name ? {} : { name: one.name }), ...(same(was.input, one.input) ? {} : input),
+      ...(same(was.placement, one.placement) ? {} : { placement: one.placement ?? {} }),
+    };
+    const ok = !was ? await attempt("calculation.add", { id: one.id, module: one.moduleId, name: one.name, ...input, ...(one.placement ? { placement: one.placement } : {}) })
+      : !Object.keys(changes).length || (await attempt("calculation.update", { id: one.id, ...changes }));
     link.calculations.set(one.id, pair(one, kept(one.id), ok));
   }
 }

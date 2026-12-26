@@ -29,6 +29,9 @@ src/calc/modules/pile-bearing-capacity/ui/PilePlanExportButton.tsx # gives calcu
 src/calc/modules/pile-bearing-capacity/ui/SettingsPanel.tsx # gives calculation.update, through src/module/screen.ts: what changes in a store is given as a command
 src/calc/modules/pile-bearing-capacity/ui/VisualPanel.tsx # about the screen: what is shown and how, not the document
 src/calc/modules/sheet-pile-wall/panels.tsx # gives calculation.update, through src/module/screen.ts: what changes in a store is given as a command
+src/calc/modules/sheet-pile-wall/soil-profile-panel.tsx # gives calculation.update, through src/module/screen.ts: what changes in a store is given as a command
+src/calc/modules/sheet-pile-wall/stage-panels.tsx # gives calculation.update, through src/module/screen.ts: what changes in a store is given as a command
+src/calc/modules/sheet-pile-wall/tie-anchorage-panel.tsx # gives calculation.update, through src/module/screen.ts: what changes in a store is given as a command
 src/calc/modules/sheet-pile-wall/WallScene3D.tsx # about the screen: what is shown and how, not the document
 src/calc/modules/spread-foundation/panels.tsx # gives calculation.update, through src/module/screen.ts: what changes in a store is given as a command
 src/calc/modules/spread-foundation/SpreadScene3D.tsx # about the screen: what is shown and how, not the document
@@ -90,6 +93,10 @@ src/magnetometer/MagnetometerView.tsx # gives cpt.update, through src/module/scr
 src/main.tsx # about the screen: starts the app, or shows an error
 src/mcp/useSupercloud.ts # about the screen: keeps a dropped file from replacing the page
 src/meetwaarden/MeetwaardenDialog.tsx # gives cpt.update, through src/module/screen.ts: what changes in a store is given as a command
+src/placement/mapLayer.ts # gives calculation.update with the placement when the drawn points are done, through src/module/screen.ts; until then the points are only on the screen
+src/placement/PlacedSelection.tsx # about the screen: opens the calculation of what is selected
+src/placement/PlacementDialog.tsx # gives calculation.update with the placement, through src/module/screen.ts: what changes in a store is given as a command
+src/placement/PlacementLayerRows.tsx # about the screen: what is shown and how, not the document
 src/sondeerbedrijf/CompanyDialog.tsx # about the screen: the company of the person at this computer, for their reports
 src/sondeerbedrijf/SondeerbedrijfTab.tsx # about the screen: opens the tools of a sounding company; what they change gives its own command
 src/validation/ValidationPanel.tsx # gives cpt.update, through src/module/screen.ts: what changes in a store is given as a command
