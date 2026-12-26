@@ -7,8 +7,9 @@ import { childName, type IfcxDocument, type IfcxEntry } from "./projectIfcx";
 import { IFCX_IMPORTS, schemasFor } from "./schema";
 
 type Json = Record<string, unknown>;
+type Converted = Record<string, { unit: string; scale: number; original: unknown[] }>;
 /** Het pad van elke node, per ding van het project: `cpt S01` → UUID. Hoort bij het document en gaat nooit vanzelf weg. */
-export type NodePaths = Map<string, string> & { channels?: Map<string, Json> };
+export type NodePaths = Map<string, string> & { channels?: Map<string, Converted> };
 
 const G = "openaec::geotechniek::";
 const CLASS = "bsi::ifc::class", NAME = "bsi::ifc::prop::Name", META = "openaec::project::metadata";
@@ -45,10 +46,10 @@ export function pathsFrom(project: Json, document: string): NodePaths {
 
 /** Bij het samenvoegen kan alleen de reeks veranderen. Schrijf daarom in de eenheid van het bestand.
  * Neem ongewijzigde getallen letterlijk over, ook als heen en terug rekenen zou afronden. */
-function inSourceUnit(source: Json | undefined, attribute: string, field: string, expected: string, values: unknown[]) {
-  const channel = source?.[attribute];
-  if (!isObject(channel) || channel.unit == null || channel.unit === expected) return { unit: expected, value: values };
-  const scale = channelScale(channel.unit, field, expected), original = list(channel.value);
+function inSourceUnit(source: Converted | undefined, field: string, expected: string, values: unknown[]) {
+  const channel = source?.[field];
+  if (!channel) return { unit: expected, value: values };
+  const { scale, original } = channel;
   const value = values.map((v, i) => {
     if (!isNumber(v)) return v;
     const raw = original[i];
@@ -57,17 +58,17 @@ function inSourceUnit(source: Json | undefined, attribute: string, field: string
   return { unit: channel.unit, value };
 }
 
-function cptAttributes(cpt: Json, source?: Json): Json {
+function cptAttributes(cpt: Json, source?: Converted): Json {
   const points = list(cpt.points) as Json[];
   const out: Json = {
     [CLASS]: ifcClass("IfcBorehole"), [NAME]: cpt.id,
     [`${G}cpt::record`]: without(cpt, ["points"]),
-    [`${G}cpt::depth`]: inSourceUnit(source, `${G}cpt::depth`, "depth", "m", points.map((p) => p.depth)),
+    [`${G}cpt::depth`]: inSourceUnit(source, "depth", "m", points.map((p) => p.depth)),
   };
   for (const [field, attribute, unit] of CHANNELS) {
     const index = points.flatMap((p, i) => (isNumber(p[field]) ? [i] : []));
     if (!index.length) continue;
-    const channel = inSourceUnit(source, attribute, field, unit, index.map((i) => points[i][field]));
+    const channel = inSourceUnit(source, field, unit, index.map((i) => points[i][field]));
     out[attribute] = {
       unit: channel.unit, depth: index.map((i) => points[i].depth), value: channel.value,
       ...(index.length < points.length ? { index } : {}),
@@ -82,15 +83,10 @@ function cptAttributes(cpt: Json, source?: Json): Json {
 }
 
 /** Ontbrekende eenheden in oude bestanden gebruiken de oorspronkelijke kanaaleenheid. */
-function channelValues(channel: Json, field: string, expected: string): unknown[] {
+function channelValues(channel: Json, field: string, expected: string, converted: Converted): unknown[] {
   const values = list(channel.value);
   const unit = channel.unit ?? expected;
   if (unit === expected || !values.length) return values;
-  const scale = channelScale(unit, field, expected);
-  return values.map(value => isNumber(value) ? value * scale : value);
-}
-
-function channelScale(unit: unknown, field: string, expected: string): number {
   const scales: Record<string, Record<string, number>> = {
     MPa: { Pa: 1e-6, kPa: 1e-3, "kN/m²": 1e-3, "N/mm²": 1 },
     m: { mm: 1e-3, cm: 1e-2 },
@@ -99,17 +95,18 @@ function channelScale(unit: unknown, field: string, expected: string): number {
   };
   const scale = scales[expected]?.[String(unit)];
   if (!isNumber(scale)) throw new Error(`Kanaal ${field}: onbekende eenheid ${unit}, verwacht ${expected}.`);
-  return scale;
+  converted[field] = { unit: String(unit), scale, original: values };
+  return values.map(value => isNumber(value) ? value * scale : value);
 }
 
-function cptFrom(attributes: Json): Json | null {
+function cptFrom(attributes: Json, converted: Converted): Json | null {
   const record = attributes[`${G}cpt::record`], depths = attributes[`${G}cpt::depth`];
   const values = (attribute: string) => (isObject(attributes[attribute]) ? attributes[attribute] as Json : {});
   if (isObject(record) && isObject(depths)) {
-    const points: Json[] = channelValues(depths, "depth", "m").map((depth) => ({ depth }));
+    const points: Json[] = channelValues(depths, "depth", "m", converted).map((depth) => ({ depth }));
     for (const [field, attribute, unit] of CHANNELS) {
       const channel = values(attribute), { index } = channel;
-      channelValues(channel, field, unit).forEach((v, i) => {
+      channelValues(channel, field, unit, converted).forEach((v, i) => {
         const point = points[Array.isArray(index) ? index[i] as number : i];
         if (point) point[field] = v;
       });
@@ -126,7 +123,7 @@ function cptFrom(attributes: Json): Json | null {
   const at = new Map<number, Json>();
   for (const [field, attribute, unit] of CHANNELS) {
     const channel = values(attribute), { depth } = channel;
-    const value = channelValues(channel, field, unit);
+    const value = channelValues(channel, field, unit, converted);
     list(depth).forEach((d, i) => {
       if (!isNumber(d)) return;
       const point = at.get(d) ?? { depth: d };
@@ -174,9 +171,9 @@ function adviceAttributes(advice: PileAdvice, pathOf: (key: string) => string): 
 
 // Na elke wijziging wordt het hele project geschreven, en de metingen zijn daarvan het meeste. Een sondering die dezelfde is
 // (een wijziging maakt altijd een nieuwe) houdt daarom haar attributen en hun tekst.
-const measured = new WeakMap<Json, { number: number; source?: Json; attributes: Json }>();
+const measured = new WeakMap<Json, { number: number; source?: Converted; attributes: Json }>();
 const measuredText = new WeakMap<Json, string>();
-function cptNode(cpt: Json, number: number, source?: Json): Json {
+function cptNode(cpt: Json, number: number, source?: Converted): Json {
   const known = measured.get(cpt);
   if (known?.number === number && known.source === source) return known.attributes;
   const attributes = { ...cptAttributes(cpt, source), ...sharedCpt(cpt, number) };
@@ -308,10 +305,11 @@ export function readNodes(file: { data: Json[] }): { project: Json; paths: NodeP
     const of = (term: string) => (isObject(attributes[G + term]) ? attributes[G + term] as Json : undefined);
     const isRoot = of("project") !== undefined;
     if (isRoot ? !root || !(`${G}project` in root[1]) : !root && isObject(attributes[CLASS]) && (attributes[CLASS] as Json).code === "IfcProject") root = [path, attributes];
-    const cpt = cptFrom(attributes);
+    const converted: Converted = {};
+    const cpt = cptFrom(attributes, converted);
     if (cpt) {
       add("cpt", cpts, path, cpt);
-      (paths.channels ??= new Map()).set(path, attributes);
+      if (Object.keys(converted).length) (paths.channels ??= new Map()).set(path, converted);
     }
     const bore = of("bore");
     if (bore) add("bore", bores, path, bore);
