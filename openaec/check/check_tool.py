@@ -166,6 +166,8 @@ def the_list(tool):
     check(not loose, "every command knows its parameters and refuses others (additionalProperties: false)", loose)
     unsaid = [f"{c['id']}.{n}" for c in commands for n, s in c.get("params", {}).get("properties", {}).items() if not ({"type", "enum", "anyOf", "oneOf"} & set(s))]
     check(not unsaid, "every parameter has a kind", unsaid)
+    closed = [at for c in commands for n, s in c.get("params", {}).get("properties", {}).items() for at in guesses(s, f"{c['id']}.{n}")]
+    check(not closed, "every object and list says what goes in it, with its fields or with examples", closed)
     keeps = [c["id"] for c in commands if c.get("newDocument") and "document.select" not in ids and "discard" not in c.get("params", {}).get("properties", {})]
     check(not keeps, "a command that makes another document can drop unsaved changes (discard)", keeps)
     check(all(i in ids for i in ALWAYS), "the commands every tool has are there", [i for i in ALWAYS if i not in ids])
@@ -176,6 +178,16 @@ def the_list(tool):
     lines = tool.run("commands")[1].split()
     check(sorted(lines) == sorted(ids), "commands gives only the names, one on a line", lines[:10])
     return found
+
+
+def guesses(schema, at):
+    """Where an assistant has to guess: an object without fields or a list without items, and no example."""
+    parts = [(part, at) for name in ("anyOf", "oneOf") for part in schema.get(name, [])]
+    parts += [(field, f"{at}.{name}") for name, field in schema.get("properties", {}).items()]
+    parts += [(schema[name], at + mark) for name, mark in (("items", "[]"), ("additionalProperties", ".*")) if isinstance(schema.get(name), dict)]
+    kinds = schema.get("type") if isinstance(schema.get("type"), list) else [schema.get("type")]
+    empty = ("object" in kinds and not schema.get("properties") and not isinstance(schema.get("additionalProperties"), dict)) or ("array" in kinds and not schema.get("items"))
+    return ([at] if empty and not schema.get("examples") else []) + [found for part, place in parts for found in guesses(part, place)]
 
 
 def the_line(tool, found, work):

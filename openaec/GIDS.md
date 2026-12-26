@@ -73,6 +73,9 @@ Chrome, die in het programma zit: de gebruiker heeft geen Node nodig.
    `"newDocument": true` bij, en zonder tabbladen de parameter `discard`, zoals bij `file.new`. De sessie begint dan met een leeg
    document, vraagt eerst naar werk dat niet bewaard is, en het nieuwe document staat in geen bestand. Meld zo'n opdracht niet
    aan met `onCommand`: dan gaat hij om de sessie heen, en dat is een fout.
+   Een AI kent de app niet en begint misschien met een leeg project: de lijst alleen moet genoeg zijn. Geef een object dus zijn velden
+   (`properties`) en een lijst zijn `items`, met eenheid en coördinatenstelsel in de uitleg. Kan dat echt niet, zet er
+   dan een voorbeeld bij dat werkt (`"examples": [{ … }]`); alleen verwijzen naar `document.inspect` helpt niet bij een leeg project. En een fout noemt wat er wel had gemoeten.
 4. **De knoppen.** Elke knop, sneltoets en menukeuze doet `runCommand("groep.naam", { … })` uit `src/openaec-kit/session.ts`. Een
    opdracht met `needsApp` meld je aan met `onCommand("view.zoomIn", (params, by, host) => …)`. Schrijft die een bestand, gebruik dan de
    `host` die je daar krijgt: die weet of een persoon of een AI het vroeg. Start één keer:
