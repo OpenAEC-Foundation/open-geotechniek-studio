@@ -61,7 +61,7 @@ it.each(["first", "last"])("checks the %s measurement date of a monitoring well"
 
 interface Schema {
   type?: string;
-  properties?: Record<string, Schema>;
+  properties?: Record<string, Schema | undefined>;
   examples?: Record<string, unknown>[];
 }
 
@@ -70,8 +70,8 @@ it("runs the advertised examples for module-dependent input from an empty projec
   await execute("file.new");
   for (const id of ["calculation.add", "calculation.update"]) {
     const params: Schema = commands.find(c => c.id === id)!.params;
-    expect(params.properties?.placement.properties).toHaveProperty("positions");
-    const examples = params.properties!.input.examples!;
+    expect(params.properties?.placement?.properties).toHaveProperty("positions");
+    const examples = params.properties!.input!.examples!;
     expect(examples.length).toBeGreaterThan(0);
     for (const input of examples) {
       const placement = {kind: "piles", positions: [{id: "P1", x: 120000, y: 450000}]};
@@ -84,7 +84,7 @@ it("runs the advertised examples for module-dependent input from an empty projec
 
 it.each(["cpt.add", "bore.add"])("describes RD and NAP on %s", id => {
   const params: Schema = commands.find(c => c.id === id)!.params;
-  expect(params.properties?.[id.split(".")[0]].properties?.position).toMatchObject({
+  expect(params.properties?.[id.split(".")[0]]?.properties?.position).toMatchObject({
     required: ["x_rd", "y_rd"], description: expect.stringMatching(/28992/),
     properties: {x_rd: {type: "number"}, y_rd: {type: "number"}, z_nap: {description: expect.stringMatching(/NAP/)}},
   });
