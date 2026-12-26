@@ -24,6 +24,8 @@ export function Field<T extends string | number>({ value, parse, onSend, multili
     else setTyped(null);
   }, [value]);
   const own = {
+    // Another document comes to the front: the next key is not for that one (draft.ts).
+    "data-draft": "",
     value: typed ?? value,
     onChange: ({ target }: { target: { value: string } }) => {
       const next = parse(target.value);
