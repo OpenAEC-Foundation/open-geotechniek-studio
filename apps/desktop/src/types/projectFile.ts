@@ -154,11 +154,11 @@ export function readProjectFile(content: string): { project: ProjectFile; layout
       throw new Error(m("project.invalidField", "Ongeldig projectveld: {{field}}.", { field: key }));
     }
   }
-  // Vrije rapportteksten: alleen tekstvelden blijven staan; oudere bestanden hebben ze niet.
+  // Alleen de bekende tekstvelden valideren. Nieuwere velden gaan ongewijzigd mee.
   if (data.project.report_texts !== undefined) {
     const texts: Record<string, unknown> = object(data.project.report_texts) ? data.project.report_texts : {};
-    const kept = Object.fromEntries(["introduction", "levelling", "groundwater"]
-      .filter(key => typeof texts[key] === "string" && (texts[key] as string).trim()).map(key => [key, texts[key]]));
+    const kept = Object.fromEntries(Object.entries(texts).filter(([key, value]) =>
+      !["introduction", "levelling", "groundwater"].includes(key) || (typeof value === "string" && value.trim())));
     if (Object.keys(kept).length) data.project.report_texts = kept; else delete data.project.report_texts;
   }
   if (data.cpts !== undefined && !Array.isArray(data.cpts)) throw new Error(m("project.invalidCptList", "Ongeldige sonderingenlijst."));

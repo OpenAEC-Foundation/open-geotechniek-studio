@@ -69,7 +69,7 @@ describe("projectbestanden", () => {
     await openContentByFilename(JSON.stringify(payload), "oud.ifcgeo");
     expect(useCptStore.getState().projectMeta.report_texts).toBeUndefined();
     expect(parseProjectFile(JSON.stringify({ ...payload, project: { ...project, report_texts: { introduction: "  ", levelling: 7 } } })).project.report_texts).toBeUndefined();
-    expect(parseProjectFile(JSON.stringify({ ...payload, project: { ...project, report_texts: { levelling: "GPS", onbekend: "x" } } })).project.report_texts).toEqual({ levelling: "GPS" });
+    expect(parseProjectFile(JSON.stringify({ ...payload, project: { ...project, report_texts: { levelling: "GPS", onbekend: "x" } } })).project.report_texts).toEqual({ levelling: "GPS", onbekend: "x" });
     expect(parseProjectFile(JSON.stringify({ ...payload, project: { ...project, report_texts: "tekst" } })).project.report_texts).toBeUndefined();
   });
   it('bewaart de sonderingselectie en puntniveaus van een draagvermogentabel',async()=>{

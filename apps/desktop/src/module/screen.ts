@@ -252,8 +252,7 @@ const pair = (shown: unknown, kept: unknown, ok = true): Pair => ({ shown, kept:
 function metaChanges(was: ProjectMeta, now: ProjectMeta): Params | undefined {
   const params: Params = {};
   for (const [field, name] of [["title", "title"], ["client", "client"], ["location", "location"], ["project_number", "number"], ["author", "author"], ["date", "date"]] as const) {
-    // Wie de naam overtypt, heeft hem even leeg; de oude blijft tot er een nieuwe is.
-    if ((was[field] ?? "") !== (now[field] ?? "") && (field !== "title" || now.title.trim())) params[name] = now[field] ?? "";
+    if ((was[field] ?? "") !== (now[field] ?? "")) params[name] = now[field] ?? "";
   }
   for (const field of ["introduction", "levelling", "groundwater"] as const) {
     const text = now.report_texts?.[field] ?? "";

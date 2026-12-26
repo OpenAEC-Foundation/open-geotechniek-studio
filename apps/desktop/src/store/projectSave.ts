@@ -3,7 +3,7 @@
 import i18next from "i18next";
 import { filesElsewhere, inApp } from "../openaec-kit/file";
 import { execute, getState, NotNow } from "../openaec-kit/session";
-import { hasForeignNodes } from "../types/projectFile";
+import { hasForeignNodes, readJson } from "../types/projectFile";
 import { chooseBrowserTarget, type BrowserTarget } from "../utils/browserSave";
 import { IS_PLATFORM } from "../utils/buildMode";
 import { docsTarget, siteHost } from "../utils/siteHost";
@@ -48,7 +48,7 @@ export async function saveProject(docId: string, saveAs = false): Promise<boolea
 export async function saveProjectTo(docId: string, path: string, target?: BrowserTarget): Promise<boolean> {
   return withDocument(docId, async () => {
     const own = getState().path, opened = openedFile(docId), kind = extension(path);
-    if (opened && kind !== "ifcx" && extension(opened.path) !== kind && hasForeignNodes(opened.text) && /^\s*\{/.test(opened.text) && Array.isArray((JSON.parse(opened.text) as { data?: unknown }).data)) {
+    if (opened && kind !== "ifcx" && extension(opened.path) !== kind && hasForeignNodes(opened.text) && /^\s*\{/.test(opened.text) && Array.isArray((readJson(opened.text) as { data?: unknown }).data)) {
       throw new Error(i18next.t("app:store.foreignContent", { defaultValue: "Dit bestand bevat gegevens van andere software. Die passen niet in dit formaat; sla op als .ifcx." }));
     }
     // Een nieuw bestand geeft het project zijn naam; opslaan in hetzelfde bestand laat de titel met rust.

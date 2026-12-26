@@ -12,7 +12,7 @@ import type { Params } from "../openaec-kit/session";
 import { nodesText, SEPARATE, writeNodes, type NodePaths } from "../ifcx/projectNodes";
 import { PROJECT_FILE } from "../ifcx/schema";
 import { bearingCriterion, documentIfcxText } from "../ifcx/documentIfcx";
-import { hasForeignNodes, parseCptSnapshot, readProjectFile, validateBore, validateCpt, type Layout } from "../types/projectFile";
+import { hasForeignNodes, parseCptSnapshot, readJson, readProjectFile, validateBore, validateCpt, type Layout } from "../types/projectFile";
 import { withDrawing } from "./drawing";
 import type { Cpt, ProjectMeta, ReportTexts } from "../types/cpt";
 import { looksLikeBoringXml, parseBhrgtXml, type Bore } from "../types/bore";
@@ -128,7 +128,7 @@ export function open(text: string, kind: string): void {
   };
   paths = read.paths ?? new Map();
   const layout: Layout = read.layout ?? { kind: "nodes" };
-  const file = layout.kind === "embedded" || layout.kind === "header" ? JSON.parse(text) as Json : null;
+  const file = layout.kind === "embedded" || layout.kind === "header" ? readJson(text) as Json : null;
   const whole = file && hasForeignNodes(text) ? file : null;
   // Een bestand met nodes van een ander past niet in een ouder formaat.
   const key = whole ? wholeKey(layout, whole) : layout.kind === "nodes" && !hasForeignNodes(text) ? paths.get("project") : undefined;
@@ -141,10 +141,10 @@ export function open(text: string, kind: string): void {
   }
 }
 
-function payload(): Json {
+function payload(nodes = false): Json {
   const { meta, otherMeta, cpts, bores, calculations, unread, rest } = project;
   return {
-    header: { schema: "ifcgis-0.4", originating_system: "Open Geotechniek Studio", timestamp: "" },
+    ...(!nodes && { header: { schema: "ifcgis-0.4", originating_system: "Open Geotechniek Studio", timestamp: "" } }),
     crs: { epsg: 28992, name: "Amersfoort / RD New" },
     ...rest,
     project: { type: "OpenGeoProject", ...otherMeta, ...meta, date: meta.date.slice(0, 10) },
@@ -160,7 +160,7 @@ export function write(kind: string): string {
   if (!layout) throw new Error(`Een nieuw bestand gaat in .ifcx of .ifcgeo; .${kind} wordt alleen bijgewerkt als het project eruit komt.`);
   // Het berekende advies gaat mee voor andere tools; bij het openen rekent deze module het zelf weer uit.
   if (layout.kind === "nodes") {
-    const text = nodesText(writeNodes({ ...payload(), advice: projectAdvice(project.calculations, project.cpts) }, paths));
+    const text = nodesText(writeNodes({ ...payload(true), advice: projectAdvice(project.calculations, project.cpts) }, paths));
     origins.set(paths.get("project")!, origin);
     return text;
   }
@@ -352,10 +352,13 @@ function dissipationTest({ cptId, testId }: Params) {
 function updateProject(params: Params) {
   const { introduction, levelling, groundwater, number, ...fields } = params as Record<string, string | undefined>;
   const meta: ProjectMeta = { ...project.meta, ...fields, ...(number === undefined ? {} : { project_number: number }) };
-  if (fields.title !== undefined && !fields.title.trim()) throw new Error("De projectnaam mag niet leeg zijn.");
   if (fields.date !== undefined && !/^(\d{4}-\d{2}-\d{2})?$/.test(fields.date)) throw new Error("Geef de datum als jjjj-mm-dd.");
   const given = Object.entries({ introduction, levelling, groundwater }).filter(([, text]) => text !== undefined);
-  const texts = Object.fromEntries(Object.entries({ ...meta.report_texts, ...Object.fromEntries(given) }).filter(([, text]) => text?.trim()));
+  const texts = { ...meta.report_texts };
+  for (const [key, text] of given) {
+    if (text?.trim()) texts[key as keyof ReportTexts] = text;
+    else delete texts[key as keyof ReportTexts];
+  }
   if (Object.keys(texts).length) meta.report_texts = texts;
   else delete meta.report_texts;
   project.meta = meta;

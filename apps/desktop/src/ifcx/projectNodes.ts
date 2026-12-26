@@ -23,7 +23,7 @@ const CHANNELS: [field: string, attribute: string, unit: string][] = [
 /** Lijsten van de tekening waarvan elk object een eigen node is. */
 const DRAWING_LISTS = { markers: "marker", rasters: "raster", lines: "line", coord_tags: "coordTag", vlakken: "area", notes: "note" } as const;
 /** Wat in een eigen node staat; al het andere bovenaan het project gaat mee in `carriedOver`. */
-const KNOWN = new Set(["header", "project", "crs", "cpts", "bores", "calculations", "tekening", "title_block", "subsurface", "gis", "advice"]);
+const KNOWN = new Set(["project", "crs", "cpts", "bores", "calculations", "tekening", "title_block", "subsurface", "gis", "advice"]);
 const META_FIELDS: [field: string, key: string][] = [["title", "name"], ["project_number", "number"], ["client", "client"], ["author", "author"]];
 const TEXTS = ["introduction", "levelling", "groundwater"];
 
@@ -66,14 +66,30 @@ function cptAttributes(cpt: Json): Json {
   return out;
 }
 
+/** Ontbrekende eenheden in oude bestanden gebruiken de oorspronkelijke kanaaleenheid. */
+function channelValues(channel: Json, field: string, expected: string): unknown[] {
+  const values = list(channel.value);
+  const unit = channel.unit ?? expected;
+  if (unit === expected || !values.length) return values;
+  const scales: Record<string, Record<string, number>> = {
+    MPa: { Pa: 1e-6, kPa: 1e-3, "kN/m²": 1e-3, "N/mm²": 1 },
+    m: { mm: 1e-3, cm: 1e-2 },
+    deg: { "°": 1, rad: 180 / Math.PI },
+    "%": { "1": 100 },
+  };
+  const scale = scales[expected]?.[String(unit)];
+  if (!isNumber(scale)) throw new Error(`Kanaal ${field}: onbekende eenheid ${unit}, verwacht ${expected}.`);
+  return values.map(value => isNumber(value) ? value * scale : value);
+}
+
 function cptFrom(attributes: Json): Json | null {
   const record = attributes[`${G}cpt::record`], depths = attributes[`${G}cpt::depth`];
   const values = (attribute: string) => (isObject(attributes[attribute]) ? attributes[attribute] as Json : {});
   if (isObject(record) && isObject(depths)) {
-    const points: Json[] = list(depths.value).map((depth) => ({ depth }));
-    for (const [field, attribute] of CHANNELS) {
-      const { index, value } = values(attribute);
-      list(value).forEach((v, i) => {
+    const points: Json[] = channelValues(depths, "depth", "m").map((depth) => ({ depth }));
+    for (const [field, attribute, unit] of CHANNELS) {
+      const channel = values(attribute), { index } = channel;
+      channelValues(channel, field, unit).forEach((v, i) => {
         const point = points[Array.isArray(index) ? index[i] as number : i];
         if (point) point[field] = v;
       });
@@ -88,12 +104,13 @@ function cptFrom(attributes: Json): Json | null {
   const summary = attributes[`${G}cpt`];
   if (!isObject(summary) && !isObject(record)) return null;
   const at = new Map<number, Json>();
-  for (const [field, attribute] of CHANNELS) {
-    const { depth, value } = values(attribute);
+  for (const [field, attribute, unit] of CHANNELS) {
+    const channel = values(attribute), { depth } = channel;
+    const value = channelValues(channel, field, unit);
     list(depth).forEach((d, i) => {
       if (!isNumber(d)) return;
       const point = at.get(d) ?? { depth: d };
-      point[field] = list(value)[i];
+      point[field] = value[i];
       at.set(d, point);
     });
   }
@@ -177,6 +194,8 @@ export function writeNodes(project: Json, paths: NodePaths, make: (key: string) 
   const filled = (entries: [string, unknown][]) => Object.fromEntries(entries.filter(([, value]) => value));
   const crs = isObject(project.crs) && project.crs.epsg !== 28992 ? { crs: project.crs } : {};
   const extra = without(meta, ["type", "date", "location", "report_texts", ...META_FIELDS.map(([field]) => field)]);
+  const otherTexts = without(texts, TEXTS);
+  if (Object.keys(otherTexts).length) extra.report_texts = otherTexts;
   const carried = { ...without(project, KNOWN), ...crs, ...(Object.keys(extra).length ? { project: extra } : {}) };
 
   (list(project.cpts) as Json[]).forEach((item, i) => into(children, `cpt ${item.id}`, `CPT_${item.id}`, cptNode(item, i + 1)));
@@ -216,7 +235,7 @@ export function writeNodes(project: Json, paths: NodePaths, make: (key: string) 
   data.unshift({
     path: root, children, attributes: {
       [CLASS]: ifcClass("IfcProject"), [NAME]: meta.title || "Project",
-      [META]: filled(META_FIELDS.map(([field, key]) => [key, meta[field]])),
+      [META]: { ...filled(META_FIELDS.map(([field, key]) => [key, meta[field]])), ...(meta.title === "" ? { name: "" } : {}) },
       [`${G}project`]: { ...filled([["location", meta.location], ["date", meta.date]]), ...filled(TEXTS.map((key) => [key, texts[key]])) },
       ...(project.gis !== undefined ? { [`${G}map`]: project.gis } : {}),
       ...(Object.keys(carried).length ? { [`${G}carriedOver`]: carried } : {}),
@@ -305,7 +324,11 @@ export function readNodes(file: { data: Json[] }): { project: Json; paths: NodeP
   const part = (name: string) => (isObject(attributes[name]) ? attributes[name] as Json : {});
   const meta = part(META), own = part(`${G}project`), carried = part(`${G}carriedOver`);
   const text = (value: unknown) => (typeof value === "string" ? value : "");
-  const texts = Object.fromEntries(TEXTS.filter((key) => text(own[key])).map((key) => [key, own[key]]));
+  const extra = isObject(carried.project) ? carried.project : {};
+  const texts = {
+    ...(isObject(extra.report_texts) ? extra.report_texts : {}),
+    ...Object.fromEntries(TEXTS.filter((key) => text(own[key])).map((key) => [key, own[key]])),
+  };
   if (tekening) {
     for (const [field, kind] of Object.entries(DRAWING_LISTS)) tekening = { ...tekening, [field]: objects[kind] ?? [] };
     tekening = { ...tekening, overlay: objects.overlay?.[0] ?? null };
@@ -315,9 +338,9 @@ export function readNodes(file: { data: Json[] }): { project: Json; paths: NodeP
     project: {
       ...carried,
       project: {
-        ...(isObject(carried.project) ? carried.project : {}),
+        ...extra,
         ...Object.fromEntries(META_FIELDS.map(([field, key]) => [field, text(meta[key])])),
-        title: text(meta.name) || text(attributes[NAME]), location: text(own.location), date: text(own.date),
+        title: text(meta.name ?? attributes[NAME]), location: text(own.location), date: text(own.date),
         ...(Object.keys(texts).length ? { report_texts: texts } : {}),
       },
       cpts, bores, calculations,
