@@ -1,10 +1,13 @@
 // De huisstijl van het bedrijf: uit de OpenAEC SuperCloud (schema `huisstijl/1`) of uit een map met `brand.yaml`.
 //
 // De Rust-kant (`commands/huisstijl.rs`) haalt hem op en bewaart hem als map; de keuze geldt voor elke OpenAEC-tool op
-// deze computer en werkt zonder internet. Hier wordt die map de rapporthuisstijl. In de browser en in de werkplek van
-// de SuperCloud is er geen keuze en gelden de standaard en de eigen huisstijl.
+// deze computer en werkt zonder internet. Hier wordt die map de rapporthuisstijl. In de browser kiest de gebruiker een
+// map met `brand.yaml` (`browserStyle.ts`); ophalen uit de SuperCloud kan daar niet. In de werkplek van de SuperCloud
+// is er geen keuze en gelden de standaard en de eigen huisstijl.
 import { invoke } from "@tauri-apps/api/core";
 import { IS_TAURI } from "../utils/platform";
+import { IS_PLATFORM } from "../utils/buildMode";
+import { browserStyle, clearBrowserStyle, keepBrowserStyle, styleFromInput } from "./browserStyle";
 import { logoToImage, pageToImage } from "./brandAssets";
 import { reportBrand, type ReportBrand, type Rgb } from "./reportBrand";
 
@@ -71,10 +74,12 @@ export const cloudLogout = () => invoke<void>("cloud_logout");
 export const listTradeNames = (host: string) => invoke<TradeName[]>("huisstijl_trade_names", { host });
 
 /** De gekozen huisstijl op deze computer, of null. */
-export const chosenStyle = () => (IS_TAURI ? invoke<CompanyStyle | null>("huisstijl_status") : Promise.resolve(null));
+export const chosenStyle = () => (IS_TAURI ? invoke<CompanyStyle | null>("huisstijl_status") : IS_PLATFORM ? Promise.resolve(null) : browserStyle());
 export const fetchStyle = (host: string, tradeName: string | null, force: boolean) => invoke<CompanyStyle>("huisstijl_fetch", { host, tradeName, force });
 export const openStyleFolder = (path: string) => invoke<CompanyStyle>("huisstijl_open_folder", { path });
-export const clearStyle = () => invoke<void>("huisstijl_clear");
+/** In de browser: de map die de gebruiker koos, gelezen en bewaard. */
+export const openStyleFiles = async (files: FileList | File[]) => keepBrowserStyle(await styleFromInput(files));
+export const clearStyle = () => (IS_TAURI ? invoke<void>("huisstijl_clear") : clearBrowserStyle());
 
 export async function applyStyle(style: CompanyStyle) {
   const from = style.summary.origin === "cloud" ? `SuperCloud · ${style.summary.host}` : style.dir.replace(/^\\\\\?\\(UNC\\)?/, (_, unc) => (unc ? "\\\\" : ""));
