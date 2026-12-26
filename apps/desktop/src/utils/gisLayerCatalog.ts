@@ -234,3 +234,11 @@ export function catalogToIfcgisLayers(
     };
   });
 }
+
+/** Wijzig één laag en bewaar de brongegevens en de volgorde van de kaart. */
+export function withMapLayer(gis: ProjectMap | undefined, id: string, enabled: boolean, opacity: number): ProjectMap {
+  const layers = gis?.layers ?? catalogToIfcgisLayers();
+  const saved = layers.find(layer => layer.id === id);
+  const layer = { ...(saved ?? catalogToIfcgisLayers().find(l => l.id === id)), id, enabled, opacity };
+  return { ...gis, layers: saved ? layers.map(l => l === saved ? layer : l) : [...layers, layer] };
+}

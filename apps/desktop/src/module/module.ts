@@ -47,7 +47,7 @@ import { optimizerSummary, runOptimizer, settingsFor, withOptimized, withoutOutc
 import { foundationAdvice } from "../calc/modules/foundation-advice/pile-options";
 import { prefillSupplement } from "../broExport/broCptSupplement";
 import { writeBroCptXml } from "../broExport/broCptWriter";
-import { catalogToIfcgisLayers } from "../utils/gisLayerCatalog";
+import { catalogToIfcgisLayers, withMapLayer, type ProjectMap } from "../utils/gisLayerCatalog";
 import { RD_PROJ } from "../utils/rd";
 
 type Json = Record<string, unknown>;
@@ -436,6 +436,21 @@ function updateCalculation({ id, name, input, complete, placement }: Params) {
   return { id, ...outcome(next) };
 }
 
+function changePile({ id, pileId, x, y, label, cptId }: Params, remove: boolean) {
+  const { placement } = calculationOf(id).instance;
+  const positions = placement?.kind === "piles" ? placement.positions : [];
+  if (typeof pileId !== "string" || !pileId.trim()) throw new Error("Geef een paalnummer.");
+  if (!remove && (!Number.isFinite(x) || !Number.isFinite(y))) throw new Error("Geef de positie van de paal in RD.");
+  const found = positions.filter(p => p.id === pileId);
+  if (found.length > 1) throw new Error(`Paalnummer ${pileId} komt meer dan eens voor.`);
+  const previous = found[0];
+  if (remove && !previous) throw new Error(`Paal ${pileId} staat niet in deze berekening.`);
+  const pile = { ...previous, id: pileId, x, y, label: label ?? previous?.label, cptId: cptId ?? previous?.cptId };
+  const next = remove ? positions.filter(p => p !== previous)
+    : previous ? positions.map(p => p === previous ? pile : p) : [...positions, pile];
+  return updateCalculation({ id, placement: { kind: "piles", positions: next } });
+}
+
 function duplicateCalculation({ id, newId: given }: Params) {
   const { instance } = calculationOf(id), now = new Date().toISOString();
   const copy = { ...structuredClone(instance), id: freeId(given), name: `${instance.name} (kopie)`, createdAt: now, updatedAt: now };
@@ -581,6 +596,8 @@ const commands: Record<string, (params: Params, selected?: string | null) => unk
     return { ...instance, ...outcome(instance), result: core.compute(instance.input, context()) };
   },
   "calculation.update": updateCalculation,
+  "calculation.placePile": params => changePile(params, false),
+  "calculation.removePile": params => changePile(params, true),
   "calculation.duplicate": duplicateCalculation,
   "calculation.remove": ({ id }) => {
     if (!project.calculations.some((one) => one.id === id)) throw new Error(`Berekening ${id} zit niet in dit project.`);
@@ -593,6 +610,14 @@ const commands: Record<string, (params: Params, selected?: string | null) => unk
 
   "calculation.optimize": optimize,
 
+  "map.setLayer": ({ id, enabled, opacity }) => {
+    if (typeof id !== "string" || !id.trim() || typeof enabled !== "boolean" || typeof opacity !== "number" || !(opacity >= 0 && opacity <= 1)) {
+      throw new Error("Geef de kaartlaag, zichtbaarheid en dekking van 0 tot 1.");
+    }
+    const gis = withMapLayer(project.rest.gis as ProjectMap | undefined, id, enabled, opacity);
+    project.rest = { ...project.rest, gis };
+    return gis;
+  },
   "map.update": ({ center, layers }) => {
     const gis = { ...project.rest.gis as Json, ...(center !== undefined && { center }), ...(layers !== undefined && { layers }) };
     project.rest = { ...project.rest, gis };
