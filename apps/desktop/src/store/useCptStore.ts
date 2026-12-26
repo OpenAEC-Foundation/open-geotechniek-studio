@@ -14,7 +14,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Cpt, ProjectMeta } from "../types/cpt";
 import type { Bore } from "../types/bore";
 import { parseBhrgtXml, looksLikeBoringXml } from "../types/bore";
-import { catalogToIfcgisLayers, type ProjectMap } from "../utils/gisLayerCatalog";
+import { withMapLayer, type ProjectMap } from "../utils/gisLayerCatalog";
 import { DEFAULT_SECTIONS } from "./reportSectionsState";
 
 // ─── Document model ──────────────────────────────────────────────
@@ -212,6 +212,13 @@ interface DocStore {
 
 // ── Helpers ───────────────────────────────────────────
 
+/** Getallen en rapportteksten gaan pas bij het verlaten van het veld naar de store. */
+export function commitDraft() {
+  if (typeof document === "undefined") return;
+  const field = document.activeElement;
+  if (field instanceof HTMLElement && field.matches("[data-commit-draft]")) field.blur();
+}
+
 function deriveFromActive(documents: AppDocument[], activeDocId: string | null) {
   const active = documents.find((d) => d.id === activeDocId);
   if (!active) {
@@ -317,6 +324,7 @@ export const useCptStore = create<DocStore>((set, get) => ({
   },
 
   setActiveDoc(id) {
+    if (id !== get().activeDocId) commitDraft();
     set((s) => {
       const documents = s.documents;
       const derived = deriveFromActive(documents, id);
@@ -331,6 +339,7 @@ export const useCptStore = create<DocStore>((set, get) => ({
   },
 
   closeDoc(id) {
+    if (id === get().activeDocId) commitDraft();
     set((s) => {
       const documents = s.documents.filter((d) => d.id !== id);
       let activeDocId = s.activeDocId;
@@ -546,10 +555,7 @@ export const useCptStore = create<DocStore>((set, get) => ({
   setMapLayer(id, enabled, opacity) {
     set(s => ({ documents: s.documents.map(doc => {
       if (doc.kind !== "project" || doc.id !== s.activeDocId) return doc;
-      const layers = doc.gis?.layers ?? catalogToIfcgisLayers();
-      const saved = layers.find(layer => layer.id === id);
-      const layer = { ...(saved ?? catalogToIfcgisLayers().find(l => l.id === id)), id, enabled, opacity };
-      return { ...doc, gis: { ...doc.gis, layers: saved ? layers.map(l => l === saved ? layer : l) : [...layers, layer] } };
+      return { ...doc, gis: withMapLayer(doc.gis, id, enabled, opacity) };
     }) }));
   },
   setLastAddressQuery(q) { set({ lastAddressQuery: q }); },
@@ -755,6 +761,7 @@ export async function loadCptFromContent(
 
 export function loadCptSnapshot(cpt:Cpt,filename:string,path?:string):Cpt {
   let createdDoc: CptDocument | null = null;
+  commitDraft();
   useCptStore.setState((s) => {
     const doc: CptDocument = {
       kind: "cpt",
@@ -790,6 +797,7 @@ export async function loadBoreFromContent(
 ): Promise<Bore> {
   const bore = looksLikeGefBore(xml) ? parseGefBore(xml, filename) : parseBhrgtXml(xml, filename);
   if(diagnostics.length)bore.metadata.extra={...bore.metadata.extra,"Brondecodering":JSON.stringify(diagnostics)};
+  commitDraft();
   useCptStore.setState((s) => {
     const doc: BoreDocument = {
       kind: "bore",
@@ -833,6 +841,7 @@ export async function loadGwpFromContent(
       }),
     );
   }
+  commitDraft();
   useCptStore.setState((s) => {
     const doc: GwpDocument = {
       kind: "gwp",
@@ -1104,6 +1113,7 @@ export const openProjectFromContent = (content: string, filename: string) => ope
  * Used by the Backstage "New" item.
  */
 export function newProjectDocument(): void {
+  commitDraft();
   useCptStore.setState((s) => {
     // Inherit author from the previous default if any project was active.
     const prevActive = s.documents.find((d) => d.id === s.activeDocId);
@@ -1276,6 +1286,7 @@ export async function mergeIntoNewProject(
   const { cpt: cptPlatform } = await import("../utils/platform");
   const newCpt = await cptPlatform.parse(newCptContent, newCptFilename);
   let createdDoc: ProjectDocument | null = null;
+  commitDraft();
   useCptStore.setState((s) => {
     // Locate the existing standalone CPT doc.
     const existingDoc = s.documents.find(

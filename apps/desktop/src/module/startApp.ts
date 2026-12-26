@@ -100,7 +100,6 @@ export async function startApp(): Promise<void> {
   const forget = await keepWork().catch((error) => { console.warn("The work is not kept:", error); return async () => {}; });
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
   await getCurrentWindow().onCloseRequested(async (event) => {
-    await flush();
     if (!(await mayClose())) event.preventDefault();
     else await forget().catch(() => {});
   });

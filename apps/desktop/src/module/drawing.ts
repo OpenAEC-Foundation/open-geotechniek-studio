@@ -18,7 +18,7 @@ export const same = (a: unknown, b: unknown): boolean => {
  * Het bewaarde object met alleen wat de gebruiker wijzigde. `read` is wat de app van het bewaarde maakte, `now` wat ze nu
  * heeft: is een veld daarin gelijk, dan blijft het zoals het in het bestand stond. Onbekende velden blijven zo staan.
  */
-export function onto(saved: Json, read: Json, now: Json): Json {
+function onto(saved: Json, read: Json, now: Json): Json {
   const out: Json = { ...saved };
   for (const key of new Set([...Object.keys(read), ...Object.keys(now)])) {
     if (same(read[key], now[key])) continue;

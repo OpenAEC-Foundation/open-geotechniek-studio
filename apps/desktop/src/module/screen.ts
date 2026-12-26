@@ -11,15 +11,16 @@ import { execute, getState, NotNow, openText, runCommand as start, snapshot, sta
 import {
   forgetTekening, getLatestTekening, onLatestTekening, setPendingTekeningRestore, tekeningStateFromIfcgis, titleBlockFromIfcgis, type TekeningFullState,
 } from "../store/tekeningState";
-import { scheduleIfcGenerate, schedulePdfPreview, showDocuments, useCptStore, type AppDocument, type ProjectDocument } from "../store/useCptStore";
+import { commitDraft, scheduleIfcGenerate, schedulePdfPreview, showDocuments, useCptStore, type AppDocument, type ProjectDocument } from "../store/useCptStore";
 import type { Bore } from "../types/bore";
 import type { Cpt, ProjectMeta } from "../types/cpt";
 import { noteRecentFile } from "../hooks/useRecentFiles";
 import { isNodeFile } from "../ifcx/projectNodes";
 import { readJson } from "../types/projectFile";
+import { catalogToIfcgisLayers, type ProjectMap } from "../utils/gisLayerCatalog";
 import { schemaOfText } from "../ifcx/schema";
 import commands from "./commands.json";
-import { changed, mergedDrawing, onto, same } from "./drawing";
+import { changed, mergedDrawing, same } from "./drawing";
 import * as module from "./module";
 
 type Json = Record<string, unknown>;
@@ -57,7 +58,7 @@ let say: (message: string, wrong: boolean) => void = () => {};
 
 const documents = () => useCptStore.getState().documents;
 const wellInFront = () => started && documents().find(d => d.id === useCptStore.getState().activeDocId)?.kind === "gwp";
-const independent = (id: string) => /^(app\.|view\.|file\.(open|new)$|document\.select$)/.test(id);
+const independent = (id: string) => /^(app\.|view\.|file\.(open|new)$|document\.(select|continue)$)/.test(id);
 const documentOf = (tab: string) => [...links].find(([, link]) => link.tab === tab)?.[0];
 const why = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -76,10 +77,20 @@ async function begin(options: ScreenOptions): Promise<void> {
   say = options.say;
   await startSession({
     get commands() {
-      // Een peilbuis is alleen een schermtab. Ook opdrachten van een assistent mogen het project erachter niet wijzigen.
+      // De assistent komt hier pas na before, als ook een lopende opslag klaar is. Een peilbuis heeft geen projectopdrachten.
       return (wellInFront() && !giving ? commands.filter(c => independent(c.id)) : commands) as unknown as Command[];
     },
-    module: { ...module, run: (id, params) => module.run(id, params, useCptStore.getState().activeCptId) },
+    before: async (id) => {
+      // De assistent wacht ook op een lopende opslag. Laat wie typt in het veld tot het document wisselt of wordt bewaard.
+      const command = (commands as unknown as Command[]).find(c => c.id === id);
+      if (/^(document\.(select|continue)|file\.)/.test(id) || command?.newDocument || command?.params.properties?.path?.format?.startsWith("save")) commitDraft();
+      await inOrder(async () => {});
+    },
+    module: { ...module, run: (id, params) => {
+      const tab = getState().front, target = tab && documentOf(tab);
+      const doc = documents().find(d => d.id === target);
+      return module.run(id, params, doc?.kind === "project" ? doc.activeCptId : undefined);
+    } },
     kinds: ["ifcx", "ifcgeo", "ifcgis"], tabs: true, name: nameNow, say,
     mayDrop: () => {
       // De sessie kan al op dit document staan terwijl op het scherm een peilbuis vooraan staat.
@@ -115,12 +126,6 @@ function later() {
 export function flush(): Promise<unknown> {
   commitDraft();
   return inOrder(async () => {});
-}
-
-/** Getallen en rapportteksten gaan pas bij het verlaten van het veld naar de store. */
-function commitDraft() {
-  const field = document.activeElement;
-  if (field instanceof HTMLElement && field.matches("[data-commit-draft]")) field.blur();
 }
 
 /** Doe iets nadat het scherm is doorgegeven, en voordat er weer iets van het scherm bij komt. */
@@ -256,11 +261,32 @@ async function attempt(id: string, params: Params): Promise<boolean> {
   }
 }
 
+/** Een enkele verplaatsing, toevoeging achteraan of verwijdering. Een andere volgorde vergt de hele lijst. */
+function oneEdit<T extends { id: string }>(before: T[], after: T[]) {
+  const i = before.findIndex((one, index) => !same(one, after[index]));
+  if (i < 0) return after.length === before.length + 1 ? { item: after[before.length], remove: false } : undefined;
+  if (before.length === after.length && before[i].id === after[i].id && same(before.slice(i + 1), after.slice(i + 1))) {
+    return { item: after[i], remove: false };
+  }
+  if (same(before.slice(i + 1), after.slice(i))) return { item: before[i], remove: true };
+}
+
+async function giveMap(before: ProjectMap | undefined, now: ProjectMap | undefined) {
+  const updates = changed(before, now as Json);
+  if (!updates) return true;
+  if (now?.layers && Object.keys(updates).length === 1 && updates.layers) {
+    const edit = oneEdit(before?.layers ?? catalogToIfcgisLayers(), now.layers);
+    if (edit && !edit.remove) {
+      const { id, enabled, opacity } = edit.item;
+      return attempt("map.setLayer", { id, enabled, opacity });
+    }
+  }
+  return attempt("map.update", updates);
+}
+
 async function giveDocument(id: string) {
   const link = links.get(id);
   if (!link || !(await bringToFront(link.tab))) return;
-  // Eerst wat een ander intussen wijzigde; wat de persoon net zelf wijzigde, blijft staan.
-  reconcile(id, link);
   const doc = documents().find((one) => one.id === id);
   if (!doc || doc.kind === "gwp") return;
   const now = contentOf(doc);
@@ -271,8 +297,7 @@ async function giveDocument(id: string) {
     link.meta = pair(now.meta, module.getProject().meta, ok);
   }
   if (doc.kind === "project" && doc.gis !== link.gis.shown) {
-    const changes = changed(link.gis.shown, doc.gis as Json);
-    const ok = !changes || await attempt("map.update", changes);
+    const ok = await giveMap(link.gis.shown as ProjectMap | undefined, doc.gis);
     link.gis = pair(doc.gis, module.getProject().rest.gis, ok);
   }
   await giveThings("cpt", link.cpts, now.cpts, () => module.getProject().cpts);
@@ -340,6 +365,16 @@ async function giveCalculations(link: Link, now: CalculationInstance[]) {
       ...(was.name === one.name ? {} : { name: one.name }), ...(same(was.input, one.input) ? {} : input),
       ...(same(was.placement, one.placement) ? {} : { placement: one.placement ?? {} }),
     };
+    if (was && one.placement?.kind === "piles" && "placement" in changes && Object.keys(changes).length === 1) {
+      const edit = oneEdit(was.placement?.kind === "piles" ? was.placement.positions : [], one.placement.positions);
+      if (edit) {
+        const { id: pileId, x, y, label, cptId } = edit.item;
+        const ok = edit.remove ? await attempt("calculation.removePile", { id: one.id, pileId })
+          : await attempt("calculation.placePile", { id: one.id, pileId, x, y, label: label ?? "", cptId: cptId ?? "" });
+        link.calculations.set(one.id, pair(one, kept(one.id), ok));
+        continue;
+      }
+    }
     const ok = !was ? await attempt("calculation.add", { id: one.id, module: one.moduleId, name: one.name, ...input, ...(one.placement ? { placement: one.placement } : {}) })
       : !Object.keys(changes).length || (await attempt("calculation.update", { id: one.id, ...changes }));
     link.calculations.set(one.id, pair(one, kept(one.id), ok));
@@ -434,12 +469,7 @@ function take<T>(pairs: Map<string, Pair>, id: string, shown: T | undefined, kep
     return undefined;
   }
   if (last && last.kept === kept) return shown;
-  if (shown !== undefined && last?.shown !== shown) {
-    if (!last?.shown) return shown;
-    // Bij een volgende opdracht telt de vorige opdracht niet als een wijziging van de persoon.
-    pairs.set(id, pair(kept, kept));
-    return onto(kept as Json, last.shown as Json, shown as Json) as T;
-  }
+  if (shown !== undefined && last?.shown !== shown) return shown;
   const next = shown !== undefined && same(shown, kept) ? shown : kept;
   // Weggehaald op het scherm en nog niet doorgegeven.
   if (shown === undefined && last) return undefined;
@@ -492,10 +522,7 @@ function reconcile(id: string, link: Link) {
     }
 
     let meta = now.meta ?? kept.meta;
-    if (link.meta.kept !== kept.meta && now.meta && link.meta.shown && now.meta !== link.meta.shown) {
-      meta = onto(kept.meta as unknown as Json, link.meta.shown as Json, now.meta as unknown as Json) as unknown as ProjectMeta;
-      link.meta = pair(kept.meta, kept.meta);
-    } else if (link.meta.kept !== kept.meta && now.meta === link.meta.shown) {
+    if (link.meta.kept !== kept.meta && now.meta === link.meta.shown) {
       if (!same(meta, kept.meta)) meta = kept.meta;
       if (now.meta) link.meta = { shown: meta, kept: kept.meta };
     }
@@ -582,6 +609,7 @@ async function ready() {
 
 /** Open een projectbestand. In de browser is `path` alleen een naam, en is de inhoud al gelezen. */
 export async function openProject(path: string, content?: string): Promise<void> {
+  commitDraft();
   await ready();
   await inOrder(async () => {
     if (inApp && content === undefined) await execute("file.open", { path });

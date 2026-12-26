@@ -4,6 +4,7 @@ import { host } from "../openaec-kit/host";
 import { execute } from "../openaec-kit/session";
 import { saveProjectTo } from "../store/projectSave";
 import { addBoreToActiveProject, openContentByFilename, useCptStore, type ProjectDocument } from "../store/useCptStore";
+import { parseProjectFile } from "../types/projectFile";
 import { documentText, flush } from "./screen";
 import { getProject, run } from "./module";
 import { said, startTestScreen, stubWasm } from "./testScreen";
@@ -103,4 +104,15 @@ it.each([["2020-01-02", "2020-01-02"], ["02-01-2020", "2020-01-02"], ["31-02-202
     await run("bore.import", {path: "B-test.gef", replace: true});
     expect(getProject().bores.get("B-test")?.metadata.start_date).toBe(expected);
   } finally { read.mockRestore(); }
+});
+
+it("keeps a BOM on untouched save and merges edited legacy IFCX for preview and save", async () => {
+  const raw = "\uFEFF" + JSON.stringify({header: {metadata: {openGeoStudio: {project}}}, data: []});
+  await openSite(raw);
+  expect(await save()).toBe(raw);
+  await ai("project.update", {client: "Edited"});
+  expect(parseProjectFile(await documentText()).project.client).toBe("Edited");
+  const saved = await save();
+  expect(saved.startsWith("\uFEFF")).toBe(true);
+  expect(parseProjectFile(saved).project.client).toBe("Edited");
 });
