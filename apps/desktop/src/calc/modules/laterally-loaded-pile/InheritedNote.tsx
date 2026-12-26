@@ -37,11 +37,14 @@ export function InheritedNote({ input, onChange }: { input: LateralInput; onChan
   const { t } = useTranslation('calcLateral');
   const from = input.inherited;
   const docId = useCptStore(s => s.activeDocId);
-  const source = useCalculationsStore(s => docId ? s.byDoc.get(docId)?.find(c => c.id === from?.calcId && c.moduleId === PILE_MODULE) : undefined);
+  const find = (s: ReturnType<typeof useCalculationsStore.getState>) => docId ? s.byDoc.get(docId)?.find(c => c.id === from?.calcId && c.moduleId === PILE_MODULE) : undefined;
+  const source = useCalculationsStore(find);
   if (!from) return null;
   const again = () => {
-    if (!source) return;
-    const made = applyPile(input, source.input as PileInput, { calcId: source.id, name: source.name });
+    // Zoals de berekening nu is, niet zoals bij het tekenen van deze regel.
+    const now = find(useCalculationsStore.getState());
+    if (!now) return;
+    const made = applyPile(input, now.input as PileInput, { calcId: now.id, name: now.name });
     if (made.ok) onChange?.(made.input);
   };
   return <p className="lat-inherited" role="note">

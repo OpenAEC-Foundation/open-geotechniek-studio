@@ -1,13 +1,14 @@
 // Koppeling met de module paaldraagvermogen: overnemen van een verticale
 // berekening, dezelfde paalsystemen, en de knop en de herkomstregel op het scherm.
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCalculationsStore } from '../../framework/store';
 import { PILE_SYSTEMS } from '../pile-bearing-capacity/pile-systems';
 import { pileBearingCapacityModule } from '../pile-bearing-capacity/module';
 import type { PileInput } from '../pile-bearing-capacity/types';
 import { computeLateral, lateralExample, type LateralInput } from './compute';
 import { AddLateralCalculation, InheritedNote } from './InheritedNote';
+import { useCptStore } from '../../../store/useCptStore';
 import { SYSTEM_KINDS, applyPile, lateralInputFromPile, systemAvailable, systemOf } from './pile-link';
 import { sheetGeometry } from './PileScene3D';
 import { sheetOutline } from './sheet-shape';
@@ -80,7 +81,12 @@ describe('dezelfde paalsystemen als het paaldraagvermogen', () => {
 });
 
 describe('knop en herkomstregel', () => {
-  beforeEach(() => useCalculationsStore.setState({ byDoc: new Map(), activeCalcId: null }));
+  beforeEach(() => {
+    useCalculationsStore.setState({ byDoc: new Map(), activeCalcId: null });
+    // De knoppen werken in het document dat vooraan staat.
+    useCptStore.setState({ activeDocId: 'doc' });
+  });
+  afterEach(() => useCptStore.setState({ activeDocId: null }));
   it('voegt vanuit de paalberekening een horizontale berekening toe en opent die', () => {
     const store = useCalculationsStore.getState(), pileId = store.addCalculation('doc', 'pile-bearing-capacity', 'Hoofdgebouw', pile);
     render(<AddLateralCalculation input={pile} />);
