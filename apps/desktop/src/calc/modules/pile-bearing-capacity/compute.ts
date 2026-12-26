@@ -350,6 +350,6 @@ function computePileChecked(input: PileInput, cpt: Cpt | null): PileResult {
     spring,
     summary,
     // Optionele sterktetoets van de paal; uit = het resultaat blijft zoals het was.
-    ...(input.strengthCheck?.enabled ? { strength: strengthCheck(input, pileType, negKleef.fnkD) } : {}),
+    ...(input.nEd > 0 && input.strengthCheck?.enabled ? { strength: strengthCheck(input, pileType, negKleef.fnkD) } : {}),
   };
 }

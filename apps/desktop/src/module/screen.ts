@@ -431,7 +431,10 @@ function take<T>(pairs: Map<string, Pair>, id: string, shown: T | undefined, kep
   }
   if (last && last.kept === kept) return shown;
   if (shown !== undefined && last?.shown !== shown) {
-    return last?.shown ? onto(kept as Json, last.shown as Json, shown as Json) as T : shown;
+    if (!last?.shown) return shown;
+    // Bij een volgende opdracht telt de vorige opdracht niet als een wijziging van de persoon.
+    pairs.set(id, pair(kept, kept));
+    return onto(kept as Json, last.shown as Json, shown as Json) as T;
   }
   const next = shown !== undefined && same(shown, kept) ? shown : kept;
   // Weggehaald op het scherm en nog niet doorgegeven.
@@ -487,6 +490,7 @@ function reconcile(id: string, link: Link) {
     let meta = now.meta ?? kept.meta;
     if (link.meta.kept !== kept.meta && now.meta && link.meta.shown && now.meta !== link.meta.shown) {
       meta = onto(kept.meta as unknown as Json, link.meta.shown as Json, now.meta as unknown as Json) as unknown as ProjectMeta;
+      link.meta = pair(kept.meta, kept.meta);
     } else if (link.meta.kept !== kept.meta && now.meta === link.meta.shown) {
       if (!same(meta, kept.meta)) meta = kept.meta;
       if (now.meta) link.meta = { shown: meta, kept: kept.meta };

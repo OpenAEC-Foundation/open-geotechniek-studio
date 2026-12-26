@@ -41,6 +41,7 @@ it("keeps concurrent changes to different project fields and report texts", asyn
   newProjectDocument();
   await flush();
   store().setProjectMeta({client: "Site", report_texts: {groundwater: "Low"}});
+  await ai("project.update", {location: "South", introduction: "First draft"});
   await ai("project.update", {location: "North", introduction: "Introduction"});
   await flush();
   const expected = {client: "Site", location: "North", report_texts: {groundwater: "Low", introduction: "Introduction"}};
@@ -52,6 +53,7 @@ it("keeps concurrent edits to the same calculation", async () => {
   await load();
   await pile();
   calcs().updateCalculation(front().id, "pile", {input: {...input(), nEd: 100}});
+  await ai("calculation.update", {id: "pile", input: {nEk: 60}, name: "First draft"});
   await ai("calculation.update", {id: "pile", input: {nEk: 70}, name: "Updated"});
   await flush();
   expect(getProject().calculations[0]).toMatchObject({name: "Updated", input: {nEd: 100, nEk: 70}});
@@ -115,6 +117,7 @@ it("gives capacity without a verdict when no load was entered", async () => {
   await load();
   expect(await pile()).toMatchObject({status: {ok: false, pending: true, text: expect.stringContaining("346 kN")}});
   expect(await ai("calculation.get", {id: "pile"})).toMatchObject({result: {summary: {unityCheck: null, passes: null}}});
+  expect(computePile({...input(), strengthCheck: {enabled: true}}, front().cpts.get("A")!).strength).toBeUndefined();
 });
 
 it.each(["compact", "full"] as const)("omits the no-load verdict from the %s report", async reportDetail => {

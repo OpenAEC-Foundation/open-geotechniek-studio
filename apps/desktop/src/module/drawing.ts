@@ -27,8 +27,9 @@ export function onto(saved: Json, read: Json, now: Json): Json {
     else if (isObject(was) && (before === undefined || isObject(before)) && isObject(after)) out[key] = onto(was, before ?? {}, after);
     else if (Array.isArray(was) && Array.isArray(before) && Array.isArray(after) && was.length && [...was, ...before, ...after].every((item) => isObject(item) && item.id !== undefined)) {
       out[key] = after.map((item: Json) => {
-        const at = before.findIndex((other: Json) => other.id === item.id);
-        return at < 0 ? item : onto(was[at] as Json, before[at] as Json, item);
+        const original = before.find((other: Json) => other.id === item.id);
+        const latest = was.find((other: Json) => other.id === item.id);
+        return original && latest ? onto(latest, original, item) : item;
       });
     } else out[key] = after;
   }
