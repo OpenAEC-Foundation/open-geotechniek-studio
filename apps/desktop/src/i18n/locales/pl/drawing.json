@@ -46,7 +46,6 @@
   "dwg": {
     "askRd": "Eksportować we współrzędnych RD (EPSG:28992)?\n\nTak = rzeczywiste współrzędne RD (georeferencja).\nNie = lokalny początek układu, rysunek w punkcie 0,0.",
     "askTitle": "Eksport DWG/DXF",
-    "desktopOnly": "Eksport DWG działa tylko w aplikacji desktopowej",
     "exported": "Wyeksportowano (obiekty: {{n}})",
     "exportedWithImages": "Wyeksportowano (obiekty: {{n}} + obrazy: {{images}})",
     "exporting": "Eksportowanie DWG…",

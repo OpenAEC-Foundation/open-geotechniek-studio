@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IS_TAURI } from "../../utils/platform";
+import { IS_PLATFORM } from "../../utils/buildMode";
 import { reportBrand, type ReportBrand, type Rgb } from "../../report/reportBrand";
 import { useReportBrand } from "../../report/useReportBrand";
 import {
-  applyStyle, chosenStyle, clearStyle, cloudLogin, cloudLogout, cloudStatus, fetchStyle, listTradeNames, openStyleFolder, styleError,
+  applyStyle, chosenStyle, clearStyle, cloudLogin, cloudLogout, cloudStatus, fetchStyle, listTradeNames, openStyleFiles, openStyleFolder, styleError,
   type CloudStatus, type CompanyStyle, type TradeName,
 } from "../../report/companyBrand";
 import { BRAND_MODES, getBrandMode, getOwnBrand, saveOwnBrand, setBrandMode, type BrandMode } from "../../report/brandSettings";
@@ -148,6 +149,7 @@ function CompanySection() {
   const [names, setNames] = useState<TradeName[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const folderInput = useRef<HTMLInputElement | null>(null);
 
   const run = useCallback(async (label: string, job: () => Promise<void>) => {
     setBusy(label); setError(null);
@@ -156,7 +158,7 @@ function CompanySection() {
   const use = async (next: CompanyStyle) => { setStyle(next); await applyStyle(next); };
 
   useEffect(() => {
-    if (!IS_TAURI) return;
+    if (IS_PLATFORM) return;
     void run("start", async () => {
       const [chosen, account] = await Promise.all([chosenStyle(), cloudStatus()]);
       setStyle(chosen); setStatus(account);
@@ -171,21 +173,30 @@ function CompanySection() {
     if (status.ingelogd && host) void run("namen", async () => setNames((await listTradeNames(host)).filter((n) => n.actief)));
   }, [status.ingelogd, host, run]);
 
-  if (!IS_TAURI) return <p className="settings-description">{t("brand.desktopOnly")}</p>;
+  if (IS_PLATFORM) return <p className="settings-description">{t("brand.desktopOnly")}</p>;
 
   const chooseFolder = () => run("map", async () => {
+    if (!IS_TAURI) { folderInput.current?.click(); return; }
     const { open } = await import("@tauri-apps/plugin-dialog");
     const path = await open({ title: t("brand.folderTitle"), filters: [{ name: "brand.yaml", extensions: ["yaml", "yml"] }] });
     if (typeof path === "string") await use(await openStyleFolder(path));
+  });
+  // De browser geeft een hele map; daarna mag dezelfde map opnieuw gekozen worden.
+  const folderChosen = (input: HTMLInputElement) => run("map", async () => {
+    const files = Array.from(input.files ?? []);
+    input.value = "";
+    if (files.length) await use(await openStyleFiles(files));
   });
 
   return (
     <div className="brand-cloud">
       <div className="settings-row">
         <span className="settings-label">{t("brand.folder")}<small className="settings-description">{t("brand.folderHint")}</small></span>
-        <button className="settings-btn settings-btn-secondary" disabled={!!busy} onClick={chooseFolder}>{t("brand.chooseFolder")}</button>
+        <button className="settings-btn settings-btn-secondary" disabled={!!busy} onClick={chooseFolder}>{t(IS_TAURI ? "brand.chooseFolder" : "brand.chooseFolderBrowser")}</button>
+        {!IS_TAURI && <input ref={(el) => { folderInput.current = el; el?.setAttribute("webkitdirectory", ""); }} type="file" multiple hidden aria-label={t("brand.chooseFolderBrowser")} onChange={(e) => folderChosen(e.currentTarget)} />}
       </div>
-      <div className="settings-row">
+      {!IS_TAURI && <p className="settings-description">{t("brand.cloudDesktopOnly")}</p>}
+      {IS_TAURI && <div className="settings-row">
         <span className="settings-label">{t("brand.account", "OpenAEC-account")}<small className="settings-description">{t("brand.accountHint")}</small></span>
         {status.ingelogd ? (
           <span className="brand-inline">
@@ -199,7 +210,7 @@ function CompanySection() {
             {busy === "inloggen" ? t("brand.waiting", "Wacht op de browser…") : t("brand.login", "Inloggen met OpenAEC")}
           </button>
         )}
-      </div>
+      </div>}
       {status.ingelogd && (
         <div className="settings-row">
           <span className="settings-label">{t("brand.environment", "Omgeving")}</span>
@@ -234,7 +245,7 @@ function CompanySection() {
       )}
       {style && (
         <div className="settings-row">
-          <span className="settings-label">{style.summary.brand}<small className="settings-description">{t("brand.sharedHint")}{style.summary.updated && ` ${t("brand.updated", "bijgewerkt")} ${style.summary.updated.slice(0, 16)}`}</small></span>
+          <span className="settings-label">{style.summary.brand}<small className="settings-description">{t(IS_TAURI ? "brand.sharedHint" : "brand.browserHint")}{style.summary.updated && ` ${t("brand.updated", "bijgewerkt")} ${style.summary.updated.slice(0, 16)}`}</small></span>
           <button className="settings-btn settings-btn-secondary" disabled={!!busy} onClick={() => run("wissen", async () => { await clearStyle(); setStyle(null); reportBrand.getState().reset(); })}>{t("brand.useOpenAec")}</button>
         </div>
       )}

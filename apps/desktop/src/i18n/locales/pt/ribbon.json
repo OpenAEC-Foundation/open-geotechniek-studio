@@ -48,6 +48,7 @@
     "loadFrame": "Moldura (SVG)",
     "clearAll": "Limpar tudo",
     "exportDwg": "Exportar DWG",
+    "exportDxf": "Exportar DXF",
     "exportDwgHint": "Exportar o desenho com as camadas SIG (edifícios, parcelas) para DWG/DXF. Escolha coordenadas RD ou locais; escolha .dwg ou .dxf na caixa de gravação.",
     "offertesGroup": "Orçamentos",
     "requestQuotes": "Pedir orçamentos",

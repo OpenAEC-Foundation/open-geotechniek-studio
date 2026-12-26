@@ -62,4 +62,5 @@ openaec-session = { path = "../../../openaec/crates/openaec-session", features =
 cpt-core       = { path = "../../../../crates-warehouse/cpt-core" }
 openaec-core   = { path = "../../../../crates-warehouse/openaec-core" }
 openaec-engine = { path = "../../../../crates-warehouse/openaec-engine" }
-acadrust = "0.4.0"
+# The DWG and DXF export of the site drawing; the browser runs the same crate as WebAssembly.
+ogs-dwg = { path = "../../../packages/dwg" }

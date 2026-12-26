@@ -48,6 +48,7 @@
     "loadFrame": "Ram (SVG)",
     "clearAll": "Rensa allt",
     "exportDwg": "Exportera DWG",
+    "exportDxf": "Exportera DXF",
     "exportDwgHint": "Exportera ritningen med GIS-lager (byggnader, fastigheter) till DWG/DXF. Välj RD- eller lokala koordinater; välj .dwg eller .dxf i spara-dialogen.",
     "offertesGroup": "Offerter",
     "requestQuotes": "Begär offerter",

@@ -48,6 +48,7 @@
     "loadFrame": "Ramme (SVG)",
     "clearAll": "Ryd alt",
     "exportDwg": "Eksportér DWG",
+    "exportDxf": "Eksportér DXF",
     "exportDwgHint": "Eksportér tegningen med GIS-lag (bygninger, matrikler) til DWG/DXF. Vælg RD- eller lokale koordinater; vælg .dwg eller .dxf i gem-dialogen.",
     "offertesGroup": "Tilbud",
     "requestQuotes": "Indhent tilbud",
