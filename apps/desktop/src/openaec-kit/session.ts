@@ -197,8 +197,11 @@ export const goOn = (kept: { path: string | null; chosen: boolean } | (Kept & Pa
     const there = kept.path ? docs.find((d) => d.path === kept.path) : undefined;
     if (!work || work.now === work.saved) {
       if (there) return front(there);
-      if (!kept.path) return;
+      // A new document that is still empty: only of use beside others.
+      if (!kept.path && (!work || !options.tabs || untouched())) return;
     } else if (there && there.now !== there.saved) throw new Error("The app has changes of its own in this file.");
+    // Saving merges the two, but what the person saved would be gone from the screen.
+    else if (there?.opened && work.opened && there.opened.text !== work.opened.text) throw new Error("This file was saved in the app in the meantime.");
     if (!there && !options.tabs && !untouched()) throw new Error("The app has another document open.");
     if (!work) return open(kept.path!, kept.chosen ? "person" : "assistant");
     await orPutBack(() => options.module.open(work.now, IFCX));

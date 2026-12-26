@@ -7,7 +7,8 @@
 //! - [`Command`]: what a command is called, what it does and which parameters it takes, with [`check`] for a call;
 //! - [`Host`]: whatever carries out commands: the open app, or a session without a window;
 //! - [`link`]: the open app lets programs of the same user in, through a file in its settings folder;
-//! - [`route::Live`]: sends a call to the open app, and decides what happens when the app is closed;
+//! - [`headless`]: one server without a window for each tool, with the open documents while the app is closed;
+//! - [`route::Live`]: sends a call to the open app, or to that server, and decides what happens when neither is there;
 //! - [`mcp`]: the server for an AI assistant; [`api`]: the one for other programs; [`cli`]: the command line.
 //!
 //! The way it works follows ArtCraft (github.com/storytold), so an assistant drives every tool the same way.
@@ -18,6 +19,8 @@ pub mod cli;
 #[cfg(feature = "link")]
 pub mod connect;
 pub mod folders;
+#[cfg(feature = "link")]
+pub mod headless;
 #[cfg(feature = "link")]
 pub mod link;
 #[cfg(feature = "link")]
@@ -240,16 +243,41 @@ fn fits(schema: &Value, value: &Value) -> Result<(), String> {
     }
 }
 
-/// Whatever carries out the commands of a tool: the open app ([`link::Window`]) or a session without a window.
+/// The document in front in an app or in a session without a window.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Front {
+    pub path: Option<std::path::PathBuf>,
+    /// A person opened or chose this file, so an assistant may save it wherever it is.
+    pub chosen: bool,
+    /// It is kept in another place than a file, such as on a server.
+    pub elsewhere: bool,
+    pub unsaved: bool,
+    /// Unsaved, but written down: whoever comes next goes on with it (`headless`).
+    pub kept: bool,
+    /// Whoever listens on this port has it now. When it is `unsaved` too, the last changes did not come along.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub moved: Option<u16>,
+}
+
+/// Whatever carries out the commands of a tool: the open app ([`link::Window`]) or a session without a window. The rest is
+/// for a session that others share and that hands its documents over ([`headless`]).
 pub trait Host {
     fn execute(&mut self, id: &str, params: &Value) -> Result<Value, String>;
-    /// The document with its unsaved work and what can be taken back, for the app to go on with ([`link::CONTINUE`]).
-    /// None when there is no way to hand it over.
-    fn kept(&self) -> Option<Value> {
-        None
+    fn front(&self) -> Front {
+        Front::default()
     }
-    /// Nobody asks anything for a moment.
-    fn idle(&mut self) {}
+    /// Every document with something in it, the one in front last: its unsaved work and what can be taken back, as
+    /// [`link::CONTINUE`] takes it. Null for one that cannot be handed over.
+    fn kept(&self) -> Vec<Value> {
+        Vec::new()
+    }
+    /// The app has these documents now, in the order of [`Host::kept`].
+    fn gave(&mut self, _taken: &[bool]) {}
+    /// Save every document in its own file. One that has none, or that cannot be saved, stays as it is.
+    fn save_all(&mut self) {}
+    /// The person chose other folders.
+    fn allow(&mut self, _folders: Folders) {}
 }
 
 /// The settings folder of an app, the same one `openaec-ui` uses: `%APPDATA%\OpenAEC\<app>`,

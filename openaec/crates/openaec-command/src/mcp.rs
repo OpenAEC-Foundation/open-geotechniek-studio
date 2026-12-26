@@ -3,11 +3,6 @@
 use crate::{run, search, Command, Host, Stopped, BATCH, FOUND};
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
-use std::sync::mpsc::{channel, RecvTimeoutError};
-use std::time::Duration;
-
-/// How soon the open app has the document of a session without a window ([`Host::idle`]).
-const IDLE: Duration = Duration::from_secs(1);
 
 /// The versions of the protocol this server speaks, the newest first.
 pub(crate) const PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -51,7 +46,7 @@ impl Server<'_> {
             ),
             tool(
                 &format!("{}_command_run", self.app),
-                format!("Run one or more commands of {}, one after the other. It stops at the first one that fails; what was done before that stays done. It works in the open app, where the person sees it happen. A command that needs the app says so when there is none.", self.name),
+                format!("Run one or more commands of {}, one after the other. It stops at the first one that fails; what was done before that stays done. It works in the open app, where the person sees it happen; when that is closed, in what the person chose for that. A command that needs the app says so when there is none.", self.name),
                 json!({ "type": "object", "properties": { "commands": { "type": "array", "minItems": 1, "maxItems": BATCH, "items": call } }, "required": ["commands"], "additionalProperties": false }),
                 true,
             ),
@@ -114,18 +109,8 @@ impl Server<'_> {
     }
 
     /// Serve until the assistant closes the connection.
-    pub fn serve(&mut self, input: impl BufRead + Send + 'static, mut output: impl Write) {
-        let (lines, read) = channel();
-        std::thread::spawn(move || input.lines().map_while(Result::ok).try_for_each(|line| lines.send(line)));
-        loop {
-            let line = match read.recv_timeout(IDLE) {
-                Ok(line) => line,
-                Err(RecvTimeoutError::Timeout) => {
-                    self.host.idle();
-                    continue;
-                }
-                Err(RecvTimeoutError::Disconnected) => break,
-            };
+    pub fn serve(&mut self, input: impl BufRead, mut output: impl Write) {
+        for line in input.lines().map_while(Result::ok) {
             if line.trim().is_empty() {
                 continue;
             }

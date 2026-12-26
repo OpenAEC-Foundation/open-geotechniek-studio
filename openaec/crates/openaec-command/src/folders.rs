@@ -33,6 +33,7 @@ impl Folders {
 
     /// The path of a file to open, when that is allowed. The write folder may also be read.
     pub fn reading(&self, path: &str) -> Result<PathBuf, String> {
+        self.whole(path)?;
         let path = real(path)?;
         let allowed = if self.named.contains(&path) { plain(&path) } else { self.inside(&path, &[&self.read, &self.write], "open from")? };
         if path.is_file() { Ok(allowed) } else { Err(format!("{}: there is no such file.", path.display())) }
@@ -41,6 +42,7 @@ impl Folders {
     /// The path of a file to write, when that is allowed. `kind` is what the command writes, such as `pdf`: an assistant
     /// writes no other files with it. A file that is there is only replaced with `overwrite`.
     pub fn writing(&self, path: &str, kind: &str, overwrite: bool) -> Result<PathBuf, String> {
+        self.whole(path)?;
         let path = self.inside(&real(path)?, &[&self.write], "save to")?;
         if !self.everywhere && !path.extension().is_some_and(|e| e.eq_ignore_ascii_case(kind)) {
             return Err(format!("{}: this command writes a .{kind} file.", path.display()));
@@ -52,6 +54,11 @@ impl Folders {
             return Err(format!("{} exists already. Pass overwrite: true to replace it.", path.display()));
         }
         Ok(path)
+    }
+
+    /// Whoever carries this out was started somewhere else than whoever asks.
+    fn whole(&self, path: &str) -> Result<(), String> {
+        if self.everywhere || path.trim().is_empty() || Path::new(path.trim()).is_absolute() { Ok(()) } else { Err(format!("{path}: give the whole path of the file.")) }
     }
 
     fn inside(&self, path: &Path, lists: &[&Vec<PathBuf>], what: &str) -> Result<PathBuf, String> {
@@ -110,6 +117,7 @@ mod tests {
         assert!(folders.reading(&text("in/a.txt")).is_ok() && folders.reading(&text("out/a.txt")).is_ok());
         assert!(folders.reading(&text("secret/a.txt")).unwrap_err().contains("outside the folders"));
         assert!(folders.reading(&text("in/../secret/a.txt")).unwrap_err().contains("outside the folders"));
+        assert!(folders.reading("in/a.txt").unwrap_err().contains("whole path") && folders.writing("new.txt", "txt", true).unwrap_err().contains("whole path"));
         assert!(folders.reading(&text("in/b.txt")).unwrap_err().contains("no such file"));
         let named = folders.clone().naming([root.join("secret/a.txt")]);
         assert!(named.reading(&text("secret/a.txt")).is_ok() && named.reading(&text("secret/b.txt")).is_err() && named.writing(&text("secret/a.txt"), "txt", true).is_err());
