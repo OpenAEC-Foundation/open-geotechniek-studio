@@ -1,6 +1,7 @@
 // De invoer van een berekening wijzigen met een patch, met controle van elk veld. Zonder scherm.
 import type { ProjectContext } from "./types";
 import { getCalcCore } from "./cores";
+import { switchPileType } from "../modules/pile-bearing-capacity/pile-systems";
 import { getPileType } from "../modules/pile-bearing-capacity/catalog";
 import { changeStandard, getStandard } from "../modules/pile-bearing-capacity/standards";
 import type { PileInput } from "../modules/pile-bearing-capacity/types";
@@ -25,8 +26,8 @@ export function number(value: unknown, label: string): number {
   if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`${label} moet een eindig getal zijn`);
   return value;
 }
-const numericInputs = ["diameterMm", "wallThicknessMm", "baseDiameterMm", "axialStiffnessKn", "pileTopNap", "pileToeNap", "waterNap", "excavationNap", "nEd", "nEk", "gammaM", "gammaFnk", "negKleefBottomNap", "posKleefTopNap", "ksMinFactor"];
-const optionalInputs = ["baseDiameterMm", "axialStiffnessKn", "posKleefTopNap", "standard", "timberTaper", "projectFactors", "capacityTable", "concreteExtension", "presets"];
+const numericInputs = ["sideBMm", "maxLengthM", "diameterMm", "wallThicknessMm", "baseDiameterMm", "axialStiffnessKn", "pileTopNap", "pileToeNap", "waterNap", "excavationNap", "nEd", "nEk", "gammaM", "gammaFnk", "negKleefBottomNap", "posKleefTopNap", "ksMinFactor"];
+const optionalInputs = ["sideBMm", "maxLengthM", "baseDiameterMm", "axialStiffnessKn", "posKleefTopNap", "standard", "timberTaper", "projectFactors", "capacityTable", "concreteExtension", "presets"];
 const numberList = (value: unknown, label: string) => { if (!Array.isArray(value) || !value.length) throw new Error(`${label} moet een niet-lege lijst zijn`); return value.map((v) => number(v, label)); };
 function pilePatch(input: unknown, patch: unknown, ctx: ProjectContext): PileInput {
   const fields = object(patch, "Invoerpatch");
@@ -38,7 +39,7 @@ function pilePatch(input: unknown, patch: unknown, ctx: ProjectContext): PileInp
     next = changeStandard(next as unknown as PileInput, standard) as unknown as ObjectValue;
   }
   if (typeof fields.pileTypeId === "string" && fields.pileTypeId !== next.pileTypeId) {
-    for (const key of ["projectFactors", "axialStiffnessKn", "baseDiameterMm", "timberTaper", "concreteExtension"]) delete next[key];
+    next = switchPileType(next as unknown as PileInput, fields.pileTypeId) as unknown as ObjectValue;
   }
   for (const [key, value] of Object.entries(fields)) {
     if (value === null && optionalInputs.includes(key)) { delete next[key]; continue; }
@@ -64,7 +65,8 @@ function pilePatch(input: unknown, patch: unknown, ctx: ProjectContext): PileInp
         return { ...layer };
       });
     } else if (key === 'capacityTable') {
-      const config=object(value,'Draagvermogentabel');keys(config,['cptIds','toeNaps','sizesMm','targetKn','targetsKn','extraTypes','examples']);
+      const config=object(value,'Draagvermogentabel');keys(config,['cptIds','toeNaps','sizesMm','targetKn','targetsKn','extraTypes','examples','tensionCalcId']);
+      if(config.tensionCalcId!==undefined)text(config.tensionCalcId,'Trekberekening');
       validateCapacityTable(config as CapacityTableConfig);
       if(config.sizesMm!==undefined)config.sizesMm=numberList(config.sizesMm,'Paalmaten').map(v=>{if(v<=0)throw new Error('Paalmaten moeten positief zijn');return v;});
       if(config.targetKn!==undefined){const t=object(config.targetKn,'Zoekband');keys(t,['minKn','maxKn']);if(!(number(t.minKn,'minKn')>=0)||!(number(t.maxKn,'maxKn')>Number(t.minKn)))throw new Error('De bovengrens moet boven de ondergrens liggen');}

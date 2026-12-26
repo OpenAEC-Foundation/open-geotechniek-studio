@@ -56,9 +56,10 @@ export const pileCore: CalcCore<PileInput, PileResult> = {
     return computePile(input, cpt);
   },
   statusLine: (r) => ({
-    text: r.ok ? `u.c. ${r.summary.unityCheck.toFixed(2)}` : ct("calcPileCore", "module.notCalculated", "Niet berekend"),
-    ok: r.ok && r.summary.passes,
-    pending: !r.ok,
+    text: !r.ok ? r.error ?? ct("calcPileCore", "module.notCalculated", "Niet berekend")
+      : r.summary.unityCheck === null ? `Rc;net;d ${r.summary.rcNetD.toFixed(0)} kN` : `u.c. ${r.summary.unityCheck.toFixed(2)}`,
+    ok: r.ok && r.summary.passes === true,
+    pending: !r.ok || r.summary.unityCheck === null,
   }),
   checks: (input, r) => {
     if (!r.ok) return [];
@@ -68,8 +69,7 @@ export const pileCore: CalcCore<PileInput, PileResult> = {
       { label: "Rs;cal;max", value: kn(r.shaft.rsCalMax) },
       { label: "Fnk;d", value: kn(r.negKleef.fnkD) },
       { label: "Rc;net;d", value: kn(r.summary.rcNetD) },
-      // Zonder ontwerpbelasting is u.c. 0 en "voldoet" niets zeggend.
-      ...(input.nEd > 0 ? [{ label: ct("calcPileCore", "module.checks.capacity", "draagvermogen"), value: `NEd ${kn(input.nEd)}`, uc: r.summary.unityCheck }] : []),
+      ...(r.summary.unityCheck !== null ? [{ label: ct("calcPileCore", "module.checks.capacity", "draagvermogen"), value: `NEd ${kn(input.nEd)}`, uc: r.summary.unityCheck }] : []),
       ...(r.strength?.governing && Number.isFinite(r.strength.governing.uc) ? [{ label: ct("calcPileCore", "module.checks.strength", "sterkte paal"), value: `NEd;max ${kn(r.strength.nEdMaxKn)}`, uc: r.strength.governing.uc }] : []),
     ];
   },

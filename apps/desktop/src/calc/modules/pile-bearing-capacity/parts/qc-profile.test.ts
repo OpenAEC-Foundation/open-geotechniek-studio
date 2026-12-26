@@ -16,8 +16,8 @@ describe("geïndexeerde qc-integratie", () => {
     expect(p.average(3, 3)).toBe(0);
   });
 
-  it("behoudt de nulwaardeconventie voor ontbrekende qc", () => {
-    expect(profile([{ depth: 0 }, { depth: 2, qc: 8 }]).average(0, 2)).toBe(4);
+  it("rekent ontbrekende qc niet als nul", () => {
+    expect(profile([{ depth: 0 }, { depth: 2, qc: 8 }]).average(0, 2)).toBeNaN();
     expect(profile([]).average(0, 2)).toBe(0);
   });
 
