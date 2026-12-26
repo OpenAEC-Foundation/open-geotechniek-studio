@@ -10,9 +10,13 @@
  *      reconstrueren (de gebruiker vroeg expliciet om dat ifcgis
  *      "alle informatie om deze kaart te maken" bevat).
  *
- * Niet IN dit bestand: de runtime "enabled" en "opacity" state per
- * laag — die zit in MapView en wordt op save-tijd opgehaald.
+ * Actuele keuzes staan per document in de store.
  */
+
+export interface ProjectMap {
+  center?: { lat: number; lon: number; zoom: number } | null;
+  layers?: { id: string; enabled: boolean; opacity: number }[];
+}
 
 export type LayerKind = "wmts" | "wms" | "wfs" | "tile";
 export type LayerGroup = "base" | "overlay" | "data";
@@ -211,7 +215,7 @@ export function getCatalogEntry(id: string): GisLayerCatalogEntry | undefined {
  */
 export function catalogToIfcgisLayers(
   overrides?: Map<string, { enabled: boolean; opacity: number }>,
-): unknown[] {
+) {
   return GIS_LAYER_CATALOG.map((e) => {
     const o = overrides?.get(e.id);
     return {
@@ -229,4 +233,12 @@ export function catalogToIfcgisLayers(
       ...(e.maxZoom != null ? { max_zoom: e.maxZoom } : {}),
     };
   });
+}
+
+/** Wijzig één laag en bewaar de brongegevens en de volgorde van de kaart. */
+export function withMapLayer(gis: ProjectMap | undefined, id: string, enabled: boolean, opacity: number): ProjectMap {
+  const layers = gis?.layers ?? catalogToIfcgisLayers();
+  const saved = layers.find(layer => layer.id === id);
+  const layer = { ...(saved ?? catalogToIfcgisLayers().find(l => l.id === id)), id, enabled, opacity };
+  return { ...gis, layers: saved ? layers.map(l => l === saved ? layer : l) : [...layers, layer] };
 }

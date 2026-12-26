@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Cpt } from "../../../../types/cpt";
 import type { CapacityMatrix } from "../capacity-table";
+import { useCptStore } from "../../../../store/useCptStore";
 import { useCalculationsStore } from "../../../framework/store";
 import { getTensionPileType } from "../../tension-pile/catalog";
 import type { TensionInput } from "../../tension-pile/compute";
@@ -26,8 +27,8 @@ export function PilePlanExportButton({ m, cpts, input, onTension }: {
   const [done, setDone] = useState<PilePlanExport | null>(null);
   const [error, setError] = useState("");
   // De trekberekeningen uit hetzelfde project; `cpts` hoort bij het actieve document.
-  const byDoc = useCalculationsStore((s) => s.byDoc), activeId = useCalculationsStore((s) => s.activeCalcId);
-  const calcs = [...byDoc.values()].find((list) => list.some((c) => c.id === activeId)) ?? [];
+  const docId = useCptStore(s => s.activeDocId), activeId = useCalculationsStore(s => s.activeCalcId);
+  const calcs = useCalculationsStore(s => docId ? s.byDoc.get(docId) : undefined) ?? [];
   const pulls = calcs.filter((c) => c.moduleId === "tension-pile");
   const tension = tensionSource(input, calcs), type = resolvePileType(input);
   const pullType = (value: TensionInput) => getTensionPileType(value.pileTypeId)?.name ?? value.pileTypeId;

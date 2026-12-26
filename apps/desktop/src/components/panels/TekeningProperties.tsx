@@ -1,3 +1,4 @@
+import { useScaleInput } from "./tekening/useScaleInput";
 import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import "./TekeningProperties.css";
@@ -660,21 +661,7 @@ function ScaleNumberField({
       ? scale
       : (liveScale ?? scale);
   const { t } = useTranslation("drawing");
-  const [draft, setDraft] = useState<string | null>(null);
-  const value = draft ?? String(displayed);
-
-  const commit = () => {
-    if (draft === null) return;
-    const m = draft.match(/(\d+)\s*$/);
-    const n = m ? parseInt(m[1], 10) : NaN;
-    if (Number.isFinite(n) && n >= 50 && n <= 100000) {
-      window.dispatchEvent(
-        new CustomEvent("ogs:tekening-set-scale", { detail: { scale: n } }),
-      );
-    }
-    setDraft(null);
-  };
-
+  const field = useScaleInput(String(displayed));
   return (
     <label
       className="tekprops-field tekprops-field-wide"
@@ -684,20 +671,8 @@ function ScaleNumberField({
       <input
         type="text"
         inputMode="numeric"
-        value={value}
-        onChange={(e) => setDraft(e.target.value)}
-        onFocus={(e) => {
-          if (draft === null) setDraft(String(displayed));
-          e.currentTarget.select();
-        }}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-          else if (e.key === "Escape") {
-            setDraft(null);
-            e.currentTarget.blur();
-          }
-        }}
+        {...field}
+        onFocus={e => e.currentTarget.select()}
       />
     </label>
   );

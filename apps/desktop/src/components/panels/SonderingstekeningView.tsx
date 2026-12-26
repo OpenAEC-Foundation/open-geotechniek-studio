@@ -1,3 +1,4 @@
+import { useScaleInput } from "./tekening/useScaleInput";
 import {bro as broPlatform} from "../../utils/platform";
 import { drawingViewport, parseDrawingScale } from "../../utils/drawingViewport";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -90,7 +91,8 @@ function xmlEscapeHtml(s: string): string {
   return s
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 // ── Paper geometry ───────────────────────────────────────────────
@@ -2449,7 +2451,7 @@ export default function SonderingstekeningView() {
           <div class="tek-coord-text" style="position:absolute;left:${boxX}px;top:${boxY}px;width:${boxW}px;">
             <strong>x:</strong> ${x.toFixed(1)}<br>
             <strong>y:</strong> ${y.toFixed(1)}
-            ${t.label ? `<br><em>${t.label}</em>` : ""}
+            ${t.label ? `<br><em>${xmlEscapeHtml(t.label)}</em>` : ""}
           </div>
         </div>`;
       const m = L.marker([t.lat, t.lon], {
@@ -3357,7 +3359,7 @@ export default function SonderingstekeningView() {
           iconAnchor: [sym.anchorX, sym.anchorY],
         }),
       });
-      marker.bindTooltip(cpt.metadata.source_file || cpt.id, { permanent: false });
+      marker.bindTooltip(xmlEscapeHtml(cpt.metadata.source_file || cpt.id), { permanent: false });
       layer.addLayer(marker);
     }
   }, [project, labelLayout, symbolColors]);
@@ -3505,7 +3507,7 @@ export default function SonderingstekeningView() {
       const lbl = L.marker([r.centerLat, r.centerLon], {
         icon: L.divIcon({
           className: "tek-raster-label",
-          html: `<div class="tek-raster-label-pill">${r.id} · ${r.rows}×${r.cols} · ${r.spacingX.toFixed(0)}×${r.spacingY.toFixed(0)} m</div>`,
+          html: `<div class="tek-raster-label-pill">${xmlEscapeHtml(r.id)} · ${Number(r.rows)}×${Number(r.cols)} · ${r.spacingX.toFixed(0)}×${r.spacingY.toFixed(0)} m</div>`,
           iconSize: [120, 18],
           // Bij selectie zakt de pil onder het midden zodat de centrale
           // move-grip er niet overheen valt.
@@ -5887,41 +5889,14 @@ const SOORT_LABEL_NL: Record<SonderingSoort, string> = {
  */
 function ScaleCellEditor({ liveScale, requested }: { liveScale: number; requested: number }) {
   const { t } = useTranslation("drawing");
-  const [draft, setDraft] = useState<string | null>(null);
   const shown = Math.abs(liveScale - requested) <= 2 ? requested : liveScale;
-  const value = draft ?? `1:${shown}`;
-  const commit = () => {
-    if (draft === null) return;
-    // Pak het laatste hele getal uit de string — pakt "850", "1:850",
-    // "1 : 850" en "schaal 1:850" allemaal correct.
-    const m = draft.match(/(\d+)\s*$/);
-    const n = m ? parseInt(m[1], 10) : NaN;
-    if (Number.isFinite(n) && n >= 50 && n <= 100000) {
-      window.dispatchEvent(
-        new CustomEvent("ogs:tekening-set-scale", { detail: { scale: n } }),
-      );
-    }
-    setDraft(null);
-  };
+  const field = useScaleInput(`1:${shown}`);
   return (
     <input
       type="text"
       className="tek-db-cell-val mono tek-db-cell-input"
-      value={value}
-      onChange={(e) => setDraft(e.target.value)}
-      onFocus={(e) => {
-        if (draft === null) setDraft(value);
-        e.currentTarget.select();
-      }}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") {
-          e.currentTarget.blur();
-        } else if (e.key === "Escape") {
-          setDraft(null);
-          e.currentTarget.blur();
-        }
-      }}
+      {...field}
+      onFocus={e => e.currentTarget.select()}
       title={t("titleBlock.scaleTitle", "Klik om de schaal aan te passen (bv. 1:850)")}
     />
   );

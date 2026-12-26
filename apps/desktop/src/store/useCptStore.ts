@@ -1,3 +1,4 @@
+import { commitPendingEdits } from "../hooks/usePendingEdit";
 import { publicDataFetch as fetch } from "../utils/publicDataFetch";
 import type { Diagnostic } from "../validation/report";
 import { readSourceFile } from "../utils/sourceEncoding";
@@ -14,7 +15,8 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Cpt, ProjectMeta } from "../types/cpt";
 import type { Bore } from "../types/bore";
 import { parseBhrgtXml, looksLikeBoringXml } from "../types/bore";
-import { useCalculationsStore } from "../calc/framework/store";
+import { withMapLayer, type ProjectMap } from "../utils/gisLayerCatalog";
+import { DEFAULT_SECTIONS } from "./reportSectionsState";
 
 // ─── Document model ──────────────────────────────────────────────
 //
@@ -71,6 +73,8 @@ export interface ProjectDocument {
   drawingFromFile?: boolean;
   /** Gaat omhoog als een ander de tekening wijzigde: het tekenblad begint dan opnieuw. */
   drawingShown?: number;
+  gis?: ProjectMap;
+  mapRevision?: number;
   cpts: Map<string, Cpt>;
   /** Boringen die bij dit project horen (BHR-GT XML, geparsed client-
    *  side). Net als `cpts` keyed by id zodat dedup + remove eenvoudig
@@ -202,11 +206,21 @@ interface DocStore {
   replaceCpt: (cpt: Cpt) => void;
   setHover: (p: HoveredPoint | null) => void;
   setChartMarkers: (cptIds: string[], markers: ChartMarker[]) => void;
-  setLastMapView: (v: { lat: number; lon: number; zoom: number }) => void;
+  setLastMapView: (v: { lat: number; lon: number; zoom: number }, remember?: boolean) => void;
+  setMapLayer: (id: string, enabled: boolean, opacity: number) => void;
   setLastAddressQuery: (q: string) => void;
 }
 
 // ── Helpers ───────────────────────────────────────────
+
+/** Rond de invoer af voor een lokale opdracht of tabwissel. */
+export function commitDraft() {
+  if (typeof document !== "undefined") {
+    const field = document.activeElement;
+    if (field instanceof HTMLElement && field.matches("[data-commit-draft]")) field.blur();
+  }
+  commitPendingEdits();
+}
 
 function deriveFromActive(documents: AppDocument[], activeDocId: string | null) {
   const active = documents.find((d) => d.id === activeDocId);
@@ -313,6 +327,7 @@ export const useCptStore = create<DocStore>((set, get) => ({
   },
 
   setActiveDoc(id) {
+    if (id !== get().activeDocId) commitDraft();
     set((s) => {
       const documents = s.documents;
       const derived = deriveFromActive(documents, id);
@@ -327,6 +342,7 @@ export const useCptStore = create<DocStore>((set, get) => ({
   },
 
   closeDoc(id) {
+    if (id === get().activeDocId) commitDraft();
     set((s) => {
       const documents = s.documents.filter((d) => d.id !== id);
       let activeDocId = s.activeDocId;
@@ -532,7 +548,19 @@ export const useCptStore = create<DocStore>((set, get) => ({
     if(doc){schedulePdfPreview(doc);scheduleIfcGenerate(doc);}
   },
   setHover(p) { set({ hoveredPoint: p }); },
-  setLastMapView(v) { set({ lastMapView: v }); },
+  setLastMapView(v, remember = true) {
+    set(s => ({
+      lastMapView: v,
+      ...(remember && { documents: s.documents.map(doc => doc.kind === "project" && doc.id === s.activeDocId
+        ? { ...doc, gis: { ...doc.gis, center: v } } : doc) }),
+    }));
+  },
+  setMapLayer(id, enabled, opacity) {
+    set(s => ({ documents: s.documents.map(doc => {
+      if (doc.kind !== "project" || doc.id !== s.activeDocId) return doc;
+      return { ...doc, gis: withMapLayer(doc.gis, id, enabled, opacity) };
+    }) }));
+  },
   setLastAddressQuery(q) { set({ lastAddressQuery: q }); },
 }));
 
@@ -566,6 +594,7 @@ const pdfDebounceTimers: Map<string, number> = new Map();
  */
 interface PdfQueueEntry {
   docId: string;
+  bores: Bore[];
   cpts: Cpt[];
   meta: ProjectMeta;
 }
@@ -585,7 +614,7 @@ async function runPdfQueue(): Promise<void> {
       }
       try {
         const {reports}=await import('../utils/platform');
-        const bytes=await reports.preview(entry.cpts,entry.meta);
+        const bytes = await reports.preview(entry.cpts, entry.meta, { ...DEFAULT_SECTIONS, bores: entry.bores });
         const state = useCptStore.getState();
         if (!state.documents.some((d) => d.id === entry.docId)) continue;
         state.setPdfCache(entry.docId, new Uint8Array(bytes));
@@ -608,6 +637,7 @@ export function schedulePdfPreview(doc: AppDocument): void {
   if (cpts.length === 0) return;
 
   const meta = doc.kind === "project" ? doc.meta : { ...DEFAULT_PROJECT_META };
+  const bores = doc.kind === "project" ? [...doc.bores.values()] : [];
   const docId = doc.id;
 
   // Coalesce rapid re-schedules per docId. Each call wins; the timer is
@@ -621,7 +651,7 @@ export function schedulePdfPreview(doc: AppDocument): void {
     for (let i = pdfQueue.length - 1; i >= 0; i--) {
       if (pdfQueue[i].docId === docId) pdfQueue.splice(i, 1);
     }
-    pdfQueue.push({ docId, cpts, meta });
+    pdfQueue.push({ docId, cpts, meta, bores });
     void runPdfQueue();
   }, PDF_DEBOUNCE_MS);
   pdfDebounceTimers.set(docId, timer);
@@ -666,7 +696,9 @@ export function scheduleIfcGenerate(doc: AppDocument): void {
       try {
         // IFC5 (IFCX alpha): sonderingen, laagindeling, grondmodel en palen.
         // Dynamisch geladen: de export trekt het rekenkader mee.
-        const { documentIfcxText } = await import("../ifcx/documentIfcx");
+        const [{ documentIfcxText }, { useCalculationsStore }] = await Promise.all([
+          import("../ifcx/documentIfcx"), import("../calc/framework/store"),
+        ]);
         const cpts = doc.kind === "cpt" ? [doc.cpt] : Array.from(doc.cpts.values());
         const content = documentIfcxText({ id: docId, meta, cpts, calculations: useCalculationsStore.getState().getList(docId) });
         const result: GeneratedIfcResult = { content, format, filename: `${doc.title}.ifcx`,
@@ -732,6 +764,7 @@ export async function loadCptFromContent(
 
 export function loadCptSnapshot(cpt:Cpt,filename:string,path?:string):Cpt {
   let createdDoc: CptDocument | null = null;
+  commitDraft();
   useCptStore.setState((s) => {
     const doc: CptDocument = {
       kind: "cpt",
@@ -767,6 +800,7 @@ export async function loadBoreFromContent(
 ): Promise<Bore> {
   const bore = looksLikeGefBore(xml) ? parseGefBore(xml, filename) : parseBhrgtXml(xml, filename);
   if(diagnostics.length)bore.metadata.extra={...bore.metadata.extra,"Brondecodering":JSON.stringify(diagnostics)};
+  commitDraft();
   useCptStore.setState((s) => {
     const doc: BoreDocument = {
       kind: "bore",
@@ -810,6 +844,7 @@ export async function loadGwpFromContent(
       }),
     );
   }
+  commitDraft();
   useCptStore.setState((s) => {
     const doc: GwpDocument = {
       kind: "gwp",
@@ -1081,6 +1116,7 @@ export const openProjectFromContent = (content: string, filename: string) => ope
  * Used by the Backstage "New" item.
  */
 export function newProjectDocument(): void {
+  commitDraft();
   useCptStore.setState((s) => {
     // Inherit author from the previous default if any project was active.
     const prevActive = s.documents.find((d) => d.id === s.activeDocId);
@@ -1253,6 +1289,7 @@ export async function mergeIntoNewProject(
   const { cpt: cptPlatform } = await import("../utils/platform");
   const newCpt = await cptPlatform.parse(newCptContent, newCptFilename);
   let createdDoc: ProjectDocument | null = null;
+  commitDraft();
   useCptStore.setState((s) => {
     // Locate the existing standalone CPT doc.
     const existingDoc = s.documents.find(

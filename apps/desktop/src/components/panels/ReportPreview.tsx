@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { usePendingEdit } from "../../hooks/usePendingEdit";
 import { boresOf } from "../../boorstaat/boreStore";
 
 import { useCptStore } from "../../store/useCptStore";
@@ -100,7 +101,7 @@ export default function ReportPreview() {
     setLoading(true);
     setError(null);
 
-    reports.preview(cpts, projectMeta, sections)
+    reports.preview(cpts, projectMeta, { ...sections, bores })
       .then((bytes) => {
         if (cancelled) return;
         const u8 = new Uint8Array(bytes);
@@ -140,9 +141,8 @@ export default function ReportPreview() {
   // sondering) gelden ze alleen voor het rapport van deze sessie.
   const reportTexts = (inProject ? projectMeta.report_texts : sections.reportTexts) ?? {};
   const setReportText = (key: ReportTextKey, value: string) => {
-    const next = { ...reportTexts, [key]: value };
-    if (inProject) setProjectMeta({ report_texts: next });
-    else setSections((s) => ({ ...s, reportTexts: next }));
+    if (inProject) setProjectMeta({ report_texts: { ...useCptStore.getState().projectMeta.report_texts, [key]: value } });
+    else setSections((s) => ({ ...s, reportTexts: { ...s.reportTexts, [key]: value } }));
   };
   const textLabels: Record<ReportTextKey, string> = {
     introduction: t("report.text.introduction", "Inleiding"),
@@ -247,7 +247,7 @@ export default function ReportPreview() {
           <div className="report-sidebar-section-title">{t("report.text.title", "Teksten")}</div>
           {REPORT_TEXT_KEYS.map((key) => (
             <ReportTextField
-              key={key}
+              key={`${activeDocId}-${key}`}
               label={textLabels[key]}
               value={reportTexts[key] ?? ""}
               disabled={sections.texts === false}
@@ -390,9 +390,9 @@ function ReportTextField({
   onCommit: (value: string) => void;
   onSample: () => void;
 }) {
-  const [draft, setDraft] = useState(value);
-  useEffect(() => { setDraft(value); }, [value]);
-  const hasText = draft.trim().length > 0;
+  const [draft, setDraft] = useState<string | null>(null);
+  const edit = usePendingEdit(() => { if (draft !== null && draft !== value) onCommit(draft); });
+  const hasText = (draft ?? value).trim().length > 0;
   return (
     <div className="report-text-field">
       <div className="report-text-head">
@@ -407,13 +407,17 @@ function ReportTextField({
           {sampleLabel}
         </button>
       </div>
-      <textarea
+      <textarea data-commit-draft
         aria-label={label}
         rows={4}
-        value={draft}
+        value={draft ?? value}
         disabled={disabled}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => { if (draft !== value) onCommit(draft); }}
+        onChange={(e) => { edit.mark(); setDraft(e.target.value); }}
+        onBlur={() => {
+          edit.cancel();
+          if (draft !== null && draft !== value) onCommit(draft);
+          setDraft(null);
+        }}
       />
     </div>
   );

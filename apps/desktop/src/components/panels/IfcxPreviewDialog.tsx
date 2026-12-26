@@ -7,7 +7,7 @@ import { documentText } from "../../module/screen";
 import "./IfcxPreviewDialog.css";
 
 /**
- * Voorbeeld van het projectbestand: dezelfde tekst als bij opslaan, zonder wat
+ * Voorbeeld van het projectbestand: dezelfde tekst als bij opslaan, met wat
  * andere software in het bestand zette. Alleen om te bekijken en te kopiëren.
  */
 
@@ -44,19 +44,22 @@ export default function IfcxPreviewDialog({ open, onClose }: IfcxPreviewDialogPr
       setError(t("ifcxPreview.projectOnly", "De IFCX-preview werkt alleen voor project-documenten. Voor losse sonderingen of boringen gebruik de IFC-tab."));
       return;
     }
+    let cancelled = false;
+    setIfcxText("");
     setLoading(true);
     setError(null);
     void (async () => {
       try {
         const text = await documentText();
-        setIfcxText(text);
+        if (!cancelled) setIfcxText(text);
       } catch (err) {
         console.error("ifcx preview failed", err);
-        setError(String(err));
+        if (!cancelled) setError(String(err));
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     })();
+    return () => { cancelled = true; };
   }, [open, activeDoc]);
 
   const onCopy = async () => {
@@ -105,7 +108,7 @@ export default function IfcxPreviewDialog({ open, onClose }: IfcxPreviewDialogPr
         </div>
       }
     >
-      <p className="ifcx-preview-hint">{t("ifcxPreview.hint", "Dit schrijft de app van het project in het bestand. Elke sondering, boring, berekening en elk object van de tekening is een eigen node. Wat andere software in het bestand zette, blijft bij het opslaan staan en staat hier niet bij.")}</p>
+      <p className="ifcx-preview-hint">{t("ifcxPreview.hint", "Dit schrijft de app van het project in het bestand. Elke sondering, boring, berekening en elk object van de tekening is een eigen node.")}</p>
       {loading && (
         <div className="ifcx-preview-status">{t("ifcxPreview.generating", "IFCX genereren…")}</div>
       )}

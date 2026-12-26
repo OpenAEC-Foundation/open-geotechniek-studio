@@ -12,11 +12,12 @@ import type { Params } from "../openaec-kit/session";
 import { nodesText, SEPARATE, writeNodes, type NodePaths } from "../ifcx/projectNodes";
 import { PROJECT_FILE } from "../ifcx/schema";
 import { bearingCriterion, documentIfcxText } from "../ifcx/documentIfcx";
-import { hasForeignNodes, parseCptSnapshot, readProjectFile, validateBore, validateCpt, type Layout } from "../types/projectFile";
+import { hasForeignNodes, parseCptSnapshot, readJson, readProjectFile, validateBore, validateCpt, type Layout } from "../types/projectFile";
 import { withDrawing } from "./drawing";
 import type { Cpt, ProjectMeta, ReportTexts } from "../types/cpt";
 import { looksLikeBoringXml, parseBhrgtXml, type Bore } from "../types/bore";
 import { looksLikeGef, parseGef } from "../types/gefParser";
+import { calendarDate } from "../types/calendarDate";
 import { looksLikeGefBore, parseGefBore } from "../types/gefBoreParser";
 import { looksLikeBroCptXml, parseBroCptXmlMany } from "../types/broCptParser";
 import { exportGef } from "../types/gefWriter";
@@ -46,7 +47,7 @@ import { optimizerSummary, runOptimizer, settingsFor, withOptimized, withoutOutc
 import { foundationAdvice } from "../calc/modules/foundation-advice/pile-options";
 import { prefillSupplement } from "../broExport/broCptSupplement";
 import { writeBroCptXml } from "../broExport/broCptWriter";
-import { catalogToIfcgisLayers } from "../utils/gisLayerCatalog";
+import { catalogToIfcgisLayers, withMapLayer, type ProjectMap } from "../utils/gisLayerCatalog";
 import { RD_PROJ } from "../utils/rd";
 
 type Json = Record<string, unknown>;
@@ -129,7 +130,7 @@ export function open(text: string, kind: string): void {
   };
   paths = read.paths ?? new Map();
   const layout: Layout = read.layout ?? { kind: "nodes" };
-  const file = layout.kind === "embedded" || layout.kind === "header" ? JSON.parse(text) as Json : null;
+  const file = layout.kind === "embedded" || layout.kind === "header" ? readJson(text) as Json : null;
   const whole = file && hasForeignNodes(text) ? file : null;
   // Een bestand met nodes van een ander past niet in een ouder formaat.
   const key = whole ? wholeKey(layout, whole) : layout.kind === "nodes" && !hasForeignNodes(text) ? paths.get("project") : undefined;
@@ -142,10 +143,10 @@ export function open(text: string, kind: string): void {
   }
 }
 
-function payload(): Json {
+function payload(nodes = false): Json {
   const { meta, otherMeta, cpts, bores, calculations, unread, rest } = project;
   return {
-    header: { schema: "ifcgis-0.4", originating_system: "Open Geotechniek Studio", timestamp: "" },
+    ...(!nodes && { header: { schema: "ifcgis-0.4", originating_system: "Open Geotechniek Studio", timestamp: "" } }),
     crs: { epsg: 28992, name: "Amersfoort / RD New" },
     ...rest,
     project: { type: "OpenGeoProject", ...otherMeta, ...meta, date: meta.date.slice(0, 10) },
@@ -161,7 +162,7 @@ export function write(kind: string): string {
   if (!layout) throw new Error(`Een nieuw bestand gaat in .ifcx of .ifcgeo; .${kind} wordt alleen bijgewerkt als het project eruit komt.`);
   // Het berekende advies gaat mee voor andere tools; bij het openen rekent deze module het zelf weer uit.
   if (layout.kind === "nodes") {
-    const text = nodesText(writeNodes({ ...payload(), advice: projectAdvice(project.calculations, project.cpts) }, paths));
+    const text = nodesText(writeNodes({ ...payload(true), advice: projectAdvice(project.calculations, project.cpts) }, paths));
     origins.set(paths.get("project")!, origin);
     return text;
   }
@@ -180,8 +181,8 @@ export function write(kind: string): string {
 }
 
 const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
-const context = (): ProjectContext => ({
-  cpts: project.cpts, activeCptId: project.cpts.keys().next().value ?? null, projectMeta: project.meta, calculations: project.calculations,
+const context = (selected?: string | null): ProjectContext => ({
+  cpts: project.cpts, activeCptId: selected && project.cpts.has(selected) ? selected : project.cpts.keys().next().value ?? null, projectMeta: project.meta, calculations: project.calculations,
 });
 function cptOf(id: unknown): Cpt {
   const cpt = project.cpts.get(String(id));
@@ -256,27 +257,43 @@ function put<T extends { id: string }>(all: Map<string, T>, kind: string, was: s
   return new Map([...all].map(([id, one]) => (id === was ? [now.id, now] : [id, one])));
 }
 
+/** Controleer alleen ingevoerde datums. Een oud bestand mag ook met een ongeldige datum open. */
+function checkDate(value: unknown, previous?: unknown) {
+  if (value === previous || value == null || value === "" || calendarDate(value)) return;
+  throw new Error("Geef een bestaande datum in de vorm YYYY-MM-DD.");
+}
+
+function boreDates(metadata: Bore["metadata"] | undefined, previous?: Bore["metadata"]) {
+  checkDate(metadata?.description_date, previous?.description_date);
+  checkDate(metadata?.start_date, previous?.start_date);
+  checkDate(metadata?.end_date, previous?.end_date);
+}
+
 function addCpt({ cpt: given, replace }: Params) {
   validateCpt(given);
+  checkDate(given.metadata.date);
   if (project.cpts.has(given.id) && replace !== true) throw new Error(`Sondering ${given.id} zit al in het project. Geef replace: true om te vervangen.`);
   project.cpts.set(given.id, given);
   return { id: given.id };
 }
 function updateCpt({ id, changes }: Params) {
-  const cpt = withChanges(cptOf(id), changes);
+  const previous = cptOf(id), cpt = withChanges(previous, changes);
   validateCpt(cpt);
+  checkDate(cpt.metadata.date, previous.metadata.date);
   project.cpts = put(project.cpts, "cpt", String(id), cpt);
   return { id: cpt.id };
 }
 function addBore({ bore: given, replace }: Params) {
   validateBore(given);
+  boreDates(given.metadata);
   if (project.bores.has(given.id) && replace !== true) throw new Error(`Boring ${given.id} zit al in het project. Geef replace: true om te vervangen.`);
   project.bores.set(given.id, given);
   return { id: given.id };
 }
 function updateBore({ id, changes }: Params) {
-  const bore = withChanges(boreOf(id), changes);
+  const previous = boreOf(id), bore = withChanges(previous, changes);
   validateBore(bore);
+  boreDates(bore.metadata, previous.metadata);
   project.bores = put(project.bores, "bore", String(id), bore);
   return { id: bore.id };
 }
@@ -319,6 +336,7 @@ async function exportBro({ id, path }: Params) {
 
 const drawing = () => ({ drawing: project.rest.tekening ?? null, titleBlock: project.rest.title_block ?? null });
 function updateDrawing({ drawing: changes, titleBlock }: Params) {
+  checkDate((titleBlock as Json | undefined)?.date, (project.rest.title_block as Json | undefined)?.date);
   project.rest = withDrawing(project.rest, changes as Json | undefined, titleBlock as Json | undefined, project.meta);
   const { gis, tekening } = project.rest as { gis?: Json; tekening?: Json };
   if (gis?.center === null && tekening?.center) project.rest = { ...project.rest, gis: { ...gis, center: tekening.center } };
@@ -328,6 +346,13 @@ function updateDrawing({ drawing: changes, titleBlock }: Params) {
 const subsurface = () => (project.rest.subsurface ?? null) as Json | null;
 function updateSubsurface({ changes }: Params) {
   const now = subsurface();
+  type Model = Partial<import("../components/soil3d/subsurface/data").SubsurfaceData>;
+  const previous = (now as Model | null)?.wells;
+  for (const well of (changes as Model).wells ?? []) {
+    const stats = previous?.find(one => one.id === well.id)?.stats;
+    checkDate(well.stats?.first, stats?.first);
+    checkDate(well.stats?.last, stats?.last);
+  }
   if (now && now.schema !== "ogs.subsurface/1") throw new Error("Dit bestand heeft ondergrondgegevens van een nieuwere versie. Werk de app bij om ze te wijzigen.");
   const next = { schema: "ogs.subsurface/1", area: null, regis: null, geotop: null, wells: null, fetched: {}, ...now, ...(changes as Json) } as Json;
   next.groundwater = { phreaticNap: null, heads: [], source: null, ...(now?.groundwater as Json | undefined), ...((changes as Json).groundwater as Json | undefined) };
@@ -353,10 +378,13 @@ function dissipationTest({ cptId, testId }: Params) {
 function updateProject(params: Params) {
   const { introduction, levelling, groundwater, number, ...fields } = params as Record<string, string | undefined>;
   const meta: ProjectMeta = { ...project.meta, ...fields, ...(number === undefined ? {} : { project_number: number }) };
-  if (fields.title !== undefined && !fields.title.trim()) throw new Error("De projectnaam mag niet leeg zijn.");
-  if (fields.date !== undefined && !/^(\d{4}-\d{2}-\d{2})?$/.test(fields.date)) throw new Error("Geef de datum als jjjj-mm-dd.");
+  checkDate(fields.date, project.meta.date);
   const given = Object.entries({ introduction, levelling, groundwater }).filter(([, text]) => text !== undefined);
-  const texts = Object.fromEntries(Object.entries({ ...meta.report_texts, ...Object.fromEntries(given) }).filter(([, text]) => text?.trim()));
+  const texts = { ...meta.report_texts };
+  for (const [key, text] of given) {
+    if (text?.trim()) texts[key as keyof ReportTexts] = text;
+    else delete texts[key as keyof ReportTexts];
+  }
   if (Object.keys(texts).length) meta.report_texts = texts;
   else delete meta.report_texts;
   project.meta = meta;
@@ -373,13 +401,15 @@ function placementOf(given: unknown, moduleId: string): Placement | null | undef
   return placement;
 }
 
-function addCalculation({ module, name, input, id, complete, placement }: Params) {
+function addCalculation({ module, name, input, id, complete, placement }: Params, selected?: string | null) {
   const core = getCalcCore(String(module));
   if (!core) throw new Error(`Onbekende rekenmodule ${module}. calculation.modules geeft ze.`);
+  const requested = (input as Json | undefined)?.cptId;
+  const ctx = context(typeof requested === "string" ? requested : selected);
   const now = new Date().toISOString();
   const instance: CalculationInstance = {
     id: freeId(id), moduleId: core.id, name: String(name ?? "").trim() || core.name,
-    input: complete === true ? input ?? core.defaultInput(context()) : calculationPatch(core.id, core.defaultInput(context()), input ?? {}, context()), createdAt: now, updatedAt: now,
+    input: complete === true ? input ?? core.defaultInput(ctx) : calculationPatch(core.id, core.defaultInput(ctx), input ?? {}, ctx), createdAt: now, updatedAt: now,
   };
   const placed = placementOf(placement, core.id);
   if (placed) instance.placement = placed;
@@ -404,6 +434,21 @@ function updateCalculation({ id, name, input, complete, placement }: Params) {
   next.updatedAt = new Date().toISOString();
   project.calculations = project.calculations.map((one) => (one === instance ? next : one));
   return { id, ...outcome(next) };
+}
+
+function changePile({ id, pileId, x, y, label, cptId }: Params, remove: boolean) {
+  const { placement } = calculationOf(id).instance;
+  const positions = placement?.kind === "piles" ? placement.positions : [];
+  if (typeof pileId !== "string" || !pileId.trim()) throw new Error("Geef een paalnummer.");
+  if (!remove && (!Number.isFinite(x) || !Number.isFinite(y))) throw new Error("Geef de positie van de paal in RD.");
+  const found = positions.filter(p => p.id === pileId);
+  if (found.length > 1) throw new Error(`Paalnummer ${pileId} komt meer dan eens voor.`);
+  const previous = found[0];
+  if (remove && !previous) throw new Error(`Paal ${pileId} staat niet in deze berekening.`);
+  const pile = { ...previous, id: pileId, x, y, label: label ?? previous?.label, cptId: cptId ?? previous?.cptId };
+  const next = remove ? positions.filter(p => p !== previous)
+    : previous ? positions.map(p => p === previous ? pile : p) : [...positions, pile];
+  return updateCalculation({ id, placement: { kind: "piles", positions: next } });
 }
 
 function duplicateCalculation({ id, newId: given }: Params) {
@@ -437,6 +482,7 @@ function capacityTable({ id }: Params) {
 }
 async function exportPilePlan({ id, cptsPath, advicePath }: Params) {
   const { cptsCsv, adviceCsv, ...about } = buildPilePlanExport(capacityMatrix(id), project.cpts, tensionSource(pileCalculation(id), project.calculations));
+  if (!about.ids.length) throw new Error("Geen van de sonderingen heeft een RD-positie. Er is niets geëxporteerd.");
   return { cptsPath: await host.writeText(String(cptsPath), "csv", cptsCsv), advicePath: await host.writeText(String(advicePath), "csv", adviceCsv), ...about };
 }
 
@@ -481,7 +527,7 @@ const inspect = () => ({
   other: Object.keys(project.rest),
 });
 
-const commands: Record<string, (params: Params) => unknown> = {
+const commands: Record<string, (params: Params, selected?: string | null) => unknown> = {
   "document.inspect": inspect,
   "document.preview": () => ({ html: previewHtml(project, (one) => outcome(one).status?.text ?? "") }),
   "project.update": updateProject,
@@ -541,8 +587,8 @@ const commands: Record<string, (params: Params) => unknown> = {
     project.bores.delete(String(id));
   },
 
-  "calculation.modules": () => CALC_CORES.map(({ id, name, subtitle, norm, status, defaultInput, buildReport }) => ({
-    id, name, subtitle, norm, status, report: !!buildReport, input: defaultInput(context()),
+  "calculation.modules": (_, selected) => CALC_CORES.map(({ id, name, subtitle, norm, status, defaultInput, buildReport }) => ({
+    id, name, subtitle, norm, status, report: !!buildReport, input: defaultInput(context(selected)),
   })),
   "calculation.add": addCalculation,
   "calculation.get": ({ id }) => {
@@ -550,6 +596,8 @@ const commands: Record<string, (params: Params) => unknown> = {
     return { ...instance, ...outcome(instance), result: core.compute(instance.input, context()) };
   },
   "calculation.update": updateCalculation,
+  "calculation.placePile": params => changePile(params, false),
+  "calculation.removePile": params => changePile(params, true),
   "calculation.duplicate": duplicateCalculation,
   "calculation.remove": ({ id }) => {
     if (!project.calculations.some((one) => one.id === id)) throw new Error(`Berekening ${id} zit niet in dit project.`);
@@ -562,6 +610,19 @@ const commands: Record<string, (params: Params) => unknown> = {
 
   "calculation.optimize": optimize,
 
+  "map.setLayer": ({ id, enabled, opacity }) => {
+    if (typeof id !== "string" || !id.trim() || typeof enabled !== "boolean" || typeof opacity !== "number" || !(opacity >= 0 && opacity <= 1)) {
+      throw new Error("Geef de kaartlaag, zichtbaarheid en dekking van 0 tot 1.");
+    }
+    const gis = withMapLayer(project.rest.gis as ProjectMap | undefined, id, enabled, opacity);
+    project.rest = { ...project.rest, gis };
+    return gis;
+  },
+  "map.update": ({ center, layers }) => {
+    const gis = { ...project.rest.gis as Json, ...(center !== undefined && { center }), ...(layers !== undefined && { layers }) };
+    project.rest = { ...project.rest, gis };
+    return gis;
+  },
   "drawing.get": drawing,
   "drawing.update": updateDrawing,
   "subsurface.get": subsurface,
@@ -572,8 +633,8 @@ const commands: Record<string, (params: Params) => unknown> = {
   "model.export": exportModel,
 };
 
-export function run(id: string, params: Params): unknown {
+export function run(id: string, params: Params, selected?: string | null): unknown {
   const command = commands[id];
   if (!command) throw new Error(`Unknown command ${id}.`);
-  return command(params);
+  return command(params, selected);
 }

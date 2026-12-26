@@ -1,4 +1,12 @@
 //! [`merged`] as WebAssembly for the browser version of a tool. `file.ts` is the other side.
+//!
+//! After a change in this crate, build `kit/shared/openaec-kit/openaec-file.wasm` again and copy it there:
+//!
+//! ```sh
+//! CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true CARGO_PROFILE_RELEASE_STRIP=true \
+//! CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_PANIC=abort \
+//! cargo rustc -p openaec-file --lib --release --target wasm32-unknown-unknown --crate-type cdylib
+//! ```
 use serde::Deserialize;
 
 #[derive(Deserialize)]

@@ -1,3 +1,4 @@
+import { commitPendingEdits } from "../../../../hooks/usePendingEdit";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SettingsPanel } from "./SettingsPanel";
@@ -21,6 +22,21 @@ describe("instellingen paaldraagvermogen", () => {
     rerender(<SettingsPanel input={next} result={result} onChange={onChange} />);
     fireEvent.click(screen.getByRole("button", { name: "Tabelwaarden gebruiken" }));
     expect(onChange.mock.lastCall![0].projectFactors).toBeUndefined();
+  });
+  it("neemt de hele maatreeks eenmaal over en laat een onvolledige reeks staan", () => {
+    const onChange = vi.fn();
+    render(<SettingsPanel input={input} result={result} onChange={onChange} />);
+    const field = screen.getByLabelText("Maatreeks paaltype [mm]");
+    fireEvent.change(field, { target: { value: "219,1 406," } });
+    commitPendingEdits();
+    expect(field).toHaveValue("219,1 406,");
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: "219,1 406,4" } });
+    commitPendingEdits();
+    expect(onChange.mock.lastCall?.[0].presets.sizesMm[input.pileTypeId]).toEqual([219.1, 406.4]);
+    commitPendingEdits();
+    fireEvent.blur(field);
+    expect(onChange).toHaveBeenCalledTimes(1);
   });
   it("past de maatreeks per paaltype aan en de invoer biedt die aan", () => {
     const onChange = vi.fn();

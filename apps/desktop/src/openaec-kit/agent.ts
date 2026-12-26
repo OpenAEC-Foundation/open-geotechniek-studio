@@ -2,7 +2,7 @@
 // AI assistants and scripts in the open app. The backend (src-tauri/src/openaec_agent.rs) lets them in and sends each command
 // here; it is carried out like a click on the button. Also what the window "Verbinden met AI" needs.
 import { inApp } from "./file";
-import { execute, goOn, inFront, onCommand, subscribe, type Params } from "./session";
+import { execute, goOn, inFront, onCommand, openFiles, subscribe, type Params } from "./session";
 
 const invoke = async <T>(command: string, params?: Record<string, unknown>): Promise<T> => (await import("@tauri-apps/api/core")).invoke<T>(command, params);
 
@@ -49,7 +49,7 @@ async function screenshot(params: Params) {
   const { default: draw } = await import("html2canvas");
   const canvas = await draw(document.body, { logging: false });
   const data = canvas.toDataURL("image/png").split(",")[1] ?? "";
-  const path = params.path ? await invoke<string>("host_write", { path: params.path, kind: "png", data, overwrite: params.overwrite === true, assistant: true }) : null;
+  const path = params.path ? await invoke<string>("host_write", { path: params.path, kind: "png", data, overwrite: params.overwrite === true, assistant: true, open: openFiles() }) : null;
   // html2canvas leaves every drawing empty in WebKitGTK, and says nothing.
   const empty = /Linux/.test(navigator.userAgent) && !/Chrom/.test(navigator.userAgent) && [...document.querySelectorAll("svg")].some((svg) => svg.clientWidth > 100);
   return { path, width: canvas.width, height: canvas.height, ...(empty && { note: "Drawings and charts are missing in this picture, but not on the screen. document.preview gives the drawing." }), image: { data, mediaType: "image/png" } };

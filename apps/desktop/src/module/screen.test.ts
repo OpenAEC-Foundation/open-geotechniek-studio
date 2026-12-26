@@ -78,11 +78,11 @@ describe("van het scherm naar de sessie", () => {
     expect(getState().canRedo).toBe(true);
   });
 
-  it("houdt een leeg naamveld op het scherm en de oude naam in het project", async () => {
+  it("bewaart ook een leeggemaakte projectnaam", async () => {
     newProjectDocument();
     store().setProjectMeta({ title: "" });
     await flush();
-    expect([front().meta.title, getProject().meta.title]).toEqual(["", "Nieuw project"]);
+    expect([front().meta.title, getProject().meta.title]).toEqual(["", ""]);
     store().setProjectMeta({ title: "Hal" });
     await flush();
     expect(getProject().meta.title).toBe("Hal");
@@ -119,7 +119,7 @@ describe("van het scherm naar de sessie", () => {
     newProjectDocument();
     store().setProjectMeta({ date: "morgen" });
     await flush();
-    expect(said).toEqual([expect.stringContaining("jjjj-mm-dd")]);
+    expect(said).toEqual([expect.stringContaining("YYYY-MM-DD")]);
     expect(front().meta.date).toBe(getProject().meta.date);
   });
 });

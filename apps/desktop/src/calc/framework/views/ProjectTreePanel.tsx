@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCalculationsStore } from "../store";
+import { usePendingEdit } from "../../../hooks/usePendingEdit";
 import { useCptStore } from "../../../store/useCptStore";
 import { getCalcModule } from "../registry";
 import type { CalculationInstance } from "../types";
@@ -41,6 +42,13 @@ export function ProjectTreePanel({ onAddClick }: Props) {
 
   const [renaming, setRenaming] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
+
+  const rename = usePendingEdit(() => {
+    const name = draftName.trim();
+    if (activeDocId && renaming && name && name !== list.find(c => c.id === renaming)?.name) {
+      update(activeDocId, renaming, { name });
+    }
+  });
 
   if (!activeDocId) {
     return (
@@ -93,16 +101,14 @@ export function ProjectTreePanel({ onAddClick }: Props) {
                     <input
                       autoFocus
                       value={draftName}
-                      onChange={(e) => setDraftName(e.target.value)}
+                      onChange={(e) => { rename.mark(); setDraftName(e.target.value); }}
                       onBlur={() => {
-                        if (draftName.trim()) {
-                          update(activeDocId, c.id, { name: draftName.trim() });
-                        }
+                        rename.apply();
                         setRenaming(null);
                       }}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-                        if (e.key === "Escape") setRenaming(null);
+                        if (e.key === "Escape") { rename.cancel(); setRenaming(null); }
                       }}
                     />
                   ) : (

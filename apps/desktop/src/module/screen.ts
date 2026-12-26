@@ -6,15 +6,19 @@ import { useCalculationsStore } from "../calc/framework/store";
 import type { CalculationInstance } from "../calc/framework/types";
 import { readsSubsurface } from "../components/soil3d/subsurface/data";
 import { useSubsurfaceStore } from "../components/soil3d/subsurface/store";
-import { filesElsewhere, inApp } from "../openaec-kit/file";
+import { filesElsewhere, inApp, merged } from "../openaec-kit/file";
 import { execute, getState, NotNow, openText, runCommand as start, snapshot, startSession, subscribe, type Command, type Params } from "../openaec-kit/session";
 import {
   forgetTekening, getLatestTekening, onLatestTekening, setPendingTekeningRestore, tekeningStateFromIfcgis, titleBlockFromIfcgis, type TekeningFullState,
 } from "../store/tekeningState";
-import { scheduleIfcGenerate, schedulePdfPreview, showDocuments, useCptStore, type AppDocument, type ProjectDocument } from "../store/useCptStore";
+import { commitPendingEdits } from "../hooks/usePendingEdit";
+import { commitDraft, scheduleIfcGenerate, schedulePdfPreview, showDocuments, useCptStore, type AppDocument, type ProjectDocument } from "../store/useCptStore";
 import type { Bore } from "../types/bore";
 import type { Cpt, ProjectMeta } from "../types/cpt";
 import { noteRecentFile } from "../hooks/useRecentFiles";
+import { isNodeFile } from "../ifcx/projectNodes";
+import { readJson } from "../types/projectFile";
+import { catalogToIfcgisLayers, type ProjectMap } from "../utils/gisLayerCatalog";
 import { schemaOfText } from "../ifcx/schema";
 import commands from "./commands.json";
 import { changed, mergedDrawing, same } from "./drawing";
@@ -27,6 +31,7 @@ interface Link {
   /** Het tabblad in de sessie. */
   tab: string;
   meta: Pair;
+  gis: Pair;
   cpts: Map<string, Pair>;
   bores: Map<string, Pair>;
   calculations: Map<string, Pair>;
@@ -37,7 +42,7 @@ interface Link {
 
 const links = new Map<string, Link>();
 const nothing = (): Pair => ({ shown: undefined, kept: undefined });
-const linkOf = (tab: string): Link => ({ tab, meta: nothing(), cpts: new Map(), bores: new Map(), calculations: new Map(), subsurface: nothing(), drawing: nothing(), titleBlock: undefined });
+const linkOf = (tab: string): Link => ({ tab, meta: nothing(), gis: nothing(), cpts: new Map(), bores: new Map(), calculations: new Map(), subsurface: nothing(), drawing: nothing(), titleBlock: undefined });
 
 let started = false;
 /** Klaar zodra de sessie loopt; leeg als niemand haar startte. */
@@ -53,6 +58,8 @@ const stops: (() => void)[] = [];
 let say: (message: string, wrong: boolean) => void = () => {};
 
 const documents = () => useCptStore.getState().documents;
+const wellInFront = () => started && documents().find(d => d.id === useCptStore.getState().activeDocId)?.kind === "gwp";
+const independent = (id: string) => /^(app\.|view\.|file\.(open|new)$|document\.(select|continue)$)/.test(id);
 const documentOf = (tab: string) => [...links].find(([, link]) => link.tab === tab)?.[0];
 const why = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -69,11 +76,40 @@ async function begin(options: ScreenOptions): Promise<void> {
   started = false;
   links.clear();
   say = options.say;
-  await startSession({ commands: commands as unknown as Command[], module, kinds: ["ifcx", "ifcgeo", "ifcgis"], tabs: true, name: nameNow, ...options });
+  await startSession({
+    get commands() {
+      // De assistent komt hier pas na before, als ook een lopende opslag klaar is. Een peilbuis heeft geen projectopdrachten.
+      return (wellInFront() && !giving ? commands.filter(c => independent(c.id)) : commands) as unknown as Command[];
+    },
+    before: async () => {
+      commitPendingEdits();
+      await inOrder(async () => {});
+    },
+    module: { ...module, run: (id, params) => {
+      const tab = getState().front, target = tab && documentOf(tab);
+      const doc = documents().find(d => d.id === target);
+      return module.run(id, params, doc?.kind === "project" ? doc.activeCptId : undefined);
+    } },
+    kinds: ["ifcx", "ifcgeo", "ifcgis"], tabs: true, name: nameNow, say,
+    mayDrop: () => {
+      // De sessie kan al op dit document staan terwijl op het scherm een peilbuis vooraan staat.
+      const tab = getState().front, id = tab && documentOf(tab);
+      if (id && id !== useCptStore.getState().activeDocId) useCptStore.getState().setActiveDoc(id);
+      return options.mayDrop();
+    },
+  });
   await execute("file.close");
   seenFront = getState().front;
   started = true;
-  stops.push(subscribe(show), useCptStore.subscribe(later), useCalculationsStore.subscribe(later), useSubsurfaceStore.subscribe(later), onLatestTekening(later));
+  stops.push(subscribe(show), useCptStore.subscribe(later), useCalculationsStore.subscribe((state, before) => {
+    later();
+    if (state.byDoc === before.byDoc) return;
+    for (const doc of documents()) {
+      if (state.byDoc.get(doc.id) === before.byDoc.get(doc.id)) continue;
+      useCptStore.getState().invalidateIfcCache(doc.id);
+      scheduleIfcGenerate(doc);
+    }
+  }), useSubsurfaceStore.subscribe(later), onLatestTekening(later));
   // Wat er al open stond toen de sessie nog niet liep.
   later();
 }
@@ -82,11 +118,14 @@ async function begin(options: ScreenOptions): Promise<void> {
 function later() {
   if (!started || showing) return;
   clearTimeout(timer);
-  timer = setTimeout(() => void flush(), 80);
+  timer = setTimeout(() => void inOrder(async () => {}), 80);
 }
 
 /** Alles wat het scherm heeft, is hierna ook in de module. */
-export const flush = (): Promise<unknown> => inOrder(async () => {});
+export function flush(): Promise<unknown> {
+  commitDraft();
+  return inOrder(async () => {});
+}
 
 /** Doe iets nadat het scherm is doorgegeven, en voordat er weer iets van het scherm bij komt. */
 function inOrder<T>(work: () => Promise<T>): Promise<T> {
@@ -111,13 +150,19 @@ function inOrder<T>(work: () => Promise<T>): Promise<T> {
 /** Een knop of toets. Wat er op het scherm net gewijzigd is, gaat voor. */
 export function runCommand(id: string, params?: Params): void {
   // Een los venster heeft geen documenten.
-  if (!starting) return;
-  void flush().then(() => start(id, params));
+  if (!starting || (wellInFront() && !independent(id))) return;
+  const doc = useCptStore.getState().activeDocId;
+  void flush().then(() => {
+    if (independent(id) || doc === useCptStore.getState().activeDocId) start(id, params);
+  });
 }
 
 /** Zoals `runCommand`, voor wie het antwoord nodig heeft. Geeft `undefined` als de persoon annuleerde. */
 export async function give<T = unknown>(id: string, params?: Params): Promise<T | undefined> {
+  const doc = useCptStore.getState().activeDocId;
+  if (wellInFront() && !independent(id)) return undefined;
   await flush();
+  if (!independent(id) && doc !== useCptStore.getState().activeDocId) return undefined;
   return execute(id, params).catch((error: unknown) => {
     if (error instanceof NotNow) return undefined;
     throw error;
@@ -196,7 +241,8 @@ function differs(doc: Exclude<AppDocument, { kind: "gwp" }>): boolean {
     for (const one of things) if (pairs.get(one.id)?.shown !== one) return true;
     return false;
   };
-  return (now.meta !== undefined && link.meta.shown !== now.meta)
+  return (doc.kind === "project" && doc.gis !== link.gis.shown)
+    || (now.meta !== undefined && link.meta.shown !== now.meta)
     || other(link.cpts, now.cpts.values(), now.cpts.size) || other(link.bores, now.bores.values(), now.bores.size)
     || other(link.calculations, now.calculations, now.calculations.length)
     || link.subsurface.shown !== useSubsurfaceStore.getState().byDoc.get(doc.id)
@@ -214,11 +260,32 @@ async function attempt(id: string, params: Params): Promise<boolean> {
   }
 }
 
+/** Een enkele verplaatsing, toevoeging achteraan of verwijdering. Een andere volgorde vergt de hele lijst. */
+function oneEdit<T extends { id: string }>(before: T[], after: T[]) {
+  const i = before.findIndex((one, index) => !same(one, after[index]));
+  if (i < 0) return after.length === before.length + 1 ? { item: after[before.length], remove: false } : undefined;
+  if (before.length === after.length && before[i].id === after[i].id && same(before.slice(i + 1), after.slice(i + 1))) {
+    return { item: after[i], remove: false };
+  }
+  if (same(before.slice(i + 1), after.slice(i))) return { item: before[i], remove: true };
+}
+
+async function giveMap(before: ProjectMap | undefined, now: ProjectMap | undefined) {
+  const updates = changed(before, now as Json);
+  if (!updates) return true;
+  if (now?.layers && Object.keys(updates).length === 1 && updates.layers) {
+    const edit = oneEdit(before?.layers ?? catalogToIfcgisLayers(), now.layers);
+    if (edit && !edit.remove) {
+      const { id, enabled, opacity } = edit.item;
+      return attempt("map.setLayer", { id, enabled, opacity });
+    }
+  }
+  return attempt("map.update", updates);
+}
+
 async function giveDocument(id: string) {
   const link = links.get(id);
   if (!link || !(await bringToFront(link.tab))) return;
-  // Eerst wat een ander intussen wijzigde; wat de persoon net zelf wijzigde, blijft staan.
-  reconcile(id, link);
   const doc = documents().find((one) => one.id === id);
   if (!doc || doc.kind === "gwp") return;
   const now = contentOf(doc);
@@ -227,6 +294,10 @@ async function giveDocument(id: string) {
     const params = metaChanges(module.getProject().meta, now.meta);
     const ok = !params || (await attempt("project.update", params));
     link.meta = pair(now.meta, module.getProject().meta, ok);
+  }
+  if (doc.kind === "project" && doc.gis !== link.gis.shown) {
+    const ok = await giveMap(link.gis.shown as ProjectMap | undefined, doc.gis);
+    link.gis = pair(doc.gis, module.getProject().rest.gis, ok);
   }
   await giveThings("cpt", link.cpts, now.cpts, () => module.getProject().cpts);
   await giveThings("bore", link.bores, now.bores, () => module.getProject().bores);
@@ -252,8 +323,7 @@ const pair = (shown: unknown, kept: unknown, ok = true): Pair => ({ shown, kept:
 function metaChanges(was: ProjectMeta, now: ProjectMeta): Params | undefined {
   const params: Params = {};
   for (const [field, name] of [["title", "title"], ["client", "client"], ["location", "location"], ["project_number", "number"], ["author", "author"], ["date", "date"]] as const) {
-    // Wie de naam overtypt, heeft hem even leeg; de oude blijft tot er een nieuwe is.
-    if ((was[field] ?? "") !== (now[field] ?? "") && (field !== "title" || now.title.trim())) params[name] = now[field] ?? "";
+    if ((was[field] ?? "") !== (now[field] ?? "")) params[name] = now[field] ?? "";
   }
   for (const field of ["introduction", "levelling", "groundwater"] as const) {
     const text = now.report_texts?.[field] ?? "";
@@ -294,6 +364,18 @@ async function giveCalculations(link: Link, now: CalculationInstance[]) {
       ...(was.name === one.name ? {} : { name: one.name }), ...(same(was.input, one.input) ? {} : input),
       ...(same(was.placement, one.placement) ? {} : { placement: one.placement ?? {} }),
     };
+    if (was && one.placement?.kind === "piles" && "placement" in changes && Object.keys(changes).length === 1) {
+      const before = was.placement?.kind === "piles" ? was.placement.positions : [];
+      const edit = oneEdit(before, one.placement.positions);
+      // Bij dubbele nummers in oude bestanden wijst alleen de rij de juiste paal aan.
+      if (edit && before.filter(p => p.id === edit.item.id).length <= 1) {
+        const { id: pileId, x, y, label, cptId } = edit.item;
+        const ok = edit.remove ? await attempt("calculation.removePile", { id: one.id, pileId })
+          : await attempt("calculation.placePile", { id: one.id, pileId, x, y, label: label ?? "", cptId: cptId ?? "" });
+        link.calculations.set(one.id, pair(one, kept(one.id), ok));
+        continue;
+      }
+    }
     const ok = !was ? await attempt("calculation.add", { id: one.id, module: one.moduleId, name: one.name, ...input, ...(one.placement ? { placement: one.placement } : {}) })
       : !Object.keys(changes).length || (await attempt("calculation.update", { id: one.id, ...changes }));
     link.calculations.set(one.id, pair(one, kept(one.id), ok));
@@ -378,8 +460,7 @@ function show() {
 }
 
 /**
- * Neem over wat er in de module anders is dan de vorige keer. Heeft de persoon hetzelfde ding net gewijzigd en is dat nog niet
- * doorgegeven, dan blijft het staan.
+ * Neem de laatste versie uit de module over, met alleen de nog niet doorgegeven wijzigingen van het scherm.
  */
 function take<T>(pairs: Map<string, Pair>, id: string, shown: T | undefined, kept: T | undefined): T | undefined {
   const last = pairs.get(id);
@@ -447,6 +528,13 @@ function reconcile(id: string, link: Link) {
       if (now.meta) link.meta = { shown: meta, kept: kept.meta };
     }
 
+    if (doc.kind === "project" && doc.gis === link.gis.shown && link.gis.kept !== kept.rest.gis) {
+      const gis = kept.rest.gis as ProjectDocument["gis"];
+      link.gis = pair(gis, gis);
+      if (!same(doc.gis, gis)) useCptStore.setState(s => ({
+        documents: s.documents.map(d => d.id === id ? { ...d, gis, mapRevision: (doc.mapRevision ?? 0) + 1 } : d),
+      }));
+    }
     const fromFile = takeDrawing(id, link, kept.rest);
     // Een los tabblad is een project zodra er meer in zit dan die ene sondering of boring, of als het een bestand heeft.
     const only = doc.kind === "cpt" ? cpts.list.length === 1 && !bores.list.length : doc.kind === "bore" ? bores.list.length === 1 && !cpts.list.length : false;
@@ -463,6 +551,7 @@ function reconcile(id: string, link: Link) {
       kind: "project", id, title: meta.title || one.title, path: one.kind === "project" ? one.path : undefined, unsaved: one.unsaved, meta,
       cpts: new Map(cpts.list.map((cpt) => [cpt.id, cpt])), bores: new Map(bores.list.map((bore) => [bore.id, bore])),
       activeCptId: active && cpts.list.some((cpt) => cpt.id === active) ? active : cpts.list[0]?.id ?? null,
+      gis: one.kind === "project" ? one.gis : undefined, mapRevision: one.kind === "project" ? one.mapRevision : undefined,
       drawingFromFile: fromFile ?? (one.kind === "project" ? one.drawingFromFile : undefined),
       drawingShown: ((one.kind === "project" && one.drawingShown) || 0) + (fromFile === undefined ? 0 : 1),
     }));
@@ -521,6 +610,7 @@ async function ready() {
 
 /** Open een projectbestand. In de browser is `path` alleen een naam, en is de inhoud al gelezen. */
 export async function openProject(path: string, content?: string): Promise<void> {
+  commitDraft();
   await ready();
   await inOrder(async () => {
     if (inApp && content === undefined) await execute("file.open", { path });
@@ -546,6 +636,7 @@ function follow() {
 
 /** Sluit een tabblad; is er iets niet bewaard, dan zegt de persoon of dat weg mag. */
 export async function closeDocument(id: string): Promise<void> {
+  commitDraft();
   await inOrder(async () => {
     const link = links.get(id);
     if (!link) {
@@ -565,19 +656,25 @@ export async function closeDocument(id: string): Promise<void> {
 }
 
 /** Doe iets met een document vooraan, ook als de persoon intussen een ander tabblad koos. */
-export const withDocument = <T>(id: string, work: () => Promise<T>): Promise<T> =>
-  ready().then(() => inOrder(async () => {
+export async function withDocument<T>(id: string, work: () => Promise<T>): Promise<T> {
+  commitDraft();
+  await ready();
+  return inOrder(async () => {
     const link = links.get(id);
     if (!link || !(await bringToFront(link.tab))) throw new Error(i18next.t("app:store.noProject", { defaultValue: "Geen project actief." }));
     const answer = await work();
     reconcile(id, link);
     return answer;
-  }));
+  });
+}
 
 /** Het project vooraan als de tekst van een .ifcx, om te laten zien. */
 export async function documentText(): Promise<string> {
   await flush();
-  return module.write("ifcx");
+  const opened = snapshot().find(tab => tab.front)?.opened;
+  const ours = module.write("ifcx");
+  // Alleen bij een IFCX-opbouw is de oorspronkelijke tekst dezelfde soort als de preview.
+  return opened && isNodeFile(readJson(opened.base)) ? merged(opened, ours, module.separate) : ours;
 }
 
 /** Het bestand waar een document uit kwam, met de inhoud van toen. */

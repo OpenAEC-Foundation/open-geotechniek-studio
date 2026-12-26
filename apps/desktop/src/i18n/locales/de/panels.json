@@ -60,7 +60,7 @@
     "copy": "JSON kopieren",
     "failed": "Vorschau konnte nicht erstellt werden:",
     "generating": "IFCX wird erzeugt…",
-    "hint": "Das schreibt die App für dieses Projekt in die Datei. Jede Sondierung, Bohrung, Berechnung und jedes Zeichnungsobjekt ist ein eigener Knoten. Was andere Software in die Datei geschrieben hat, bleibt beim Speichern erhalten und wird hier nicht gezeigt.",
+    "hint": "Das schreibt die App für dieses Projekt in die Datei. Jede Sondierung, Bohrung, Berechnung und jedes Zeichnungsobjekt ist ein eigener Knoten.",
     "noDoc": "Kein aktives Dokument — öffnen oder erstellen Sie ein Projekt, um eine IFCX-Vorschau zu sehen.",
     "projectOnly": "Die IFCX-Vorschau funktioniert nur für Projektdokumente. Für einzelne Sondierungen oder Bohrungen verwenden Sie den Tab IFC.",
     "size": "{{bytes}} Byte IFCX (IFC5 alpha)",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { NumField } from "../../../calc/framework/views/SheetForm";
 import { useSubsurfaceStore } from "./store";
 import { aquifers } from "./regis";
 import { LITHOCLASSES } from "./geotop";
@@ -7,19 +7,10 @@ import { levelsFromWells } from "./actions";
 /** Getal invullen; vastgelegd bij Enter of verlaten van het veld, leeg = niet vastgelegd. */
 function LevelInput({ value, onCommit, label }: { value: number | null; onCommit: (v: number | null) => void; label: string }) {
   const show = (v: number | null) => (v === null ? "" : String(Math.round(v * 100) / 100));
-  const [text, setText] = useState(show(value));
-  useEffect(() => setText(show(value)), [value]);
-  const commit = () => {
-    const t = text.trim().replace(",", ".");
-    if (t === "") { if (value !== null) onCommit(null); return; }
-    const v = Number(t);
-    if (Number.isFinite(v)) { if (v !== value) onCommit(v); } else setText(show(value));
-  };
   return (
     <label className="soil3d-level">
       <span>{label}</span>
-      <input inputMode="decimal" value={text} placeholder="—" onChange={(e) => setText(e.target.value)} onBlur={commit}
-        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setText(show(value)); }} />
+      <NumField value={show(value)} placeholder="—" onChange={e => onCommit(e.target.value === "" ? null : Number(e.target.value))} />
       <small>m NAP</small>
     </label>
   );

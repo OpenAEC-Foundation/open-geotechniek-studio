@@ -21,7 +21,6 @@ import {
   newProjectDocument,
   openGwpFromBroId,
 } from "../../store/useCptStore";
-import { setLayerLive } from "../../store/tekeningState";
 import { bro as broPlatform } from "../../utils/platform";
 import { attachPlacementLayer } from "../../placement/mapLayer";
 // Topotijdreis slider lives in the GisLayerPanel (left side, with the
@@ -296,6 +295,7 @@ export default function MapView() {
    *  (e.g. after a BRO archive reload). */
   const layerOpacityRef = useRef<Record<string, number>>({});
   /** Fit once for each newly opened document; keep the viewport on return. */
+  const fittingRef = useRef(false);
   const fittedDocIdRef = useRef<string | null>(null);
 
   /** When a topotijdreis layer is active it replaces the base layers, so
@@ -389,8 +389,9 @@ export default function MapView() {
       const ll = rdToWgs84(pos.x_rd, pos.y_rd);
       docCenter = { lat: ll.lat, lon: ll.lon, zoom: 18 };
     }
-    const seed = useCptStore.getState().lastMapView;
-    const restoreView = seed && (lastMapDocId === docState.activeDocId || !activeDoc);
+    const saved = activeDoc?.kind === "project" ? activeDoc.gis?.center : undefined;
+    const seed = saved ?? docState.lastMapView;
+    const restoreView = saved || (seed && (lastMapDocId === docState.activeDocId || !activeDoc));
     const initialView = restoreView ? seed : docCenter ?? seed;
     const initLat = initialView?.lat ?? DEFAULT_LAT;
     const initLon = initialView?.lon ?? DEFAULT_LON;
@@ -921,6 +922,9 @@ export default function MapView() {
     // Auto-refetch on pan/zoom-end, debounced. Only kicks in when at
     // least one BRO layer is enabled — saves a request per pan otherwise.
     let panTimer: number | null = null;
+    // Een resize of de eerste automatische uitsnede is geen keuze van de gebruiker.
+    let moved = false;
+    map.on("movestart", () => { moved = true; });
     const onMoveEnd = () => {
       // Publish the new viewport so the Sonderingstekening view (and
       // any other map-based panel) can default to the same location.
@@ -929,7 +933,8 @@ export default function MapView() {
         lat: c.lat,
         lon: c.lng,
         zoom: map.getZoom(),
-      });
+      }, moved && !fittingRef.current && docState.activeDocId === useCptStore.getState().activeDocId);
+      moved = false;
       if (panTimer) window.clearTimeout(panTimer);
       panTimer = window.setTimeout(() => {
         const sondOn = enabledLayersRef.current["bro-sonderingen"];
@@ -991,7 +996,7 @@ export default function MapView() {
         lat: c.lat,
         lon: c.lng,
         zoom: map.getZoom(),
-      });
+      }, false);
     }
 
     /**
@@ -1082,6 +1087,7 @@ export default function MapView() {
      *  view, so toggling on the Sonderingstekening tab doesn't disturb
      *  this Leaflet instance. Older callers (no `view` field) are treated
      *  as map-targeted for backwards compatibility. */
+    let restoringLayers = true;
     const onLayerToggle = (e: Event) => {
       const ce = e as CustomEvent<{ view?: string; id: string; enabled: boolean }>;
       if (ce.detail.view && ce.detail.view !== "map") return;
@@ -1089,10 +1095,7 @@ export default function MapView() {
       const wasEnabled = enabledLayersRef.current[id] === true;
       enabledLayersRef.current[id] = enabled;
       (statesFor("map").enabled as Record<string, boolean>)[id] = enabled;
-      // Mirror naar de tekeningState-singleton zodat Backstage's
-      // save-flow weet welke lagen actief zijn in de `gis`-sectie
-      // van het .ifcgis bestand.
-      setLayerLive(id, enabled, layerOpacityRef.current[id] ?? 1);
+      if (!restoringLayers) useCptStore.getState().setMapLayer(id, enabled, layerOpacityRef.current[id] ?? 1);
 
       // Adressen — vector WFS overlay. Routed through AdressenLayer so
       // moveend/zoomend listeners are wired up on attach and torn down
@@ -1408,8 +1411,7 @@ export default function MapView() {
       const clamped = Math.max(0, Math.min(1, opacity));
       layerOpacityRef.current[id] = clamped;
       (statesFor("map").opacity as Record<string, number>)[id] = clamped;
-      // Mirror naar tekeningState (preserveert enabled-state).
-      setLayerLive(id, enabledLayersRef.current[id] === true, clamped);
+      if (!restoringLayers) useCptStore.getState().setMapLayer(id, enabledLayersRef.current[id] === true, clamped);
 
       // Adressen — route through the AdressenLayer instance so the
       // current markers + any markers added later from a fresh WFS
@@ -1470,6 +1472,7 @@ export default function MapView() {
         detail: { id, opacity: layerOpacityRef.current[id] ?? 1 },
       }));
     }
+    restoringLayers = false;
     const topo = getTopotijdreisState();
     if (topo.entry) {
       layerOpacityRef.current.topotijdreis = topo.opacity;
@@ -1479,8 +1482,8 @@ export default function MapView() {
       // Ignore outstanding network responses after the map is removed.
       disposed = true;
       const center = map.getCenter();
-      useCptStore.getState().setLastMapView({ lat: center.lat, lon: center.lng, zoom: map.getZoom() });
-      lastMapDocId = useCptStore.getState().activeDocId;
+      useCptStore.getState().setLastMapView({ lat: center.lat, lon: center.lng, zoom: map.getZoom() }, false);
+      lastMapDocId = docState.activeDocId;
       bagAbortRef.current?.abort();
       kadasterAbortRef.current?.abort();
       window.removeEventListener("ogs:bro-load-area", onLoad);
@@ -1552,7 +1555,7 @@ export default function MapView() {
                      fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}"
                      stroke-linejoin="round" />
           </svg>
-          <span class="cpt-sondeer-label">${cpt.id}</span>
+          <span class="cpt-sondeer-label">${escapeHtml(cpt.id)}</span>
         </div>
       `;
       const marker = L.marker([lat, lon], {
@@ -1563,7 +1566,7 @@ export default function MapView() {
           iconAnchor: [11, 20],            // anchor at the apex (now at the bottom)
         }),
         opacity: layerOpacityRef.current["project-sonderingen"] ?? 1,
-      }).bindPopup(`<strong>${cpt.id}</strong><br>${cpt.metadata.project_name ?? ""}<br>RD ${cpt.position!.x_rd.toFixed(1)}, ${cpt.position!.y_rd.toFixed(1)}<br>${mt("popup.depthTo", "diepte tot {{depth}} m", { depth: cpt.points.reduce((m, p) => Math.max(m, p.depth), 0).toFixed(1) })}`);
+      }).bindPopup(`<strong>${escapeHtml(cpt.id)}</strong><br>${escapeHtml(cpt.metadata.project_name ?? "")}<br>RD ${cpt.position!.x_rd.toFixed(1)}, ${cpt.position!.y_rd.toFixed(1)}<br>${mt("popup.depthTo", "diepte tot {{depth}} m", { depth: cpt.points.reduce((m, p) => Math.max(m, p.depth), 0).toFixed(1) })}`);
 
       // Click handler met drie modes:
       //   1. Measure-mode (al actief) → CPT-to-CPT afstand kiezen
@@ -1637,7 +1640,7 @@ export default function MapView() {
       try { m.invalidateSize(); } catch { /* map torn down */ }
       if (positioned.length === 1) {
         if (isInitialOrDocChange || m.getZoom() < 12) {
-          m.setView([positioned[0].lat, positioned[0].lon], 17);
+          m.setView([positioned[0].lat, positioned[0].lon], 17, { animate: false });
         }
       } else {
         const bounds = L.latLngBounds(
@@ -1645,12 +1648,16 @@ export default function MapView() {
         );
         const current = m.getBounds();
         if (isInitialOrDocChange || !current.contains(bounds)) {
-          m.fitBounds(bounds, { padding: [40, 40], maxZoom: 18 });
+          m.fitBounds(bounds, { padding: [40, 40], maxZoom: 18, animate: false });
         }
       }
     };
     if (isInitialOrDocChange) {
-      requestAnimationFrame(doFit);
+      requestAnimationFrame(() => {
+        if (map !== mapRef.current) return;
+        fittingRef.current = true;
+        try { doFit(); } finally { fittingRef.current = false; }
+      });
     }
     fittedDocIdRef.current = activeDocId;
 

@@ -37,6 +37,14 @@ pub fn read(path: &Path) -> std::io::Result<String> {
     Ok(String::from_utf8(std::fs::read(path)?).unwrap_or_else(|e| format!("{BINARY}{}", STANDARD.encode(e.as_bytes()))))
 }
 
+/// Some programs on Windows start a text with this. It says nothing and is no JSON.
+const MARK: char = '\u{feff}';
+
+/// The text as a tool reads it. Keep the one with the mark in [`Opened`]: the file has it too.
+pub fn plain(text: &str) -> &str {
+    text.strip_prefix(MARK).unwrap_or(text)
+}
+
 /// What [`save`] did.
 #[derive(Debug, Serialize)]
 pub struct Saved {
@@ -111,11 +119,14 @@ pub fn merged(text: &str, base: &str, ours: &str, current: Option<&str>, separat
     if base == ours {
         return Ok((current.unwrap_or(text).into(), text.into()));
     }
+    let marked = current.unwrap_or(text).starts_with(MARK);
+    let again = |text: String| if marked { format!("{MARK}{text}") } else { text };
+    let (text, current) = (plain(text), current.map(plain));
     let (mut base, mut ours) = (json(base)?, json(ours)?);
     prepare(&json(text)?, current.map(json).transpose()?.as_ref(), &mut base, &mut ours);
     match current {
-        Some(now) => Ok((ifcx_save::save_onto(now, text, &base, &ours, separate).map_err(merging)?, ifcx_save::save(text, &base, &ours).map_err(merging)?)),
-        None => ifcx_save::save_copy(text, &base, &ours).map(|text| (text.clone(), text)).map_err(merging),
+        Some(now) => Ok((again(ifcx_save::save_onto(now, text, &base, &ours, separate).map_err(merging)?), again(ifcx_save::save(text, &base, &ours).map_err(merging)?))),
+        None => ifcx_save::save_copy(text, &base, &ours).map(again).map(|text| (text.clone(), text)).map_err(merging),
     }
 }
 
@@ -281,6 +292,13 @@ mod tests {
         save(&path, Some(&opened), ours(2).to_string(), &[], false).unwrap();
         let after: Value = serde_json::from_str(&read(&path).unwrap()).unwrap();
         assert_eq!(after["data"][0]["attributes"], json!({ "test::rooms": 2, "other::color": "red" }));
+
+        // A mark before the text, as some programs on Windows put there, is no JSON. It stays.
+        write(&path, &format!("{MARK}{there}")).unwrap();
+        let opened = Opened::new(&path, read(&path).unwrap(), ours(1).to_string());
+        assert!(!save(&path, Some(&opened), ours(3).to_string(), &[], false).unwrap().merged);
+        let after = read(&path).unwrap();
+        assert_eq!(serde_json::from_str::<Value>(after.strip_prefix(MARK).unwrap()).unwrap()["data"][0]["attributes"], json!({ "test::rooms": 3, "other::color": "red" }));
 
         // What is not IFCX is written whole, and not over the work of someone else.
         let path = folder.join("list.csv");

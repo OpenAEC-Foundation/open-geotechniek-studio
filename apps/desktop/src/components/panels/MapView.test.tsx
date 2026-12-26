@@ -17,6 +17,16 @@ describe("kaart bij tabwissels", () => {
     useCptStore.setState({ documents: [], activeDocId: null, cpts: new Map(), lastMapView: null });
   });
   afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
+  it("toont projecttekst letterlijk in het label en de popup", async () => {
+    const id = "<b>Site</b>", project_name = "<em>Project</em>";
+    const cpt = { id, metadata: { source_file: "site", project_name }, position: { x_rd: 100000, y_rd: 400000 }, points: [{ depth: 1, qc: 2 }] };
+    useCptStore.setState({ cpts: new Map([[id, cpt]]) });
+    const popup = vi.spyOn(L.Marker.prototype, "bindPopup");
+    const view = render(<MapView />);
+    await act(async () => { await Promise.resolve(); });
+    expect(view.container.querySelector(".cpt-sondeer-label")?.textContent).toBe(id);
+    expect(popup.mock.calls.some(([html]) => String(html).includes("&lt;em&gt;Project&lt;/em&gt;"))).toBe(true);
+  });
   it("herstelt viewport zonder document", () => {
     useCptStore.setState({ lastMapView: {lat: 52.2, lon: 5.3, zoom: 14} });
     const setView = vi.spyOn(L.Map.prototype, "setView");

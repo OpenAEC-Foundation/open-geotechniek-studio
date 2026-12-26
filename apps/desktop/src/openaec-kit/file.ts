@@ -127,8 +127,9 @@ export async function readBytes(path: string, assistant: boolean): Promise<Uint8
   return here ?? fromBase64(await invoke<string>("host_read", { path, assistant }));
 }
 
-export async function writeBytes(path: string, kind: string, data: Uint8Array, overwrite: boolean, assistant: boolean): Promise<string> {
-  if (inApp) return invoke<string>("host_write", { path, kind, data: toBase64(data), overwrite, assistant });
+/** `open` are the files of the open documents: only saving writes those, not an export. */
+export async function writeBytes(path: string, kind: string, data: Uint8Array, overwrite: boolean, assistant: boolean, open: string[]): Promise<string> {
+  if (inApp) return invoke<string>("host_write", { path, kind, data: toBase64(data), overwrite, assistant, open });
   download(path, data);
   return path;
 }
@@ -146,8 +147,9 @@ export const readySaver = () =>
       throw new Error(`Nothing was saved. The part of the app that saves could not be loaded; try again. (${why instanceof Error ? why.message : why})`);
     }));
 
-/** openaec_file::merged, as WebAssembly (openaec-file.wasm next to this file). */
-async function merged({ text, base }: Opened, ours: string, separate: string[]): Promise<string> {
+/** The text a save writes, with everything the tool does not know: for a page that shows the file or copies it.
+ * openaec_file::merged, as WebAssembly (openaec-file.wasm next to this file). */
+export async function merged({ text, base }: Opened, ours: string, separate: string[]): Promise<string> {
   const { memory, openaec_file_alloc, openaec_file_merged } = await readySaver();
   const asked = new TextEncoder().encode(JSON.stringify({ text, base, ours, separate }));
   const at = openaec_file_alloc(asked.length);

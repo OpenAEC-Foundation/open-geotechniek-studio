@@ -161,7 +161,10 @@ pub fn host_read(path: String, assistant: bool) -> Result<String, String> {
 }
 
 #[tauri::command(async)]
-pub fn host_write(path: String, kind: String, data: String, overwrite: bool, assistant: bool) -> Result<String, String> {
+pub fn host_write(path: String, kind: String, data: String, overwrite: bool, assistant: bool, open: Vec<PathBuf>) -> Result<String, String> {
+    if open.iter().any(|open| openaec_file::same(open, Path::new(&path))) {
+        return Err(format!("{path} is open here. Save it with file.save, or choose another name."));
+    }
     let bytes = STANDARD.decode(data).map_err(|e| e.to_string())?;
     let path = if assistant { folders()?.writing(&path, &kind, overwrite)? } else { Path::new(&path).to_path_buf() };
     std::fs::write(&path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;

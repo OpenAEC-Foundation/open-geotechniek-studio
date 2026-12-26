@@ -1,3 +1,4 @@
+import { useCptStore } from "../../store/useCptStore";
 import { create } from "zustand";
 import type { CalculationInstance } from "./types";
 
@@ -123,10 +124,8 @@ export const useCalculationsStore = create<CalculationsStore>((set, get) => ({
   getActive: () => {
     const id = get().activeCalcId;
     if (!id) return null;
-    for (const [docId, list] of get().byDoc) {
-      const inst = list.find((c) => c.id === id);
-      if (inst) return { docId, instance: inst };
-    }
-    return null;
+    const docId = useCptStore.getState().activeDocId;
+    const instance = docId && get().byDoc.get(docId)?.find(c => c.id === id);
+    return docId && instance ? { docId, instance } : null;
   },
 }));

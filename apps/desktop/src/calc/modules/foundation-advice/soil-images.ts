@@ -14,7 +14,7 @@ export function soilModelImages(input: AdviceInput, ctx: ProjectContext, s: Advi
   if (!cpts.length) return null;
   const view = useSoil3DStore.getState();
   const toes = pileToes((ctx.calculations ?? []).filter((x) => !input.calcIds || input.calcIds.includes(x.id)));
-  const key = JSON.stringify([cpts.map((x) => [x.id, x.points.length, x.metadata.ground_level_nap]), input.bearingQcMpa, input.bearingMinThicknessM, view.exaggeration, view.hiddenZones, view.cptDiameter, toes]);
+  const key = JSON.stringify([cpts, input.bearingQcMpa, input.bearingMinThicknessM, view.exaggeration, view.hiddenZones, view.cptDiameter, toes]);
   if (imageCache?.key !== key) imageCache = { key, value: renderImages(cpts, input, toes, view.exaggeration, view.hiddenZones, view.cptDiameter) };
   return imageCache.value;
 }

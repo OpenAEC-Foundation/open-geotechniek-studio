@@ -60,7 +60,7 @@
     "copy": "Copiar JSON",
     "failed": "No se pudo crear una vista previa:",
     "generating": "Generando IFCX…",
-    "hint": "Esto es lo que la aplicación escribe en el archivo para este proyecto. Cada CPT, sondeo, cálculo y objeto del dibujo es un nodo propio. Lo que otro software puso en el archivo se conserva al guardar y no se muestra aquí.",
+    "hint": "Esto es lo que la aplicación escribe en el archivo para este proyecto. Cada CPT, sondeo, cálculo y objeto del dibujo es un nodo propio.",
     "noDoc": "No hay ningún documento activo — abra o cree un proyecto para ver una vista previa IFCX.",
     "projectOnly": "La vista previa IFCX solo funciona con documentos de proyecto. Para CPT o sondeos individuales, use la pestaña IFC.",
     "size": "{{bytes}} bytes IFCX (IFC5 alpha)",

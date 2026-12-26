@@ -60,7 +60,7 @@
     "copy": "Copier le JSON",
     "failed": "Impossible de créer un aperçu :",
     "generating": "Génération de l'IFCX…",
-    "hint": "Voici ce que l'application écrit dans le fichier pour ce projet. Chaque sondage CPT, forage, calcul et objet du dessin est un nœud distinct. Ce qu'un autre logiciel a mis dans le fichier est conservé à l'enregistrement et n'est pas affiché ici.",
+    "hint": "Voici ce que l'application écrit dans le fichier pour ce projet. Chaque sondage CPT, forage, calcul et objet du dessin est un nœud distinct.",
     "noDoc": "Aucun document actif — ouvrez ou créez un projet pour voir un aperçu IFCX.",
     "projectOnly": "L'aperçu IFCX ne fonctionne que pour les documents de projet. Pour des CPT ou forages individuels, utilisez l'onglet IFC.",
     "size": "{{bytes}} octets IFCX (IFC5 alpha)",
