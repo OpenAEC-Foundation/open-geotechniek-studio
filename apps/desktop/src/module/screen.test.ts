@@ -98,7 +98,7 @@ describe("van het scherm naar de sessie", () => {
     newProjectDocument();
     store().setProjectMeta({ date: "morgen" });
     await flush();
-    expect(said).toEqual([expect.stringContaining("jjjj-mm-dd")]);
+    expect(said).toEqual([expect.stringContaining("YYYY-MM-DD")]);
     expect(front().meta.date).toBe(getProject().meta.date);
   });
 });
