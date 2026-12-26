@@ -47,6 +47,10 @@ pub struct Command {
     pub needs_app: bool,
     /// It changes the document or writes a file.
     pub changes: bool,
+    /// It makes another document, such as an import of a whole project, beside or in the place of the one in front: the
+    /// session starts an empty document first, and the result is in no file. Without tabs it takes `discard`, as `file.new`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub new_document: bool,
     /// Other English words that people use for it, such as `holiday` for `calendar.update`. Only the search reads them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub keywords: Vec<String>,
@@ -54,7 +58,7 @@ pub struct Command {
 
 impl Command {
     pub fn new(id: &str, description: &str) -> Self {
-        Self { id: id.into(), description: description.into(), params: json!({ "type": "object", "properties": {}, "additionalProperties": false }), needs_app: false, changes: false, keywords: Vec::new() }
+        Self { id: id.into(), description: description.into(), params: json!({ "type": "object", "properties": {}, "additionalProperties": false }), needs_app: false, changes: false, new_document: false, keywords: Vec::new() }
     }
 
     /// A parameter with its JSON Schema.
@@ -80,6 +84,11 @@ impl Command {
 
     pub fn changes(mut self) -> Self {
         self.changes = true;
+        self
+    }
+
+    pub fn new_document(mut self) -> Self {
+        (self.changes, self.new_document) = (true, true);
         self
     }
 
@@ -116,7 +125,8 @@ fn members(schema: &Value, given: &Map<String, Value>, closed: bool) -> Result<(
     let empty = Map::new();
     let known = schema["properties"].as_object().unwrap_or(&empty);
     for name in schema["required"].as_array().into_iter().flatten().filter_map(Value::as_str) {
-        if given.get(name).is_none_or(Value::is_null) {
+        // `null` is an answer only where the schema says so; anywhere else it is the same as not given.
+        if given.get(name).is_none_or(|value| value.is_null() && fits(&known.get(name).cloned().unwrap_or_default(), value).is_err()) {
             return Err(format!("{name} is required."));
         }
     }
@@ -222,6 +232,7 @@ fn fits(schema: &Value, value: &Value) -> Result<(), String> {
         Some("boolean") => value.is_boolean(),
         Some("array") => value.is_array(),
         Some("object") => value.is_object(),
+        Some("null") => value.is_null(),
         _ => true,
     };
     if !right {
@@ -332,6 +343,11 @@ mod tests {
             assert_eq!(check(&command, &params).unwrap_err(), error);
         }
         assert_eq!(check(&command, &json!({ "heating": { "generator": "pump" }, "free": { "a": 1 }, "way": "auto" })), Ok(()));
+        // A choice that can be taken away: it has to be given, and may be nothing.
+        let command = Command::new("pile.assign", "Give it a type.").required("type", json!({ "anyOf": [{ "type": "string" }, { "type": "null" }] }));
+        assert_eq!(check(&command, &json!({ "type": null })), Ok(()));
+        assert_eq!(check(&command, &json!({})).unwrap_err(), "pile.assign: type is required.");
+        assert_eq!(check(&command, &json!({ "type": 1 })).unwrap_err(), "pile.assign: type is a string.");
         assert_eq!(check(&commands[1], &Value::Null), Ok(()));
         assert!(check(&commands[1], &json!({ "a": 1 })).unwrap_err().ends_with("It takes none."));
     }

@@ -19,6 +19,7 @@ fn commands() -> Vec<Command> {
         Command::new("wall.update", "Change a wall.").required("id", text("Which.")).param("length", json!({ "type": "number" })).param("name", text("Its name.")).changes(),
         Command::new("wall.export", "Write a list.").required("path", path()).param("overwrite", json!({ "type": "boolean" })),
         Command::new("wall.import", "Read a list.").required("path", path()).changes(),
+        Command::new("list.open", "Make a document of a list.").required("path", path()).param("discard", json!({ "type": "boolean" })).new_document(),
         Command::new("view.fit", "All in view.").needs_app(),
     ]
 }
@@ -118,6 +119,21 @@ fn a_tool_in_typescript_works_without_a_window() {
     s.execute("wall.import", &json!({ "path": path("in.csv") })).unwrap();
     assert_eq!(s.execute("document.inspect", &json!({})).unwrap()["walls"][0]["name"], "Gevel");
     s.execute("edit.undo", &json!({})).unwrap();
+    // An import that makes another document is in no file, so saving it does not write over the one that was open.
+    let saved = read("nieuw.ifcx");
+    s.execute("wall.add", &json!({ "length": 2 })).unwrap();
+    assert!(s.execute("list.open", &json!({ "path": path("in.csv") })).unwrap_err().contains("unsaved"));
+    assert!(s.execute("list.open", &json!({ "path": path("geen.csv"), "discard": true })).is_err());
+    assert_eq!(s.execute("document.inspect", &json!({})).unwrap()["walls"].as_array().unwrap().len(), 2);
+    s.execute("list.open", &json!({ "path": path("in.csv"), "discard": true })).unwrap();
+    let seen = s.execute("document.inspect", &json!({})).unwrap();
+    assert_eq!((&seen["path"], &seen["unsaved"], seen["walls"].as_array().unwrap().len()), (&Value::Null, &json!(true), 1));
+    assert!(s.execute("file.save", &json!({})).is_err());
+    assert_eq!(read("nieuw.ifcx"), saved);
+    s.execute("file.open", &json!({ "path": path("nieuw.ifcx"), "discard": true })).unwrap();
+    // An export does not go over the file that is open.
+    assert!(s.execute("wall.export", &json!({ "path": path("nieuw.ifcx"), "overwrite": true })).unwrap_err().contains("is open here"));
+    assert_eq!(read("nieuw.ifcx"), saved);
     // It opens, or it changes, and then cannot be written: the document is as it was, and works.
     std::fs::write(path("x.old"), "{}").unwrap();
     assert!(s.execute("file.open", &json!({ "path": path("x.old"), "discard": true })).unwrap_err().contains("cannot be written"));
@@ -162,6 +178,20 @@ fn documents_have_tabs_and_go_to_another_session() {
     s.execute("document.select", &json!({ "index": 1 })).unwrap();
     s.execute("file.open", &json!({ "path": path("a.ifcx") })).unwrap();
     assert_eq!(walls(&mut s), (2, 2, true));
+
+    // An import that makes another document gets a tab of its own.
+    std::fs::write(path("in.csv"), "Gevel").unwrap();
+    s.execute("list.open", &json!({ "path": path("in.csv") })).unwrap();
+    assert_eq!(walls(&mut s), (1, 3, true));
+    s.execute("file.close", &json!({ "discard": true })).unwrap();
+    s.execute("file.open", &json!({ "path": path("a.ifcx") })).unwrap();
+    assert_eq!(walls(&mut s), (2, 2, true));
+
+    // Closing shows the one that was in front before, not the one beside it.
+    s.execute("document.select", &json!({ "index": 0 })).unwrap();
+    s.execute("list.open", &json!({ "path": path("in.csv") })).unwrap();
+    s.execute("file.close", &json!({ "discard": true })).unwrap();
+    assert_eq!(s.front().path, Some(path("a.ifcx").into()));
 
     // Another session goes on with both, the same one in front, and can take the last change back.
     let mut other = tabs();

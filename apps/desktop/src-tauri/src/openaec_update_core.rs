@@ -11,6 +11,9 @@
 //! - "Unknown" is not "up to date". No file, an old file, or a copy the launcher
 //!   does not know (portable, .deb, another folder): [`Route::Own`].
 //!
+//! The launcher also keeps `look.json` beside that file: the theme, text size and
+//! language a person chose there for every app ([`launcher_look`]).
+//!
 //! This file only uses std, serde and serde_json, so it is shared as is: the
 //! native apps get it through `openaec_ui::design::update`, the Tauri apps as
 //! `openaec_update_core.rs` beside `kit/shared/tauri/openaec_update.rs`
@@ -98,22 +101,63 @@ pub enum Route {
 
 /// Where the launcher writes its status file.
 pub fn status_path() -> Option<PathBuf> {
+    // Match the installer: an empty or relative path must never resolve in the working directory.
+    let var = |name| std::env::var_os(name).map(PathBuf::from).filter(|path| path.is_absolute());
     let base = if cfg!(windows) {
-        std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("OpenAEC"))
+        var("LOCALAPPDATA")?.join("OpenAEC")
     } else if cfg!(target_os = "macos") {
-        std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Application Support/OpenAEC"))
+        var("HOME")?.join("Library/Application Support/OpenAEC")
     } else {
-        std::env::var_os("XDG_STATE_HOME")
-            .map(PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/state")))
-            .map(|d| d.join("openaec"))
+        var("XDG_STATE_HOME").or_else(|| var("HOME").map(|h| h.join(".local/state")))?.join("openaec")
     };
-    base.map(|b| b.join("installer").join("updates.json"))
+    Some(base.join("installer").join("updates.json"))
 }
 
 pub fn read_status(path: &Path) -> Result<StatusFile, String> {
     let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
     serde_json::from_str(&text).map_err(|e| e.to_string())
+}
+
+/// The theme, text size and language a person chose in the launcher for every app.
+/// The launcher replaces the file at every change; an app only reads it. `None` is
+/// a value this version does not know: the app does what it does by itself.
+///
+/// ```json
+/// { "version": 1, "theme": "dark", "textSize": "large", "language": "nl" }
+/// ```
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LauncherLook {
+    /// One of [`LOOK_THEMES`].
+    pub theme: Option<String>,
+    /// One of [`LOOK_TEXT_SIZES`].
+    pub text_size: Option<String>,
+    /// `auto`, the language of the computer, or a code such as `nl`. An app that
+    /// does not have this language does what it does by itself.
+    pub language: Option<String>,
+}
+
+pub const LOOK_VERSION: u64 = 1;
+pub const LOOK_THEMES: [&str; 5] = ["light", "dark", "blueprint", "high-contrast-light", "high-contrast-dark"];
+pub const LOOK_TEXT_SIZES: [&str; 3] = ["compact", "standard", "large"];
+
+/// The look chosen in the launcher, or `None` without one. It reads one small
+/// file, so an open app asks every two seconds.
+pub fn launcher_look() -> Option<LauncherLook> {
+    read_look(&status_path()?.with_file_name("look.json"))
+}
+
+/// [`launcher_look`] from the file at `path`. A file that does not read, or of
+/// another version, is no file.
+pub fn read_look(path: &Path) -> Option<LauncherLook> {
+    let file: serde_json::Value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+    let text = |key: &str| file[key].as_str().filter(|value| !value.is_empty());
+    let known = |key: &str, values: &[&str]| text(key).filter(|value| values.contains(value)).map(str::to_string);
+    (file["version"].as_u64() == Some(LOOK_VERSION)).then(|| LauncherLook {
+        theme: known("theme", &LOOK_THEMES),
+        text_size: known("textSize", &LOOK_TEXT_SIZES),
+        language: text("language").map(str::to_string),
+    })
 }
 
 /// Who updates the running copy of `app`, by the launcher's status file. It reads
@@ -262,6 +306,35 @@ mod tests {
         let update = Available { app: "open-calc-studio".into(), current: "1".into(), latest: "2".into(), page_url: None, installer: other };
         assert!(hand_over(&update).is_err());
         assert!(hand_over(&Available { installer: "/gone/openaec-installer".into(), ..update }).is_err());
+    }
+
+    /// What an app makes of a look.json with this text; `None` is no file.
+    fn look(text: Option<&str>) -> Option<LauncherLook> {
+        let path = std::env::temp_dir().join(format!("openaec-look-{}.json", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        if let Some(text) = text {
+            std::fs::write(&path, text).expect("look.json");
+        }
+        let look = read_look(&path);
+        let _ = std::fs::remove_file(&path);
+        look
+    }
+
+    #[test]
+    fn the_look_of_the_launcher() {
+        let of = |theme: Option<&str>, size: Option<&str>, language: Option<&str>| {
+            Some(LauncherLook { theme: theme.map(Into::into), text_size: size.map(Into::into), language: language.map(Into::into) })
+        };
+        let whole = look(Some(r#"{"version":1,"theme":"high-contrast-dark","textSize":"large","language":"nl","later":1}"#));
+        assert_eq!(whole, of(Some("high-contrast-dark"), Some("large"), Some("nl")));
+        assert_eq!(serde_json::to_value(whole).expect("json"), serde_json::json!({ "theme": "high-contrast-dark", "textSize": "large", "language": "nl" }));
+        let unknown = look(Some(r#"{"version":1,"theme":"sepia","textSize":"compact","language":7}"#));
+        assert_eq!(unknown, of(None, Some("compact"), None), "only what is unknown falls back");
+        assert_eq!(look(None), None, "no file");
+        assert_eq!(look(Some(r#"{"version":1,"theme":"da"#)), None, "broken");
+        assert_eq!(look(Some(r#"["version"]"#)), None, "something else");
+        assert_eq!(look(Some(r#"{"version":2,"theme":"dark"}"#)), None, "another version");
+        assert_eq!(look(Some(r#"{"theme":"dark"}"#)), None, "no version");
     }
 
     #[test]

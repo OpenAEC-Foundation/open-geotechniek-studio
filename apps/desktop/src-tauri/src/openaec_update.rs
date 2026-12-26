@@ -11,11 +11,14 @@
 //!
 //! and in lib.rs `.plugin(tauri_plugin_updater::Builder::new().build())`, `.manage(openaec_update::Ready::default())` and the
 //! three commands in `generate_handler!`. They are not in the list of commands: only a person updates.
+//!
+//! The launcher also has the theme, text size and language for every app: `launcher_look`, the fourth command, for
+//! src/openaec-kit/look.ts.
 #[allow(dead_code)]
 #[path = "openaec_update_core.rs"]
 mod rules;
 
-use rules::{check_installed, hand_over, Route};
+use rules::{check_installed, hand_over, LauncherLook, Route};
 use serde::Serialize;
 use std::sync::Mutex;
 use tauri::utils::config::BundleType;
@@ -83,4 +86,10 @@ pub fn update_now(app: AppHandle, ready: State<'_, Ready>) -> Result<(), String>
     hand_over(&update)?;
     app.exit(0);
     Ok(())
+}
+
+/// The theme, text size and language chosen in the launcher; none without it.
+#[tauri::command(async)]
+pub fn launcher_look() -> Option<LauncherLook> {
+    rules::launcher_look()
 }

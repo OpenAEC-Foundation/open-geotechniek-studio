@@ -16,8 +16,8 @@ export interface Files {
 let now: Files | null = null;
 
 /** Let the module work for a person or an assistant. */
-export async function as<T>(by: "person" | "assistant", overwrite: boolean, work: () => Promise<T>): Promise<T> {
-  now = hostFor(by, overwrite);
+export async function as<T>(by: "person" | "assistant", overwrite: boolean, open: () => string[], work: () => Promise<T>): Promise<T> {
+  now = hostFor(by, overwrite, open);
   try {
     return await work();
   } finally {
@@ -38,15 +38,16 @@ const call = async <T,>(name: string, input: unknown = null) => {
   return JSON.parse(await invoke<string>("host_call", { name, input: JSON.stringify(input) })) as T;
 };
 
-/** The files for one command. `overwrite` is what its own parameter says. */
-export function hostFor(by: "person" | "assistant", replace: boolean): Files {
+/** The files for one command. `replace` is what its own parameter says. `open` gives the files that are open
+ * when it writes. */
+export function hostFor(by: "person" | "assistant", replace: boolean, open: () => string[]): Files {
   const assistant = by === "assistant";
   const files: Files = {
     call,
     readText: async (path) => new TextDecoder().decode(await files.readBytes(path)),
     readBytes: async (path) => (await import("./file")).readBytes(path, assistant),
     writeText: (path, kind, text, overwrite) => files.writeBytes(path, kind, new TextEncoder().encode(text), overwrite),
-    writeBytes: async (path, kind, data, overwrite = false) => (await import("./file")).writeBytes(path, kind, data, overwrite || replace, assistant),
+    writeBytes: async (path, kind, data, overwrite = false) => (await import("./file")).writeBytes(path, kind, data, overwrite || replace, assistant, open()),
   };
   return files;
 }

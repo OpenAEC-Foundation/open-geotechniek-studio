@@ -61,6 +61,8 @@ struct Doc {
     saved: String,
     undo: Vec<String>,
     redo: Vec<String>,
+    /// The higher, the later it was in front.
+    seen: u64,
 }
 
 impl Doc {
@@ -99,7 +101,17 @@ impl Session {
 
     fn put(&mut self, place: usize, doc: Doc) {
         if place == self.docs.len() { self.docs.push(doc) } else { self.docs[place] = doc }
+        self.to_front(place);
+    }
+
+    fn to_front(&mut self, place: usize) {
+        self.docs[place].seen = self.docs.iter().map(|doc| doc.seen).max().unwrap_or(0) + 1;
         self.front = place;
+    }
+
+    /// What a command of the module may read and write.
+    fn reach(&self) -> Folders {
+        self.folders.except(self.docs.iter().filter_map(|doc| doc.path.clone()))
     }
 
     fn create(&mut self) -> Result<(), String> {
@@ -120,7 +132,8 @@ impl Session {
             self.docs[0] = Doc::default();
             return self.create();
         }
-        let next = if self.front + 1 == self.docs.len() { self.front - 1 } else { self.front + 1 };
+        // The one that was in front before this one, as in the app.
+        let next = (0..self.docs.len()).filter(|&place| place != self.front).max_by_key(|&place| self.docs[place].seen).unwrap_or(0);
         let closed = self.front;
         self.show(next)?;
         self.docs.remove(closed);
@@ -136,7 +149,7 @@ impl Session {
                 self.put_back();
                 return Err(why);
             }
-            self.front = place;
+            self.to_front(place);
         }
         Ok(())
     }
@@ -268,7 +281,7 @@ impl Session {
     }
 
     fn change(&mut self, id: &str, params: &Value) -> Result<Value, String> {
-        let done = self.module.run(id, params, &self.folders).and_then(|answer| Ok((answer, self.module.write(IFCX)?)));
+        let done = self.module.run(id, params, &self.reach()).and_then(|answer| Ok((answer, self.module.write(IFCX)?)));
         let (answer, now) = match done {
             Ok(done) => done,
             Err(why) => {
@@ -287,6 +300,24 @@ impl Session {
             }
         }
         Ok(answer)
+    }
+
+    /// A command that makes another document, such as an import: nothing of the one in front goes into it, and it is in no file.
+    fn another(&mut self, id: &str, params: &Value) -> Result<Value, String> {
+        let mut params = params.clone();
+        params.as_object_mut().map(|params| params.remove("discard"));
+        let done = self.module.create().and_then(|()| self.module.run(id, &params, &self.reach())).and_then(|answer| Ok((answer, self.module.write(IFCX)?)));
+        match done {
+            Ok((answer, now)) => {
+                let place = self.place();
+                self.put(place, Doc { now, ..Doc::default() });
+                Ok(answer)
+            }
+            Err(why) => {
+                self.put_back();
+                Err(why)
+            }
+        }
     }
 
     /// The documents with something in them, the one in front last. When that one is still empty, whoever works here is
@@ -370,7 +401,7 @@ impl Host for Session {
         if command.needs_app && id != "document.select" {
             return Err(format!("{id} works on the screen, so it needs the open app. This session has no window."));
         }
-        let changes = command.changes;
+        let (changes, new_document) = (command.changes, command.new_document);
         let path = || params["path"].as_str().ok_or_else(|| "path is needed: there is no window to choose a file in.".to_string());
         let drops = |session: &Self| if session.tabs { Ok(()) } else { session.may_drop(params) };
         match id {
@@ -383,9 +414,10 @@ impl Host for Session {
             "edit.undo" => self.take_back(false),
             "edit.redo" => self.take_back(true),
             "app.folders" => Ok(json!({ "read": self.folders.read, "write": self.folders.write })),
+            _ if new_document => drops(self).and_then(|()| self.another(id, params)),
             _ if changes => self.change(id, params),
             _ => {
-                let answer = self.module.run(id, params, &self.folders)?;
+                let answer = self.module.run(id, params, &self.reach())?;
                 Ok(if id == "document.inspect" { self.seen(answer) } else { answer })
             }
         }

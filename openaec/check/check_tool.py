@@ -166,6 +166,8 @@ def the_list(tool):
     check(not loose, "every command knows its parameters and refuses others (additionalProperties: false)", loose)
     unsaid = [f"{c['id']}.{n}" for c in commands for n, s in c.get("params", {}).get("properties", {}).items() if not ({"type", "enum", "anyOf", "oneOf"} & set(s))]
     check(not unsaid, "every parameter has a kind", unsaid)
+    keeps = [c["id"] for c in commands if c.get("newDocument") and "document.select" not in ids and "discard" not in c.get("params", {}).get("properties", {})]
+    check(not keeps, "a command that makes another document can drop unsaved changes (discard)", keeps)
     check(all(i in ids for i in ALWAYS), "the commands every tool has are there", [i for i in ALWAYS if i not in ids])
     words = sum(bool(c.get("keywords")) for c in commands)
     check(words * 2 >= len(commands), "at least half of the commands have keywords", f"{words} of {len(commands)}")

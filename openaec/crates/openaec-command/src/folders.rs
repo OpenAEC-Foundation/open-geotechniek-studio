@@ -14,6 +14,8 @@ pub struct Folders {
     pub write: Vec<PathBuf>,
     /// Files the person named, which may be opened wherever they are.
     named: Vec<PathBuf>,
+    /// Files of the open documents: only saving writes those, not an export.
+    open: Vec<PathBuf>,
 }
 
 impl Folders {
@@ -29,6 +31,11 @@ impl Folders {
     pub fn naming(mut self, files: impl IntoIterator<Item = PathBuf>) -> Self {
         self.named.extend(files.into_iter().filter_map(|file| file.canonicalize().ok()));
         self
+    }
+
+    /// The same folders, for a command that may not write these files.
+    pub fn except(&self, files: impl IntoIterator<Item = PathBuf>) -> Self {
+        Self { open: files.into_iter().filter_map(|file| file.canonicalize().ok()).collect(), ..self.clone() }
     }
 
     /// The path of a file to open, when that is allowed. The write folder may also be read.
@@ -49,6 +56,9 @@ impl Folders {
         }
         if path.is_dir() {
             return Err(format!("{}: this is a folder.", path.display()));
+        }
+        if path.canonicalize().is_ok_and(|path| self.open.contains(&path)) {
+            return Err(format!("{} is open here. Save it with file.save, or choose another name.", path.display()));
         }
         if path.exists() && !overwrite {
             return Err(format!("{} exists already. Pass overwrite: true to replace it.", path.display()));

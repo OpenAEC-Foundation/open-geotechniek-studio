@@ -7,7 +7,7 @@ nog hoeft te mergen. Dit document zegt hoe. In een app die het al overnam heet h
 
 - **Stel geen vragen.** Wat te kiezen valt, staat onder [Al besloten](#al-besloten). Staat het er niet, neem dan de eenvoudigste
   oplossing die niets van een gebruiker kwijtmaakt, en schrijf in de pull request wat je koos.
-- **Klaar is als de [controles](#controleren) groen zijn**, niet als de code er staat. Draai ze zelf.
+- **Klaar is als de [controles](#controleren) groen zijn en [een ander het nakeek](#laat-een-ander-het-nakijken)**, niet als de code er staat. Draai ze zelf.
 - **Is de app te groot voor één keer?** Maak dan af wat er is: elke knop die nog geen opdracht is, staat met reden in
   `src/module/buttons.txt`, en de rest werkt helemaal. Begin met het document en alles wat het wijzigt; dan rapporten en export. Zo is de pull request altijd te mergen. Schrijf `Part of #…` in plaats van
   `Closes #…`, en wat er nog moet.
@@ -69,7 +69,10 @@ Chrome, die in het programma zit: de gebruiker heeft geen Node nodig.
    op het scherm zelf. Heeft een opdracht een bestand nodig, geef `path` dan `"format": "save:pdf"` of `"format": "open:csv"`: een
    persoon krijgt dan een venster om het te kiezen, een AI geeft het pad mee. Schrijft de opdracht een bestand, geef hem dan ook
    `overwrite` (`boolean`). Komt de opdracht uit een tekstveld of schuifregelaar, zet er dan `"typing": true` bij: snel achter
-   elkaar is dan één stap terug.
+   elkaar is dan één stap terug. Maakt de opdracht een heel ander document, zoals een import van een project, zet er dan
+   `"newDocument": true` bij, en zonder tabbladen de parameter `discard`, zoals bij `file.new`. De sessie begint dan met een leeg
+   document, vraagt eerst naar werk dat niet bewaard is, en het nieuwe document staat in geen bestand. Meld zo'n opdracht niet
+   aan met `onCommand`: dan gaat hij om de sessie heen, en dat is een fout.
 4. **De knoppen.** Elke knop, sneltoets en menukeuze doet `runCommand("groep.naam", { … })` uit `src/openaec-kit/session.ts`. Een
    opdracht met `needsApp` meld je aan met `onCommand("view.zoomIn", (params, by, host) => …)`. Schrijft die een bestand, gebruik dan de
    `host` die je daar krijgt: die weet of een persoon of een AI het vroeg. Start één keer:
@@ -103,7 +106,8 @@ Chrome, die in het programma zit: de gebruiker heeft geen Node nodig.
    getCurrentWindow().onCloseRequested(async (event) => { if (!(await mayClose())) event.preventDefault(); });
    ```
 
-   `mayClose` staat in `session.ts`. Het recht `core:window:allow-destroy` hoort erbij.
+   `mayClose` staat in `session.ts`. Met tabbladen zet het elk document met niet bewaard werk om de beurt vooraan en roept het `mayDrop`
+   aan. Die vraagt dus alleen naar het voorste document: *Opslaan* geeft `file.save` en dan `true`. Het recht `core:window:allow-destroy` hoort erbij.
 
    **Een opdracht die lang duurt**, zoals een zoektocht van een minuut. Opdrachten gaan om de beurt, dus zonder meer kan intussen niemand iets
    wijzigen of opslaan. Meld zo'n opdracht in de open app aan met `onCommand`, ook als hij geen `needsApp` heeft: dan draait hij naast de andere, op het
@@ -233,12 +237,27 @@ weer. `openaec_update.rs` weet wie het doet; je scherm hoeft dat niet te weten. 
 
 Een app met een scherm in Rust gebruikt `design::update` uit `openaec-ui` voor de launcher. Een eigen updater is daar nog niet voor; zeg dat in de pull request.
 
+### Uiterlijk van de launcher
+
+In de launcher kiest iemand één keer het thema, de tekstgrootte en de taal voor alle apps. De launcher bewaart dat in `look.json`; de app leest het alleen.
+
+1. **De backend.** `openaec_update::launcher_look` bij de drie andere opdrachten in `lib.rs`.
+2. **Het scherm.** `watchLook()` uit `src/openaec-kit/look.ts` roept je aan met de keuze van de launcher, en weer bij elke wijziging, ook als de app openstaat.
+   `null` is: er is geen launcher (meer). In de browser gebeurt er niets. Heeft de app een van de drie instellingen niet, sla die dan over.
+3. **De keuze.** Elk van de drie instellingen krijgt de keuze *Zoals in de launcher*. Die geldt zolang iemand in de app nog niets koos. Een keuze in de app gaat voor, ook een
+   die al bewaard was. Bewaar dus *nog niets gekozen* apart, ook als de app haar instellingen als één geheel bewaart. Toon de keuze alleen als de launcher er een
+   heeft, of als iemand haar al koos. Volgt de app nu het systeem omdat iemand dat koos, dan blijft dat zo.
+4. **De thema's.** Heeft de app andere thema's dan `light`, `dark`, `blueprint`, `high-contrast-light` en `high-contrast-dark`, neem dan het dichtstbijzijnde: haar lichte bij
+   `light` en `high-contrast-light`, haar donkere bij de rest. Een waarde die `null` is en een taal die de app niet heeft, tellen niet: dan doet de app wat ze zonder launcher deed.
+
+Een voorbeeld is `src/stores/lookStore.ts` in het Tauri-sjabloon van de Blueprint. Een app met een scherm in Rust gebruikt `update::launcher_look()` en `display::LookChoice`.
+
 ## Al besloten
 
 | Vraag | Antwoord |
 |---|---|
 | Welk formaat krijgt een nieuw project? | `.ifcx` |
-| En een bestand in een ouder formaat van de app? | Dat opent en houdt bij *Opslaan* zijn formaat. *Opslaan als* zet `.ifcx` vooraan |
+| En een bestand in een ouder formaat van de app? | Dat opent en houdt bij *Opslaan* zijn formaat. *Opslaan als* zet `.ifcx` vooraan. Liet de app het oude bestand altijd al staan, dan blijft dat zo |
 | Een `.ifcx` dat de app al eerder schreef, met een andere opbouw? | Opent en houdt zijn paden en opbouw. Alleen een nieuw document krijgt de nieuwe |
 | Een geopende `.ifc`, `.docx`, `.pdf` of `.dwg`? | Blijft dat bestand |
 | Mogen import en export blijven? | Ja, allemaal |
@@ -286,7 +305,9 @@ Een app met een scherm in Rust gebruikt `design::update` uit `openaec-ui` voor d
 - **`resource path … doesn't exist`** bij een Tauri-app: een hulpprogramma dat alleen de CI maakt. Een leeg uitvoerbaar bestand op die plek is genoeg
   om te bouwen. Commit het niet. Kijk ook met `git status` of `npm ci` iets veranderde dat in git staat.
 - **Te oude TypeScript-instellingen.** De gedeelde TypeScript heeft minstens `ES2022` nodig in `target` en `lib`.
-- **`null` en `undefined`.** `null` haalt iets weg. Een parameter die `undefined` is, telt als niet gegeven.
+- **`null` en `undefined`.** `null` haalt iets weg. Een parameter die `undefined` is, telt als niet gegeven: de oude waarde blijft staan en rekent mee. Een scherm
+  dat een veld leegmaakt met `{ temperatuur: undefined }`, moet dus `null` geven. Los dat op één plek op, waar het scherm zijn opdrachten geeft, en zoek alle plekken na.
+  De opdracht moet `null` dan ook toestaan: `"anyOf": [{ "type": "number" }, { "type": "null" }]`.
 - **De app wacht eindeloos op een beeldscherm dat niemand ziet.** Geef hem dan `DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent GTK_USE_PORTAL=0
   NO_AT_BRIDGE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1`. Heeft een AI met een eigen `HOME` geen enkele map, kies die dan in `agents.json`.
 - **Snap.** Een app die ook als snap uitkomt, heeft in `snapcraft.yaml` een tweede ingang `<app>-cli` nodig, en het recht `network-bind`.
@@ -346,11 +367,31 @@ je de pull request opent.
 **Starten de controles op GitHub niet?** Dat kan bij een besloten repo: het tegoed is dan op. Draai alles zelf en zet de uitkomst in de
 pull request.
 
+## Laat een ander het nakijken
+
+Groene controles zijn niet genoeg. In twee apps waar alles groen was, vond een tweede agent daarna nog 21 fouten: overschreven bestanden, verkeerde uitkomsten en knoppen
+die iets anders deden dan eerst. Geef daarom een nieuwe agent, die niet meebouwde, de hele wijziging en deze lijst. Laat hem elke fout naspelen en vergelijken met `main`.
+Los op wat klopt, met een test per fout, en open pas dan de pull request.
+
+- **Een import terwijl er een bestand open is.** Vervangt hij het project, dan mag *Opslaan* het nieuwe project niet over het oude bestand schrijven: `"newDocument": true`.
+- **Een export is geen *Opslaan als*.** Na een export blijft hetzelfde bestand open, en wat niet bewaard was, is nog steeds niet bewaard.
+- **Twee plekken om te bewaren**, zoals een bestand en een server. Opslaan op de ene maakt het werk op de andere niet bewaard.
+- **Terug na een crash.** Wat bij het werk hoort, zoals de versie op de server, wordt samen met dat werk bewaard. Een teken dat iets verhuisd is, komt pas als het echt bewaard is.
+- **Werk van de vorige versie van de app.** Ook een project zonder naam, of een voorbeeld waar iemand iets aan toevoegde, komt mee.
+- **Elke opdracht die de invoer wijzigt**, maakt dezelfde uitkomsten oud als de knop op `main` deed. Rapporten, plaatjes en exports gebruiken geen oude uitkomsten.
+- **Wat het scherm uitrekent of weigert**, zoals een U-waarde uit de lagen, de kosten of een export die nog niet kan, doet de opdracht precies zo. Zet het op één plek.
+- **Standaardwaarden**, zoals prijzen en materialen, zijn er ook zonder venster.
+- **Bytes.** Een `Uint8Array` komt niet heel door JSON. Probeer een import met het echte programma, niet alleen met een test in Node of WebAssembly.
+- **Een pagina die het bestand toont of kopieert**, geeft ook wat andere programma's erin zetten: `merged` uit `src/openaec-kit/file.ts`.
+- **Tekst uit het project in HTML** is altijd tekst, ook als het een getal hoort te zijn.
+- **Grenzen voor een AI**, zoals hoogstens duizend punten, gelden niet voor het scherm.
+
 ## De pull request
 
 - Titel in gewone taal, met het nummer van het issue in de tekst: `Closes #…` of `Part of #…`.
 - Wat een gebruiker ervan merkt, in een paar zinnen.
 - De laatste regels van `check_buttons.py` en `check_tool.py`, en van de tests van de app.
+- Wat de tweede agent vond, en wat je daarmee deed.
 - Wat je koos waar dit document niets over zegt.
 - Wat je niet hebt geprobeerd, zoals Windows, macOS of het installatieprogramma.
 - Zet hem op klaar, niet op concept. Merge hem niet zelf.

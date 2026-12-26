@@ -34,6 +34,9 @@ export interface Command {
   needsApp: boolean;
   /** It changes the document. */
   changes: boolean;
+  /** It makes another document, such as an import of a whole project, beside or in the place of the one in front: the session
+   * starts an empty document first, and the result is in no file. Without tabs it takes `discard`, as `file.new`. */
+  newDocument?: boolean;
   /** A text field or a slider gives it again and again: what a person does within a second is one step to take back. */
   typing?: boolean;
   keywords?: string[];
@@ -64,7 +67,7 @@ export interface Options {
   /** The app has a tab for every document: `file.new` and `file.open` come beside the others, `file.close` closes the one
    * in front, and `document.select` brings another to the front. */
   tabs?: boolean;
-  /** Ask the person whether the unsaved changes may go. */
+  /** Ask the person whether the unsaved changes of the document in front may go. "Save" runs `file.save` and then says yes. */
   mayDrop: () => Promise<boolean>;
   /** Tell the person that something went wrong, or what happened. The message is in English; `about` says which one it is
    * when it comes from here, for an app that has more languages. */
@@ -140,11 +143,20 @@ export function subscribe(listener: () => void): () => void {
 export const getState = () => state;
 
 function tell() {
+  if (doc !== told && mover === "assistant") swaps++;
+  told = doc;
   doc.name = options.name?.() ?? "";
   if (!docs.includes(doc) && (doc.path || doc.now !== doc.saved)) docs.push(doc);
   const documents = docs.map(({ id, path, name, now, saved }) => ({ id, path, name, unsaved: now !== saved }));
   state = { path: doc.path, unsaved: doc.now !== doc.saved, canUndo: doc.undo.length > 0, canRedo: doc.redo.length > 0, documents, front: docs.includes(doc) ? doc.id : null };
-  listeners.forEach((listener) => listener());
+  for (const listener of listeners) {
+    try {
+      listener();
+    } catch (error) {
+      // The document is what it is, also when for example a backup of it fails.
+      console.error(error);
+    }
+  }
 }
 
 /** What a command does that needs the window; returns the function that removes it again. */
@@ -153,10 +165,21 @@ export function onCommand(id: string, handler: Handler): () => void {
   return () => void (handlers.get(id) === handler && handlers.delete(id));
 }
 
+/** How often another document came to the front without the person asking for it: what they did before that was meant for the
+ * one they saw. */
+let swaps = 0;
+let told: Doc | undefined;
+let mover: By = "person";
+/** The files that are open. */
+export const openFiles = () => (inApp ? docs.flatMap((d) => d.path ?? []) : []);
+
 let turn: Promise<unknown> = Promise.resolve();
 /** One at a time and in the order they were asked: a save has to know what the one before it wrote. */
-function inTurn<T>(work: () => Promise<T>): Promise<T> {
-  const done = turn.then(work);
+function inTurn<T>(work: () => Promise<T>, by: By = "person"): Promise<T> {
+  const done = turn.then(() => {
+    mover = by;
+    return work();
+  });
   turn = done.catch(() => {});
   return done;
 }
@@ -173,17 +196,18 @@ export async function startSession(with_: Options): Promise<void> {
 
 /** What is open, to keep for after a crash. It is plain data: write it wherever the app keeps its own things. */
 type Kept = Pick<Doc, "path" | "opened" | "chosen" | "elsewhere" | "now" | "saved">;
-export type Snapshot = (Kept & Pick<Doc, "id" | "name">)[];
-export const snapshot = (): Snapshot => docs.map(({ id, name, path, opened, chosen, elsewhere, now, saved }) => ({ id, name, path, opened, chosen, elsewhere, now, saved }));
+export type Snapshot = (Kept & Pick<Doc, "id" | "name"> & { front?: boolean })[];
+export const snapshot = (): Snapshot => docs.map((d) => ({ id: d.id, name: d.name, path: d.path, opened: d.opened, chosen: d.chosen, elsewhere: d.elsewhere, now: d.now, saved: d.saved, front: d === doc }));
 
 /** Show what was open again, unsaved work too, instead of what is open now. */
 export const restore = (kept: Snapshot) =>
   inTurn(async () => {
-    const front = kept.at(-1);
+    const front = kept.find((one) => one.front) ?? kept.at(-1);
     if (!front) return;
     await orPutBack(() => options.module.open(front.now, IFCX));
-    docs = (options.tabs ? kept : [front]).map(again);
-    doc = docs.at(-1)!;
+    docs = (options.tabs ? kept : [front]).map(({ front: _, ...one }) => again(one));
+    doc = docs[options.tabs ? kept.indexOf(front) : 0]!;
+    doc.seen = ++seen;
     tell();
   });
 
@@ -208,12 +232,23 @@ export const goOn = (kept: { path: string | null; chosen: boolean } | (Kept & Pa
     const at = there ? docs.indexOf(there) : place();
     doc = docs[at] = again(work);
     tell();
-  });
+  }, "assistant");
 
-/** Whether the window may close: with unsaved work in any document, the person is asked first. */
+/** Whether the window may close: the person is asked about every document with unsaved work, with that one in front. */
 export async function mayClose(): Promise<boolean> {
-  await turn;
-  return docs.every((d) => d.now === d.saved) || options.mayDrop();
+  const mayGo = new Map<Doc, string>();
+  for (;;) {
+    for (let seen; seen !== turn; ) await (seen = turn);
+    const left = docs.filter((d) => d.now !== d.saved && mayGo.get(d) !== d.now);
+    const next = left.includes(doc) ? doc : left[0];
+    if (!next) return true;
+    if (next !== doc) await inTurn(async () => docs.includes(next) && front(next), "assistant");
+    const { now } = next;
+    if (doc !== next) continue;
+    if (!(await options.mayDrop())) return false;
+    // Another one can have come to the front meanwhile, and then the answer was about that one.
+    if (doc === next) mayGo.set(next, now);
+  }
 }
 
 /** The document in front, for whoever goes on with it when the app closes. */
@@ -230,10 +265,10 @@ async function orPutBack<T>(work: () => T | Promise<T>): Promise<T> {
   }
 }
 
-/** The module has another document: from here on it is not changed. `place` is where its tab goes; none for no tab. */
-async function shown(path: string | null, opened: Opened | null, by: By, place: number | null = 0) {
+/** The module has another document. `place` is where its tab goes; none for no tab. `kept` says that it is saved. */
+async function shown(path: string | null, opened: Opened | null, by: By, place: number | null = 0, kept = true) {
   const now = await options.module.write(IFCX);
-  doc = { id: newId(), path, name: "", opened, chosen: by === "person", now, saved: now, undo: [], redo: [], last: { of: "", at: 0 }, seen: ++seen };
+  doc = { id: newId(), path, name: "", opened, chosen: by === "person", now, saved: kept ? now : "", undo: [], redo: [], last: { of: "", at: 0 }, seen: ++seen };
   if (place !== null) docs[place] = doc;
   tell();
 }
@@ -296,22 +331,25 @@ export function openText(text: string, kind: string, saved = false): Promise<str
   return inTurn(async () => {
     await orPutBack(async () => {
       await options.module.open(text, kind);
-      await shown(null, null, "person", place());
+      await shown(null, null, "person", place(), saved);
     });
-    if (saved) doc.elsewhere = true;
-    else doc.saved = "";
+    doc.elsewhere = saved;
     tell();
     return doc.id;
   });
 }
 
-/** Keep the document in another place than a file, such as on a server: `work` gets its text. What is changed in the
- * meantime is still unsaved. */
-export async function saveElsewhere<T>(kind: string, work: (text: string, id: string) => Promise<T>): Promise<T> {
-  const [of, now, text] = await inTurn(async () => [doc, doc.now, await options.module.write(kind)] as const);
-  const answer = await work(text, of.id);
-  of.saved = now;
-  of.elsewhere = true;
+/** Keep the document in another place than a file, such as on a server: `work` gets its text, and the
+ * same document as `.ifcx`, as `snapshot` has it in `now`. What is changed in the meantime is still unsaved. A document that
+ * has a file, also when it got one meanwhile, is only saved when that file is. */
+export async function saveElsewhere<T>(kind: string, work: (text: string, id: string, now: string) => Promise<T>): Promise<T> {
+  const seenAt = swaps;
+  const [of, now, text] = await inTurn(async () => {
+    if (swaps !== seenAt) throw new Told("Another document is in front now. Nothing was done.", "tab");
+    return [doc, doc.now, await options.module.write(kind)] as const;
+  });
+  const answer = await work(text, of.id, now);
+  if (!of.path) [of.saved, of.elsewhere] = [now, true];
   tell();
   return answer;
 }
@@ -367,6 +405,15 @@ async function change({ id, typing }: Command, params: Params, by: By) {
   return answer;
 }
 
+/** A command that makes another document: nothing of the one in front goes into it, and it is in no file. */
+const another = ({ id }: Command, { discard: _, ...params }: Params, by: By) =>
+  orPutBack(async () => {
+    await options.module.create();
+    const answer = (await options.module.run(id, params)) ?? null;
+    await shown(null, null, by, place(), false);
+    return answer;
+  });
+
 /** Why a value is not what the command asks (openaec_command::check). */
 function wrong(schema: Schema, value: unknown): string | null {
   if (schema.anyOf) {
@@ -382,7 +429,8 @@ function wrong(schema: Schema, value: unknown): string | null {
     integer: Number.isInteger(value),
     boolean: is === "boolean",
     array: Array.isArray(value),
-    object: is === "object" && !Array.isArray(value),
+    object: value !== null && is === "object" && !Array.isArray(value),
+    null: value === null,
   }[schema.type ?? ""];
   if (right === false) return `is a ${schema.type}`;
   if (is === "number" && (value as number) < (schema.minimum ?? -Infinity)) return `is at least ${schema.minimum}`;
@@ -393,7 +441,9 @@ function wrong(schema: Schema, value: unknown): string | null {
 
 /** Whether an object has the parts it has to have, and no others. */
 function members({ properties = {}, required = [] }: Schema, given: Params, closed: boolean, chosen = false): string | null {
-  const missing = required.find((name) => (given[name] ?? null) === null && !(chosen && properties[name]?.format));
+  // `null` is an answer only where the schema says so; anywhere else it is the same as not given.
+  const none = (name: string) => given[name] === undefined || (given[name] === null && wrong(properties[name] ?? {}, null) !== null);
+  const missing = required.find((name) => none(name) && !(chosen && properties[name]?.format));
   if (missing) return `${missing} is required.`;
   for (const [name, value] of Object.entries(given)) {
     if (value === undefined) continue;
@@ -420,15 +470,20 @@ export async function execute(id: string, params: Params = {}, by: By = "person"
   if (!command) throw new Error(`Unknown command ${id}.`);
   check(command, params, by);
   const handler = handlers.get(id);
+  if (command.newDocument && handler) throw new Error(`${id} makes another document, so the session has to run it: do not give it to onCommand.`);
   if (command.needsApp && !handler && id !== "document.select") throw new NotNow(`${id} has nothing to do now.`);
 
   const format = command.params.properties?.path?.format;
-  const drops = id === "file.close" || (!options.tabs && (id === "file.new" || id === "file.open"));
+  const drops = id === "file.close" || (!options.tabs && (id === "file.new" || id === "file.open" || command.newDocument));
   let given = text(params.path);
   const discard = params.discard === true;
+  const opens = id === "file.new" || id === "file.open" || id === "document.select" || !!command.newDocument;
+  const seenAt = swaps;
+  const moved = () => by === "person" && !opens && (command.changes || !!format || /^(file|edit)\./.test(id)) && swaps !== seenAt;
   for (;;) {
     // The commands before this one come first: the question is about what they leave.
     for (let seen; !handler && seen !== turn; ) await (seen = turn);
+    if (!handler && moved()) throw new Told("Another document is in front now. Nothing was done.", "tab");
     // What a person has to choose or answer is outside the turn, so nobody waits for that.
     const asked = doc;
     const before = doc.now;
@@ -451,11 +506,11 @@ export async function execute(id: string, params: Params = {}, by: By = "person"
     const all = given ? { ...params, path: given, ...(by === "person" && { overwrite: true }) } : params;
     const overwrite = all.overwrite === true;
     const allowed = Object.fromEntries(Object.entries(all).filter(([name, value]) => value !== undefined && (name !== "overwrite" || command.params.properties?.overwrite)));
-    if (handler) return (await handler(allowed, by, hostFor(by, overwrite))) ?? null;
+    if (handler) return (await handler(allowed, by, hostFor(by, overwrite, openFiles))) ?? null;
 
     const answer = await inTurn(async () => {
       // While the person chose a file or answered, another document can have come to the front.
-      if (doc !== asked && waited && id !== "file.new" && id !== "file.open") throw new Told("Another document is in front now. Nothing was done.", "tab");
+      if ((doc !== asked && waited && id !== "file.new" && id !== "file.open" && !command.newDocument) || moved()) throw new Told("Another document is in front now. Nothing was done.", "tab");
       if (drops && !discard && (doc !== asked || doc.now !== before) && doc.now !== doc.saved) return AGAIN;
       switch (id) {
         case "file.new":
@@ -482,14 +537,15 @@ export async function execute(id: string, params: Params = {}, by: By = "person"
         case "edit.redo":
           return takeBack(doc.redo, doc.undo);
       }
-      return as(by, overwrite, async () => {
+      return as(by, overwrite, openFiles, async () => {
+        if (command.newDocument) return another(command, allowed, by);
         if (command.changes) return (await change(command, allowed, by)) ?? null;
         const answer = (await options.module.run(id, allowed)) ?? null;
         if (id !== "document.inspect") return answer;
         const documents = options.tabs && { documents: docs.map((d, index) => ({ index, path: d.path, unsaved: d.now !== d.saved, shown: d === doc })) };
-        return { ...(answer as object), ...documents, path: state.path, files: inApp ? docs.flatMap((d) => d.path ?? []) : [], unsaved: state.unsaved };
+        return { ...(answer as object), ...documents, path: state.path, files: openFiles(), unsaved: state.unsaved };
       });
-    });
+    }, by);
     if (answer !== AGAIN) return answer;
   }
 }

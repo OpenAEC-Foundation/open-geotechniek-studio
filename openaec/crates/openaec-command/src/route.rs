@@ -142,7 +142,7 @@ impl Live {
         match front {
             Some(Front { path: None, elsewhere: true, .. }) => Err(self.moved("The document is not in a file on this computer, so it is not open here; a new one is.")),
             Some(Front { unsaved: false, .. }) => Ok(()),
-            Some(Front { path: Some(path), .. }) => Err(self.moved(&format!("{} is open again as it was saved last; what was changed after that is gone.", path.display()))),
+            Some(Front { path: Some(path), .. }) => Err(self.moved(&format!("{} is open again; what was changed after it was saved last may be gone.", path.display()))),
             Some(_) => Err(self.moved("The document was never saved, so it is gone; a new one is open.")),
             None => Err(self.moved("Another document may be open.")),
         }
