@@ -99,11 +99,13 @@ async function typeReport(view = <ReportPreview />) {
   return field;
 }
 
-it("keeps a focused draft when the same text changes in the document", async () => {
+it("gives the typed text before an assistant changes the same text, so undo brings it back", async () => {
   const field = await typeReport();
   await act(async () => { await ai("project.update", {introduction: "Remote", groundwater: "Remote"}); });
-  expect(field.value).toBe("Typed in A");
-  expect((await save()).project.report_texts).toMatchObject({introduction: "Typed in A", groundwater: "Remote"});
+  expect(field.value).toBe("Remote");
+  expect((await save()).project.report_texts).toMatchObject({introduction: "Remote", groundwater: "Remote"});
+  await act(async () => { await ai("edit.undo"); });
+  expect((await save()).project.report_texts?.introduction).toBe("Typed in A");
 });
 
 it.each(["report", "number"])("commits the %s draft to its own tab before an assistant switches projects", async kind => {
@@ -331,4 +333,37 @@ it("removes the selected row even in a legacy placement with duplicate pile IDs"
   fireEvent.click(screen.getAllByRole("button", {name: "Verwijderen"})[1]);
   await flush();
   expect(placement()).toMatchObject({positions: [two]});
+});
+
+it.each(["person", "assistant"])("keeps a focused coordinate with its version of the project when the %s switches tabs", async by => {
+  const version = (x: number) => JSON.stringify({project: {title: "Site"}, calculations: [{
+    id: "review", module_id: "pile-bearing-capacity", name: "Test", placement: {kind: "piles", positions: [{...one, x}]},
+  }]});
+  await openContentByFilename(version(120000), "first.ifcgeo");
+  const first = front().id;
+  await openContentByFilename(version(130000), "second.ifcgeo");
+  const second = front().id;
+  const select = async (id: string) => {
+    await act(async () => {
+      if (by === "assistant") await ai("document.select", {index: id === first ? 1 : 2});
+      else { store().setActiveDoc(id); await flush(); }
+    });
+    expect(front().id).toBe(id);
+  };
+  await select(first);
+  function Editor() {
+    const doc = useCptStore(s => s.activeDocId);
+    const calc = useCalculationsStore(s => doc && s.getList(doc).find(c => c.id === "review"));
+    return calc ? <PlacementDialog calc={calc} kind="piles" onClose={() => {}} /> : null;
+  }
+  render(<Editor />);
+  const field = () => screen.getByRole("textbox", {name: "RD x"});
+  field().focus();
+  fireEvent.change(field(), {target: {value: "120123,5"}});
+  await select(second);
+  expect(placement()).toMatchObject({positions: [{...one, x: 130000}]});
+  expect.soft(field()).toHaveValue("130000,00");
+  await select(first);
+  expect(placement()).toMatchObject({positions: [{...one, x: 120123.5}]});
+  expect(field()).toHaveValue("120123,50");
 });

@@ -1,6 +1,7 @@
 // Magnetometersondering tegen de diepte: qc met ernaast de componenten, het totaalveld, de verticale
 // gradiënt en de inclinatie/declinatie, met rechts de instellingen en de tabel met zones.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { fieldCommand } from "../module/screen";
 import { NumField } from "../calc/framework/views/SheetForm";
 import { useTranslation } from "react-i18next";
 import { useCptStore } from "../store/useCptStore";
@@ -18,7 +19,7 @@ function NumberField(props: { label: string; unit: string; value: number | null;
   return (
     <label className="mag-field">
       <span>{props.label}</span>
-      <NumField value={props.value ?? ""} placeholder={props.placeholder} onChange={e => {
+      <NumField min={0} value={props.value ?? ""} placeholder={props.placeholder} onChange={e => {
         if (e.target.value === "" && props.allowEmpty) props.onCommit(null);
         else if (e.target.value !== "" && Number(e.target.value) >= 0) props.onCommit(Number(e.target.value));
       }} />
@@ -32,6 +33,7 @@ export default function MagnetometerView() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cptsMap = useCptStore((s) => s.cpts);
   const activeCptId = useCptStore((s) => s.activeCptId);
+  const doc = useCptStore(s => s.activeDocId);
   const setActive = useCptStore((s) => s.setActive);
   const replaceCpt = useCptStore((s) => s.replaceCpt);
 
@@ -152,7 +154,10 @@ export default function MagnetometerView() {
     return <div className="placeholder"><p>{t("none", "Geen van de geopende sonderingen heeft magnetometerkanalen.")}</p></div>;
   }
 
-  const update = (patch: Partial<MagSettings>) => replaceCpt(withMagSettings(cpt, { ...settings, ...patch }));
+  const update = (patch: Partial<MagSettings>) => {
+    const next = withMagSettings(cpt, { ...settings, ...patch });
+    if (!fieldCommand(doc, "cpt.update", { id: cpt.id, changes: {metadata: next.metadata} })) replaceCpt(next);
+  };
   const zoomTo = (top: number, bottom: number) => {
     const span = Math.max(bottom - top, 0.5) * 3;
     setZoom(clampZoom(depthMax / span));
@@ -227,7 +232,7 @@ export default function MagnetometerView() {
         {data.total && (
           <section>
             <h4>{t("settings.title", "Instellingen")}</h4>
-            <div className="mag-fields">
+            <div className="mag-fields" key={cpt.id}>
               <NumberField label={t("settings.backgroundFrom", "Achtergrond van")} unit="m" value={settings.backgroundFrom} allowEmpty placeholder={t("settings.start", "begin")} onCommit={(v) => update({ backgroundFrom: v })} />
               <NumberField label={t("settings.backgroundTo", "Achtergrond tot")} unit="m" value={settings.backgroundTo} allowEmpty placeholder={t("settings.end", "eind")} onCommit={(v) => update({ backgroundTo: v })} />
               <NumberField label={t("settings.anomaly", "Drempel afwijking")} unit="nT" value={settings.anomalyThreshold} onCommit={(v) => update({ anomalyThreshold: v ?? settings.anomalyThreshold })} />

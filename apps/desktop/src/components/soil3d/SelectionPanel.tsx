@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { NumField } from "../../calc/framework/views/SheetForm";
 import { useTranslation } from "react-i18next";
 import { autoCptRadius } from "./scene";
 import type { SoilModel } from "./soilModel";
@@ -15,27 +15,15 @@ function CptDiameterField({ model }: { model: SoilModel }) {
   const value = useSoil3DStore((s) => s.cptDiameter);
   const set = useSoil3DStore((s) => s.set);
   const fmt = (v: number | null) => (v === null ? "" : v.toLocaleString(i18n.language, { maximumFractionDigits: 2, useGrouping: false }));
-  const [text, setText] = useState(fmt(value));
-  // Alleen van buitenaf bijwerken; tijdens het typen ("1," of "1.") de tekst laten staan.
-  useEffect(() => setText((cur) => {
-    const parsed = Number(cur.replace(",", "."));
-    if (value === null) return parsed > 0 ? "" : cur;
-    return parsed === value ? cur : fmt(value);
-  }), [value]);
   const auto = (2 * autoCptRadius(model)).toLocaleString(i18n.language, { maximumFractionDigits: 1 });
-  const commit = (raw: string) => {
-    const v = Number(raw.replace(",", "."));
-    if (!raw.trim() || !(v > 0)) { set({ cptDiameter: null }); setText(""); return; }
-    const d = Math.min(50, Math.round(v * 100) / 100);
-    set({ cptDiameter: d });
-    setText(fmt(d));
-  };
   return (
     <label>
       <span>{t("model3d.cptDiameter", "Diameter")}</span>
-      <input type="text" inputMode="decimal" value={text} placeholder={`${t("model3d.auto", "Automatisch")} (${auto})`}
-        onChange={(e) => { setText(e.target.value); const v = Number(e.target.value.replace(",", ".")); if (v > 0) set({ cptDiameter: Math.min(50, v) }); }}
-        onBlur={(e) => commit(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") commit((e.target as HTMLInputElement).value); }} />
+      <NumField value={fmt(value)} placeholder={`${t("model3d.auto", "Automatisch")} (${auto})`}
+        onChange={e => {
+          const v = Number(e.target.value);
+          set({ cptDiameter: v > 0 ? Math.min(50, Math.round(v * 100) / 100) : null });
+        }} />
       <output>m</output>
     </label>
   );

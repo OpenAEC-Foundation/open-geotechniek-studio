@@ -9,7 +9,7 @@ import type { PileInput, PileResult } from "../../modules/pile-bearing-capacity/
 import { runCommand } from "../../../module/screen";
 
 vi.mock("../../../utils/platform", () => ({ IS_TAURI: false }));
-vi.mock("../../../module/screen", () => ({ runCommand: vi.fn() }));
+vi.mock("../../../module/screen", () => ({ runCommand: vi.fn(), fieldCommand: () => false }));
 vi.mock("../../modules/pile-bearing-capacity/ui/VisualPanel", () => ({
   VisualPanel: ({ input, onChange }: PanelProps<PileInput, PileResult>) =>
     <button onClick={() => onChange?.({ ...input, pileToeNap: -20 })}>Paalpunt verschuiven</button>,
@@ -98,6 +98,7 @@ it('toont per paalmaat het kortste puntniveau dat de zoekband haalt, met spreidi
  expect(stored().capacityTable!.targetKn).toEqual({minKn:300,maxKn:600});
  expect(screen.getByRole('alert')).toHaveTextContent(/bovengrens moet boven de ondergrens/);
  fireEvent.change(screen.getByLabelText('Bovengrens [kN]'),{target:{value:'200000'}});
+ fireEvent.blur(screen.getByLabelText('Bovengrens [kN]'));
  expect(stored().capacityTable!.targetKn).toEqual({minKn:100000,maxKn:200000});
  expect(screen.queryByRole('alert')).toBeNull();
  expect(within(screen.getByRole('table',{name:'Puntniveau per paalmaat en sondering'})).getAllByText('niet gehaald')).toHaveLength(4);

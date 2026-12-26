@@ -17,6 +17,7 @@ import BoreRibbonGroup from "../boorstaat/BoreRibbonGroup";
 import DigitizeRibbonButton from "../digitaliseren/DigitizeRibbonButton";
 
 export default function SondeerbedrijfTab() {
+  const doc = useCptStore(s => s.activeDocId);
   const cptsMap = useCptStore((s) => s.cpts);
   const projectMeta = useCptStore((s) => s.projectMeta);
   const replaceCpt = useCptStore((s) => s.replaceCpt);
@@ -29,6 +30,7 @@ export default function SondeerbedrijfTab() {
   const [company, setCompany] = useState("");
   const [broOpen, setBroOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  useEffect(() => { setBroOpen(false); setEditing(false); }, [doc]);
   const editCount = cpts.reduce((n, c) => n + editLogOf(c).edits.length, 0), editedCpts = cpts.filter((c) => editLogOf(c).edits.length).length;
   useEffect(() => {
     const refresh = () => void loadProfile().then((p) => setCompany(p.name));

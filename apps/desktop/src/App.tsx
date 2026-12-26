@@ -598,7 +598,7 @@ function App() {
       <ProjectSettingsDialog open={projectSettingsOpen} onClose={() => setProjectSettingsOpen(false)} />
       <AiDialog />
       <CompanyDialogHost />
-      <BoreEditorHost />
+      <BoreEditorHost key={activeDocId} />
       <DigitizeHost />
       <DissipationHost />
       <GroundCameraHost />

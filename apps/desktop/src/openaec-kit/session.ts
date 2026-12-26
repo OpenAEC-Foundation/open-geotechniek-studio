@@ -6,6 +6,7 @@
 import { chooseFile, downloaded, inApp, readDocument, saveDocument, type Opened } from "./file";
 import { as, hostFor, type Files } from "./host";
 import { newId } from "./ids";
+import { draftsIn, dropDrafts, giveDrafts, holdDrafts, ofDraft } from "./draft";
 
 export type Params = Record<string, unknown>;
 /** A person at the screen may get a window, such as the one to choose a file. An assistant or a script gets an answer. */
@@ -69,11 +70,11 @@ export interface Options {
   tabs?: boolean;
   /** Ask the person whether the unsaved changes of the document in front may go. "Save" runs `file.save` and then says yes. */
   mayDrop: () => Promise<boolean>;
-  /** The screen keeps something the person did for a moment before it gives the command, such as a drag or half typed text:
-   * give those commands now, with `await execute(…)`. It is awaited before every command of an assistant (`id`), before the app
-   * goes on with a document of one (`document.continue`) and before the window closes (`file.close`), and once more when a
-   * command came in between: give none when nothing waits. When it fails, that does not go on. A command of the person the
-   * app does itself. */
+  /** The screen keeps something the person did for a moment before it gives the command, such as a drag: give it now, with
+   * `await execute(…)`. What is typed in a field goes by itself (draft.ts). It is awaited before every command of an
+   * assistant (`id`), before the app goes on with a document of one (`document.continue`) and before the window closes
+   * (`file.close`), and once more when a command came in between: give none when nothing waits. When it fails, that does
+   * not go on. A command of the person the app does itself. */
   before?: (id: string) => Promise<unknown>;
   /** Tell the person that something went wrong, or what happened. The message is in English; `about` says which one it is
    * when it comes from here, for an app that has more languages. */
@@ -150,6 +151,7 @@ export const getState = () => state;
 
 function tell() {
   if (doc !== told && mover === "assistant") swaps++;
+  if (doc !== told && told) dropDrafts();
   told = doc;
   doc.name = options.name?.() ?? "";
   if (!docs.includes(doc) && (doc.path || doc.now !== doc.saved)) docs.push(doc);
@@ -190,6 +192,60 @@ function inTurn<T>(work: () => Promise<T>, by: By = "person"): Promise<T> {
   return done;
 }
 
+/** The commands of drafts (draft.ts) that are still at work, with whether the window does it, and how many the document did not
+ * take: the person heard that. */
+const typed = new Map<Promise<void>, boolean>();
+let refused = 0;
+function track(command: unknown, inWindow: boolean) {
+  const one: Promise<void> = Promise.resolve(command)
+    .then(() => {}, () => void refused++)
+    .finally(() => typed.delete(one));
+  typed.set(one, inWindow);
+}
+
+/** The ones that a command of the window waits for: it can come from another one of the window, that waits for it. */
+const inDocument = () => [...typed].flatMap(([one, inWindow]) => (inWindow ? [] : one));
+
+/** Give what the person is still typing, and wait for all that they typed. */
+async function finishDrafts(these = () => [...typed.keys()]) {
+  const more = giveDrafts();
+  await Promise.all([...these(), ...more.map((one) => Promise.resolve(one).catch(() => refused++))]);
+}
+
+let beforeThis = false;
+/** For who takes its turn now: what was typed until now belongs to the document that is still on the screen. */
+function draftsFirst() {
+  // The command of a draft comes here too.
+  const already = beforeThis;
+  beforeThis = true;
+  try {
+    giveDrafts();
+  } finally {
+    beforeThis = already;
+  }
+}
+
+/** The text of a file, for who has the turn. The person works on meanwhile, and that is for the document on the screen: it
+ * goes in here, before everyone who waits. */
+async function reading(path: string, by: By): Promise<string | undefined> {
+  holdDrafts(true);
+  // When this fails, opening it fails too, and says why.
+  const file = downloaded(path) ?? (await readDocument(path, by).catch(() => undefined));
+  for (;;) {
+    const [waiting, none] = [turn, Promise.resolve()];
+    turn = none;
+    holdDrafts(false);
+    draftsFirst();
+    const mine = turn;
+    turn = waiting;
+    if (mine === none) break;
+    holdDrafts(true);
+    await mine;
+  }
+  mover = by;
+  return file;
+}
+
 let line: Promise<unknown> = Promise.resolve();
 /** What an assistant asks starts in the order it was asked, each after all that the person did until then: `work` takes its
  * turn right away. It gets the text of the file at `path`, read before the last look at the screen: that can take a while. */
@@ -205,6 +261,7 @@ async function afterPerson<T>(id: string, path: string | null, by: By, work: (fi
         file = downloaded(path) ?? (await readDocument(path, by).catch(() => undefined));
         read = there;
       }
+      await finishDrafts();
       await options.before?.(id);
     }
     // Not the promise itself: the next one waits for the turn of this one, not for a command that runs beside the others.
@@ -217,6 +274,7 @@ async function afterPerson<T>(id: string, path: string | null, by: By, work: (fi
 /** Start with an empty document. */
 export async function startSession(with_: Options): Promise<void> {
   options = with_;
+  draftsIn(() => doc?.id);
   await inTurn(async () => {
     docs = [];
     await options.module.create();
@@ -267,13 +325,17 @@ export const goOn = (kept: { path: string | null; chosen: boolean } | (Kept & Pa
 /** Whether the window may close: the person is asked about every document with unsaved work, with that one in front. */
 export async function mayClose(): Promise<boolean> {
   const mayGo = new Map<Doc, string>();
+  const was = refused;
   for (;;) {
     try {
       // What an assistant asked already is work too.
       for (let seen, asked; seen !== turn || asked !== line; ) {
         await (asked = line);
         await (seen = turn);
+        await finishDrafts();
         await options.before?.("file.close");
+        // It would be gone before the person can read why.
+        if (refused !== was) return false;
       }
     } catch (error) {
       options.say(String(error instanceof Error ? error.message : error), true);
@@ -369,7 +431,10 @@ async function open(path: string, by: By, file?: string) {
 
 /** Show a document that is not in a file, such as one of a server. `saved` says that it is kept there, so nothing is unsaved.
  * Gives the id of the document in `getState`. */
-export function openText(text: string, kind: string, saved = false): Promise<string> {
+export async function openText(text: string, kind: string, saved = false): Promise<string> {
+  giveDrafts();
+  for (let seen; seen !== turn; ) await (seen = turn);
+  draftsFirst();
   return inTurn(async () => {
     await orPutBack(async () => {
       await options.module.open(plain(text), kind);
@@ -386,6 +451,9 @@ export function openText(text: string, kind: string, saved = false): Promise<str
  * has a file, also when it got one meanwhile, is only saved when that file is. */
 export async function saveElsewhere<T>(kind: string, work: (text: string, id: string, now: string) => Promise<T>): Promise<T> {
   const seenAt = swaps;
+  giveDrafts();
+  for (let seen; seen !== turn; ) await (seen = turn);
+  draftsFirst();
   const [of, now, text] = await inTurn(async () => {
     if (swaps !== seenAt) throw new Told("Another document is in front now. Nothing was done.", "tab");
     return [doc, doc.now, await options.module.write(kind)] as const;
@@ -428,6 +496,7 @@ async function takeBack(from: string[], to: string[]) {
   to.push(doc.now);
   doc.now = before;
   doc.last.of = "";
+  dropDrafts();
   tell();
   return null;
 }
@@ -509,7 +578,12 @@ const AGAIN = Symbol();
 /** The one way in for everything the app does. */
 export async function execute(id: string, params: Params = {}, by: By = "person"): Promise<unknown> {
   if (by === "assistant") return afterPerson(id, id === "file.open" ? text(params.path) : null, by, (file) => give(id, params, by, file));
-  return give(id, params, by);
+  // What is still being typed goes first.
+  const typing = ofDraft();
+  giveDrafts();
+  const done = give(id, params, by);
+  if (typing) track(done, handlers.has(id));
+  return done;
 }
 
 async function give(id: string, params: Params, by: By, file?: string): Promise<unknown> {
@@ -525,11 +599,14 @@ async function give(id: string, params: Params, by: By, file?: string): Promise<
   let given = text(params.path);
   const discard = params.discard === true;
   const opens = id === "file.new" || id === "file.open" || id === "document.select" || !!command.newDocument;
+  const [rightAway, typing] = [beforeThis, ofDraft()];
   const seenAt = swaps;
   const moved = () => by === "person" && !opens && (command.changes || !!format || /^(file|edit)\./.test(id)) && swaps !== seenAt;
   for (;;) {
     // The commands before this one come first: the question is about what they leave. An assistant waited for them already.
-    for (let seen; !handler && by === "person" && seen !== turn; ) await (seen = turn);
+    for (let seen; !handler && by === "person" && !rightAway && seen !== turn; ) await (seen = turn);
+    // A handler works on the document as it is, so with what the person typed.
+    while (handler && !typing && inDocument().length) await finishDrafts(inDocument);
     if (!handler && moved()) throw new Told("Another document is in front now. Nothing was done.", "tab");
     // What a person has to choose or answer is outside the turn, so nobody waits for that.
     const asked = doc;
@@ -555,6 +632,7 @@ async function give(id: string, params: Params, by: By, file?: string): Promise<
     const allowed = Object.fromEntries(Object.entries(all).filter(([name, value]) => value !== undefined && (name !== "overwrite" || command.params.properties?.overwrite)));
     if (handler) return (await handler(allowed, by, hostFor(by, overwrite, openFiles))) ?? null;
 
+    if (by === "person") draftsFirst();
     const answer = await inTurn(async () => {
       // While the person chose a file or answered, another document can have come to the front.
       if ((doc !== asked && waited && id !== "file.new" && id !== "file.open" && !command.newDocument) || moved()) throw new Told("Another document is in front now. Nothing was done.", "tab");
@@ -573,7 +651,9 @@ async function give(id: string, params: Params, by: By, file?: string): Promise<
           await front(docs[Number(params.index)]);
           return null;
         case "file.open":
-          return open(given!, by, file ?? downloaded(given!));
+          file ??= await reading(given!, by);
+          if (drops && !discard && doc.now !== before && doc.now !== doc.saved) return AGAIN;
+          return open(given!, by, file);
         case "file.save":
         case "file.saveAs":
           if (!given && !doc.path) return AGAIN;

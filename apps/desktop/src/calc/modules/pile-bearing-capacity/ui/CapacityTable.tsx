@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
-import {usePendingEdit} from '../../../../hooks/usePendingEdit';
+import {useDraft} from '../../../../openaec-kit/useDraft';
 import {useTranslation} from 'react-i18next';
 import type {Cpt} from '../../../../types/cpt';
 import type {PileInput} from '../types';
@@ -83,10 +83,22 @@ function Settings({input,cpts,config,update}:{input:PileInput;cpts:Map<string,Cp
  const step=sorted.length>1?Math.abs(sorted[0]-sorted[1]):.5;
  const [range,setRange]=useState({from:levelText(sorted[0]),to:levelText(sorted[sorted.length-1]),step:levelText(step)});
  const [list,setList]=useState(()=>config.toeNaps.map(levelText).join('\n'));
- const [min,setMin]=useState(String(config.targetKn.minKn)),[max,setMax]=useState(String(config.targetKn.maxKn));
- const extraKey=config.targetsKn.join('; ');
- const [extra,setExtra]=useState(extraKey);
- useEffect(()=>setExtra(extraKey),[extraKey]);
+ const {minKn,maxKn}=config.targetKn;
+ // De twee grenzen horen bij elkaar. De eerste mag tijdelijk boven de tweede liggen.
+ const target=useDraft({
+  of:'targetKn',shown:`${minKn};${maxKn}`,
+  valid:text=>{
+   const [a,b]=text.split(';');
+   return [a,b].every(v=>v.trim()!==''&&!/[.,]$/.test(v.trim())&&Number.isFinite(num(v)))&&num(a)>=0&&num(b)>num(a);
+  },
+  commit:text=>{const [minKn,maxKn]=text.split(';').map(num);update({targetKn:{minKn,maxKn}});},
+ });
+ const [min,max]=target.value.split(';');
+ const extra=useDraft({
+  of:'targetsKn',shown:config.targetsKn.join('; '),
+  valid:text=>{try{parseTargets(text);return !/[.,](?:\s|;|$)/.test(text);}catch{return false;}},
+  commit:text=>update({targetsKn:parseTargets(text)}),
+ });
  const [error,setError]=useState('');
  const typeName=(id:string)=>{const type=getPileType(id),shown=type?applyStandard(type,input.standard)??type:undefined;return shown?pileTypeName(shown):id;};
  const typeOptions=comparableTypes(input).filter(o=>!config.extraTypes.some(x=>x.pileTypeId===o.id));
@@ -104,23 +116,18 @@ function Settings({input,cpts,config,update}:{input:PileInput;cpts:Map<string,Cp
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [levelsKey]);
  const tryApply=(fn:()=>void)=>{try{fn();setError('');}catch(e){setError(e instanceof Error?e.message:String(e));}};
- const extraEdit=usePendingEdit(()=>{
-  if(extra!==extraKey && !/[.,](?:\s|;|$)/.test(extra))tryApply(()=>update({targetsKn:parseTargets(extra)}));
- });
  const lo=num(min),hi=num(max);
  const targetError=!Number.isFinite(lo)||!Number.isFinite(hi)||lo<0?t('target.notNumber','Vul de onder- en bovengrens in als getal in kN.'):hi<=lo?t('target.inverted','De bovengrens moet boven de ondergrens liggen; de tabel rekent nog met de vorige band.'):'';
- const applyTarget=(a:string,b:string)=>{const lo=num(a),hi=num(b);if(Number.isFinite(lo)&&Number.isFinite(hi)&&lo>=0&&hi>lo)update({targetKn:{minKn:lo,maxKn:hi}});};
  return <div className="capacity-settings">
   <fieldset className="capacity-target"><legend>{t('target.legend','Gezocht draagvermogen Rc;net;d')}</legend>
-   <div className="capacity-target-row">
-    <label>{t('target.lower','Ondergrens [kN]')}<input inputMode="decimal" value={min} onChange={e=>{setMin(e.target.value);applyTarget(e.target.value,max);}} /></label>
+   <div className="capacity-target-row" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))target.onBlur();}}>
+    <label>{t('target.lower','Ondergrens [kN]')}<input inputMode="decimal" {...target} value={min} onBlur={undefined} onChange={e=>target.onChange(e.target.value+";"+max)} /></label>
     <span aria-hidden="true">–</span>
-    <label>{t('target.upper','Bovengrens [kN]')}<input inputMode="decimal" value={max} onChange={e=>{setMax(e.target.value);applyTarget(min,e.target.value);}} /></label>
+    <label>{t('target.upper','Bovengrens [kN]')}<input inputMode="decimal" {...target} value={max} onBlur={undefined} onChange={e=>target.onChange(min+";"+e.target.value)} /></label>
    </div>
    {targetError?<p role="alert" className="capacity-grid-error">{targetError}</p>
     :<p>{t('target.hint','De keuzetabel zoekt per maat de kortste paal die de ondergrens haalt. Boven de bovengrens is de maat ruim.')}</p>}
-   <label className="capacity-target-extra">{t('target.extra','Meer draagvermogens voor het overzicht [kN]')}<input inputMode="decimal" placeholder={t('target.extraPlaceholder','bijv. 160; 280')} value={extra} onChange={e=>{extraEdit.mark();setExtra(e.target.value);}}
-    onBlur={extraEdit.apply} onKeyDown={e=>{if(e.key==='Enter')extraEdit.apply();}} /></label>
+   <label className="capacity-target-extra">{t('target.extra','Meer draagvermogens voor het overzicht [kN]')}<input inputMode="decimal" placeholder={t('target.extraPlaceholder','bijv. 160; 280')} {...extra} /></label>
   </fieldset>
   <fieldset><legend>{t('sizes.legend','Paalmaten')}</legend>
    <label>{t('sizes.label','Paalmaten [mm]')}<input value={sizes} onChange={e=>setSizes(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')tryApply(()=>update({sizesMm:parseSizes(sizes)}));}} /></label>

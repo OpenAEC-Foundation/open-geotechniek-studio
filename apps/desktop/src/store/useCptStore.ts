@@ -1,4 +1,4 @@
-import { commitPendingEdits } from "../hooks/usePendingEdit";
+import { dropDrafts, giveDrafts } from "../openaec-kit/draft";
 import { publicDataFetch as fetch } from "../utils/publicDataFetch";
 import type { Diagnostic } from "../validation/report";
 import { readSourceFile } from "../utils/sourceEncoding";
@@ -213,13 +213,10 @@ interface DocStore {
 
 // ── Helpers ───────────────────────────────────────────
 
-/** Rond de invoer af voor een lokale opdracht of tabwissel. */
-export function commitDraft() {
-  if (typeof document !== "undefined") {
-    const field = document.activeElement;
-    if (field instanceof HTMLElement && field.matches("[data-commit-draft]")) field.blur();
-  }
-  commitPendingEdits();
+/** De store kan een ander tabblad al tonen vóór de sessie het vooraan zet. */
+function leaveDocument() {
+  giveDrafts();
+  dropDrafts();
 }
 
 function deriveFromActive(documents: AppDocument[], activeDocId: string | null) {
@@ -327,7 +324,7 @@ export const useCptStore = create<DocStore>((set, get) => ({
   },
 
   setActiveDoc(id) {
-    if (id !== get().activeDocId) commitDraft();
+    if (id !== get().activeDocId) leaveDocument();
     set((s) => {
       const documents = s.documents;
       const derived = deriveFromActive(documents, id);
@@ -342,7 +339,7 @@ export const useCptStore = create<DocStore>((set, get) => ({
   },
 
   closeDoc(id) {
-    if (id === get().activeDocId) commitDraft();
+    if (id === get().activeDocId) leaveDocument();
     set((s) => {
       const documents = s.documents.filter((d) => d.id !== id);
       let activeDocId = s.activeDocId;
@@ -764,7 +761,7 @@ export async function loadCptFromContent(
 
 export function loadCptSnapshot(cpt:Cpt,filename:string,path?:string):Cpt {
   let createdDoc: CptDocument | null = null;
-  commitDraft();
+  leaveDocument();
   useCptStore.setState((s) => {
     const doc: CptDocument = {
       kind: "cpt",
@@ -800,7 +797,7 @@ export async function loadBoreFromContent(
 ): Promise<Bore> {
   const bore = looksLikeGefBore(xml) ? parseGefBore(xml, filename) : parseBhrgtXml(xml, filename);
   if(diagnostics.length)bore.metadata.extra={...bore.metadata.extra,"Brondecodering":JSON.stringify(diagnostics)};
-  commitDraft();
+  leaveDocument();
   useCptStore.setState((s) => {
     const doc: BoreDocument = {
       kind: "bore",
@@ -844,7 +841,7 @@ export async function loadGwpFromContent(
       }),
     );
   }
-  commitDraft();
+  leaveDocument();
   useCptStore.setState((s) => {
     const doc: GwpDocument = {
       kind: "gwp",
@@ -1116,7 +1113,7 @@ export const openProjectFromContent = (content: string, filename: string) => ope
  * Used by the Backstage "New" item.
  */
 export function newProjectDocument(): void {
-  commitDraft();
+  leaveDocument();
   useCptStore.setState((s) => {
     // Inherit author from the previous default if any project was active.
     const prevActive = s.documents.find((d) => d.id === s.activeDocId);
@@ -1289,7 +1286,7 @@ export async function mergeIntoNewProject(
   const { cpt: cptPlatform } = await import("../utils/platform");
   const newCpt = await cptPlatform.parse(newCptContent, newCptFilename);
   let createdDoc: ProjectDocument | null = null;
-  commitDraft();
+  leaveDocument();
   useCptStore.setState((s) => {
     // Locate the existing standalone CPT doc.
     const existingDoc = s.documents.find(

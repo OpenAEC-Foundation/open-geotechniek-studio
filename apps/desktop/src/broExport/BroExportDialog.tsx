@@ -1,7 +1,9 @@
 // Exportscherm BRO-XML: per sondering de aanvullende gegevens invullen, zien wat nog ontbreekt
 // en het registratieverzoek opslaan. De aanvullingen worden bij de sondering in het project bewaard.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { usePendingEdit } from "../hooks/usePendingEdit";
+import { useDraft } from "../openaec-kit/useDraft";
+import { fieldCommand } from "../module/screen";
+import { NumField } from "../calc/framework/views/SheetForm";
 import { createPortal } from "react-dom";
 import Modal from "../components/Modal";
 import { useCptStore } from "../store/useCptStore";
@@ -28,7 +30,15 @@ const toNumber = (text: string): number | undefined => {
   return Number.isFinite(value) ? value : undefined;
 };
 
+function TextInput({ name, value, commit, placeholder, label }: {
+  name: string; value: string; commit: (text: string) => void; placeholder?: string; label?: string;
+}) {
+  const field = useDraft({ of: name, shown: value, commit });
+  return <input {...field} aria-label={label} placeholder={placeholder} maxLength={200} />;
+}
+
 export default function BroExportDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const doc = useCptStore(s => s.activeDocId);
   const cptsMap = useCptStore((s) => s.cpts);
   const replaceCpt = useCptStore((s) => s.replaceCpt);
   const cpts = useMemo(() => Array.from(cptsMap.values()), [cptsMap]);
@@ -72,13 +82,14 @@ export default function BroExportDialog({ open, onClose }: { open: boolean; onCl
       if (JSON.stringify(readSupplement(updated)) !== JSON.stringify(readSupplement(cpt))) replaceCpt(updated);
     }
   };
-  const edit = usePendingEdit(() => { if (selected) persist([selected]); });
   const close = () => { persist(); onClose(); };
   const update = (patch: Partial<BroCptSupplement>) => {
     if (!selected) return;
-    edit.mark();
     setMessage(null);
-    setDrafts((all) => ({ ...all, [selected.id]: { ...all[selected.id], ...patch } }));
+    const next = { ...drafts[selected.id], ...patch };
+    setDrafts(all => ({ ...all, [selected.id]: next }));
+    const updated = withSupplement(selected, next);
+    if (!fieldCommand(doc, "cpt.update", { id: selected.id, changes: {metadata: updated.metadata} })) replaceCpt(updated);
   };
   const copyToAll = () => {
     if (!draft) return;
@@ -112,11 +123,11 @@ export default function BroExportDialog({ open, onClose }: { open: boolean; onCl
     </label>
   );
   const textField = (field: TextField, label: string, placeholder = "") =>
-    wrap(field, label, <input value={draft?.[field] ?? ""} placeholder={placeholder} maxLength={200} onChange={(e) => update({ [field]: e.target.value })} />);
+    wrap(field, label, <TextInput name={field} value={draft?.[field] ?? ""} placeholder={placeholder} commit={text => update({ [field]: text })} />);
   const dateField = (field: TextField, label: string) =>
     wrap(field, label, <input type="date" max={today} value={draft?.[field] ?? ""} onChange={(e) => update({ [field]: e.target.value || undefined })} />);
   const numberField = (field: NumberField, label: string, hint?: string) =>
-    wrap(field, label, <input type="number" step="any" value={draft?.[field] ?? ""} onChange={(e) => update({ [field]: toNumber(e.target.value) })} />, hint);
+    wrap(field, label, <NumField placeholder="" step="any" value={draft?.[field] ?? ""} onChange={(e) => update({ [field]: toNumber(e.target.value) })} />, hint);
   const select = (field: TextField, label: string, options: readonly { value: string; label: string }[]) => {
     const value = draft?.[field] ?? "", known = options.some((o) => o.value === value);
     return wrap(field, label, (
@@ -167,7 +178,7 @@ export default function BroExportDialog({ open, onClose }: { open: boolean; onCl
           })}
         </aside>
         {selected && draft ? (
-          <div className="bx-form" onBlur={edit.apply}>
+          <div className="bx-form" key={selected.id}>
             <p className="bx-intro">
               Registratieverzoek voor de Basisregistratie Ondergrond, kwaliteitsregime {BRO_CPT_SPEC.qualityRegime}. Wat het bronbestand al gaf, is ingevuld; controleer alles.
               De gegevens blijven bij de sondering in het project bewaard.
@@ -244,7 +255,7 @@ export default function BroExportDialog({ open, onClose }: { open: boolean; onCl
                   <tr key={pair.name}>
                     <td>{pair.label} ({pair.unit === "deg" ? "°" : pair.unit})</td>
                     {(["Before", "After"] as const).map((moment) => (
-                      <td key={moment}><input type="number" step="any" aria-label={`${pair.label} ${moment === "Before" ? "vooraf" : "achteraf"}`}
+                      <td key={moment}><NumField placeholder="" step="any" aria-label={`${pair.label} ${moment === "Before" ? "vooraf" : "achteraf"}`}
                         value={zero[`${pair.name}${moment}`] ?? ""} onChange={(e) => setZero(`${pair.name}${moment}`, e.target.value)} /></td>
                     ))}
                   </tr>
@@ -269,9 +280,9 @@ export default function BroExportDialog({ open, onClose }: { open: boolean; onCl
                   {layers.map((layer, i) => (
                     <tr key={i}>
                       <td>{i + 1}</td>
-                      <td><input type="number" step="any" aria-label={`Bovengrens laag ${i + 1}`} value={Number.isFinite(layer.upperBoundary) ? layer.upperBoundary : ""} onChange={(e) => setLayer(i, { upperBoundary: toNumber(e.target.value) ?? NaN })} /></td>
-                      <td><input type="number" step="any" aria-label={`Ondergrens laag ${i + 1}`} value={Number.isFinite(layer.lowerBoundary) ? layer.lowerBoundary : ""} onChange={(e) => setLayer(i, { lowerBoundary: toNumber(e.target.value) ?? NaN })} /></td>
-                      <td><input aria-label={`Beschrijving laag ${i + 1}`} maxLength={200} value={layer.description} onChange={(e) => setLayer(i, { description: e.target.value })} /></td>
+                      <td><NumField placeholder="" step="any" aria-label={`Bovengrens laag ${i + 1}`} value={Number.isFinite(layer.upperBoundary) ? layer.upperBoundary : ""} onChange={(e) => setLayer(i, { upperBoundary: toNumber(e.target.value) ?? NaN })} /></td>
+                      <td><NumField placeholder="" step="any" aria-label={`Ondergrens laag ${i + 1}`} value={Number.isFinite(layer.lowerBoundary) ? layer.lowerBoundary : ""} onChange={(e) => setLayer(i, { lowerBoundary: toNumber(e.target.value) ?? NaN })} /></td>
+                      <td><TextInput name={`description-${i}`} label={`Beschrijving laag ${i + 1}`} value={layer.description} commit={description => setLayer(i, { description })} /></td>
                       <td><button className="bx-link" onClick={() => update({ removedLayers: layers.length > 1 ? layers.filter((_, n) => n !== i) : undefined })}>Verwijderen</button></td>
                     </tr>
                   ))}

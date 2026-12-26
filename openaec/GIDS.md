@@ -112,8 +112,30 @@ Chrome, die in het programma zit: de gebruiker heeft geen Node nodig.
    `mayClose` staat in `session.ts`. Met tabbladen zet het elk document met niet bewaard werk om de beurt vooraan en roept het `mayDrop`
    aan. Die vraagt dus alleen naar het voorste document: *Opslaan* geeft `file.save` en dan `true`. Het recht `core:window:allow-destroy` hoort erbij.
 
-   **Houdt het scherm iets even vast**, zoals een sleepbeweging of een half getypte tekst die pas later een opdracht wordt? Geef dan bij
-   `startSession` ook `before` mee, en geef daarin die opdrachten alsnog:
+   **Een veld dat pas een opdracht geeft als de persoon klaar is**, dus bij Enter of bij het verlaten van het veld. Neem daarvoor `useDraft` uit
+   `src/openaec-kit/useDraft.ts`, en houd zelf geen half getypte tekst bij in `useState`:
+
+   ```tsx
+   const height = useDraft({
+     of: wall.id,                                                                       // waar het veld over gaat
+     shown: String(wall.height),
+     commit: (text) => runCommand("wall.set", { id: wall.id, height: Number(text) }),    // één opdracht, meteen
+     valid: (text) => Number(text) > 0,                                                 // wat het document aanneemt
+   });
+   return <input {...height} />;
+   ```
+
+   De sessie geeft wat getypt is dan zelf door vóór elke andere opdracht, ook die van een AI, en vóór sluiten en opslaan. Een half getal blijft staan, en
+   vervalt als er een ander document voor komt. Zelf gemaakte velden gingen hierop in vier apps mis: een getypte waarde was weg, of kwam in een ander
+   project. Geef in de opdracht alleen wat er wijzigde, want het document kan nieuwer zijn dan het scherm. Wat `valid` afkeurt, blijft staan zolang
+   iemand typt en vervalt als hij het veld verlaat; zet er dus dezelfde grenzen in als in commands.json. Moet er eerst iets worden opgezocht of berekend,
+   doe dat dan in de opdracht zelf, in de module en niet in een `onCommand` van het venster: op zo'n opdracht wacht een ander tabblad kiezen of opslaan niet. Een getalveld dat alleen tekst teruggeeft, krijgt `onValueChange={height.onChange}`. Een schuif geeft zijn opdracht als hij wordt losgelaten:
+   `<input type="range" {...height} onPointerUp={height.onBlur} onKeyUp={height.onBlur} />`. Zonder React: `newDraft` uit `draft.ts`, met
+   `data-draft` op het veld. Zonder de gedeelde sessie: `draftsIn` zegt welk document voor staat, `giveDrafts()` geef je zelf vóór elke opdracht en bij
+   sluiten, en `dropDrafts()` als er een ander document voor komt. Een venster met een eigen knop *Toepassen* of *Opslaan* heeft dit niet nodig, maar
+   sluit het als er een ander document voor komt.
+
+   **Houdt het scherm iets anders even vast**, zoals een sleepbeweging? Geef dan bij `startSession` ook `before` mee, en geef daarin die opdracht alsnog:
 
    ```ts
    before: async () => { const held = takeHeld(); if (held) await execute(held.id, held.params); }
@@ -121,7 +143,7 @@ Chrome, die in het programma zit: de gebruiker heeft geen Node nodig.
 
    `takeHeld` is van de app: hij geeft wat er wacht en haalt het meteen weg, zodat het niet twee keer gebeurt. Neem `execute` en niet
    `runCommand`, want daar kan de sessie niet op wachten. De sessie roept `before` aan vóór elke opdracht van een AI en in `mayClose`. Zonder dit
-   werkt de AI op een ouder document en verdwijnt het werk van een van de twee. Is er niets te doen, of klopt een half getypt getal nog niet, geef dan geen
+   werkt de AI op een ouder document en verdwijnt het werk van een van de twee. Is er niets te doen, geef dan geen
    opdracht. Een fout uit `before` houdt de opdracht van de AI en het sluiten tegen. Voor een knop van de persoon doe je dit zelf.
 
    **Een opdracht die lang duurt**, zoals een zoektocht van een minuut. Opdrachten gaan om de beurt, dus zonder meer kan intussen niemand iets
@@ -309,7 +331,7 @@ Een voorbeeld is `src/stores/lookStore.ts` in het Tauri-sjabloon van de Blueprin
 - **`jsPDF`, `canvas` en `DOMParser`.** Tekst meten met een canvas werkt niet zonder venster. Een PDF maken kan met `jspdf` of `pdf-lib` met een
   ingebed lettertype. Lees XML met een pakket, niet met `DOMParser`.
 - **Een tekstveld in React dat een opdracht geeft.** Het antwoord komt een moment later, dus de cursor springt naar het eind en van `1.` blijft
-  `1` over. Gebruik `Field` uit `src/openaec-kit/Field.tsx`.
+  `1` over. Gebruik `Field` uit `src/openaec-kit/Field.tsx` voor een opdracht bij elke toets, en `useDraft` voor een opdracht als de persoon klaar is.
 - **`crypto.randomUUID`.** Die is er niet op een gewoon `http`-adres. Gebruik `newId()`.
 - **`window.open`.** Die doet niets in een Tauri-app. Een rapport in een eigen venster werkt dus alleen in de browser; laat de knop in de app
   het rapport opslaan of in de app tonen.

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { usePendingEdit } from "../../hooks/usePendingEdit";
+import { fieldCommand } from "../../module/screen";
+import { useDraft } from "../../openaec-kit/useDraft";
 import { boresOf } from "../../boorstaat/boreStore";
 
 import { useCptStore } from "../../store/useCptStore";
@@ -141,6 +142,7 @@ export default function ReportPreview() {
   // sondering) gelden ze alleen voor het rapport van deze sessie.
   const reportTexts = (inProject ? projectMeta.report_texts : sections.reportTexts) ?? {};
   const setReportText = (key: ReportTextKey, value: string) => {
+    if (inProject && fieldCommand(activeDocId, "project.update", { [key]: value })) return;
     if (inProject) setProjectMeta({ report_texts: { ...useCptStore.getState().projectMeta.report_texts, [key]: value } });
     else setSections((s) => ({ ...s, reportTexts: { ...s.reportTexts, [key]: value } }));
   };
@@ -390,9 +392,8 @@ function ReportTextField({
   onCommit: (value: string) => void;
   onSample: () => void;
 }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const edit = usePendingEdit(() => { if (draft !== null && draft !== value) onCommit(draft); });
-  const hasText = (draft ?? value).trim().length > 0;
+  const field = useDraft({ of: label, shown: value, commit: onCommit });
+  const hasText = field.value.trim().length > 0;
   return (
     <div className="report-text-field">
       <div className="report-text-head">
@@ -407,17 +408,10 @@ function ReportTextField({
           {sampleLabel}
         </button>
       </div>
-      <textarea data-commit-draft
+      <textarea {...field}
         aria-label={label}
         rows={4}
-        value={draft ?? value}
         disabled={disabled}
-        onChange={(e) => { edit.mark(); setDraft(e.target.value); }}
-        onBlur={() => {
-          edit.cancel();
-          if (draft !== null && draft !== value) onCommit(draft);
-          setDraft(null);
-        }}
       />
     </div>
   );

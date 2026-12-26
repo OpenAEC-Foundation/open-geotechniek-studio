@@ -1,3 +1,4 @@
+import { fieldCommand } from "../../../module/screen";
 import { NumField } from "../../../calc/framework/views/SheetForm";
 import { useSubsurfaceStore } from "./store";
 import { aquifers } from "./regis";
@@ -21,7 +22,10 @@ const range = (vs: (number | null)[]) => { const v = vs.filter((x): x is number 
 /** Grondwaterstanden: freatisch en stijghoogte per pakket, in te vullen of over te nemen uit de peilbuizen. */
 export function GroundwaterLevels({ docId }: { docId: string }) {
   const data = useSubsurfaceStore((s) => s.byDoc.get(docId) ?? null);
-  const setGroundwater = useSubsurfaceStore((s) => s.setGroundwater);
+  const write = useSubsurfaceStore((s) => s.setGroundwater);
+  const setGroundwater = (id: string, groundwater: Parameters<typeof write>[1]) => {
+    if (!fieldCommand(id, "subsurface.update", {changes: {groundwater}})) write(id, groundwater);
+  };
   const gw = data?.groundwater ?? { phreaticNap: null, heads: [], source: null };
   const packs = data?.regis ? aquifers(data.regis) : [];
   const nHeads = packs.length > 0 ? Math.min(packs.length, 3) : 2;

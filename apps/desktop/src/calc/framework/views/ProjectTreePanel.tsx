@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCalculationsStore } from "../store";
-import { usePendingEdit } from "../../../hooks/usePendingEdit";
+import { fieldCommand } from "../../../module/screen";
+import { useDraft } from "../../../openaec-kit/useDraft";
 import { useCptStore } from "../../../store/useCptStore";
 import { getCalcModule } from "../registry";
 import type { CalculationInstance } from "../types";
@@ -41,13 +42,15 @@ export function ProjectTreePanel({ onAddClick }: Props) {
   const update = useCalculationsStore((s) => s.updateCalculation);
 
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [draftName, setDraftName] = useState("");
-
-  const rename = usePendingEdit(() => {
-    const name = draftName.trim();
-    if (activeDocId && renaming && name && name !== list.find(c => c.id === renaming)?.name) {
-      update(activeDocId, renaming, { name });
-    }
+  const rename = useDraft({
+    of: renaming,
+    shown: list.find(c => c.id === renaming)?.name ?? "",
+    valid: text => !!text.trim(),
+    commit: text => {
+      if (!activeDocId || !renaming) return;
+      const name = text.trim();
+      if (!fieldCommand(activeDocId, "calculation.update", { id: renaming, name })) update(activeDocId, renaming, { name });
+    },
   });
 
   if (!activeDocId) {
@@ -100,25 +103,18 @@ export function ProjectTreePanel({ onAddClick }: Props) {
                   {isRenaming ? (
                     <input
                       autoFocus
-                      value={draftName}
-                      onChange={(e) => { rename.mark(); setDraftName(e.target.value); }}
-                      onBlur={() => {
-                        rename.apply();
-                        setRenaming(null);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-                        if (e.key === "Escape") { rename.cancel(); setRenaming(null); }
+                      {...rename}
+                      onBlur={() => { rename.onBlur(); setRenaming(null); }}
+                      onKeyDown={e => {
+                        rename.onKeyDown(e);
+                        if (e.key === "Enter" || e.key === "Escape") setRenaming(null);
                       }}
                     />
                   ) : (
                     <button
                       className="calc-tree-item"
                       onClick={() => navigate(c.id, mod?.table ? "table" : "sheet")}
-                      onDoubleClick={() => {
-                        setRenaming(c.id);
-                        setDraftName(c.name);
-                      }}
+                      onDoubleClick={() => setRenaming(c.id)}
                       title={`${mod ? moduleName(mod) : c.moduleId} — ${c.updatedAt}`}
                     >
                       <span className="calc-tree-item-name">{c.name}</span>

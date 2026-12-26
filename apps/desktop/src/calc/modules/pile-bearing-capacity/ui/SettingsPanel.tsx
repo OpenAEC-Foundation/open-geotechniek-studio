@@ -1,7 +1,7 @@
 // Instellingen van een paaldraagvermogenberekening: paalfactoren (tabel of
 // projectwaarde), partiële factoren en de standaardreeksen die de invoer en
 // de draagvermogentabel aanbieden. Alles wordt bij deze berekening bewaard.
-import { useDraftInput } from "../../../../hooks/usePendingEdit";
+import { useDraft } from "../../../../openaec-kit/useDraft";
 import { useTranslation } from "react-i18next";
 import type { PanelProps } from "../../../framework/types";
 import { Hint, NumberInput, Row, Section } from "../../../framework/views/SheetForm";
@@ -33,18 +33,26 @@ export const parseRectList = (text: string): Array<[number, number]> => {
 /** Tekstveld voor een reeks doorsneden a × b, toegepast bij Enter of verlaten. */
 function RectField({ label, value, onApply }: { label: string; value: ReadonlyArray<readonly [number, number]>; onApply: (v: Array<[number, number]>) => void }) {
   const shown = value.map(([a, b]) => rectText(a, b)).join(" ");
-  const field = useDraftInput(shown, text => {
-    const tokens = text.split(/[;\s]+/).filter(Boolean);
-    if (tokens.length && tokens.every(token => parseRectList(token).length)) onApply(parseRectList(text));
+  const field = useDraft({
+    of: label, shown: shown,
+    valid: text => {
+      const tokens = text.split(/[;\s]+/).filter(Boolean);
+      return tokens.length > 0 && tokens.every(token => parseRectList(token).length);
+    },
+    commit: text => onApply(parseRectList(text)),
   });
   return <input aria-label={label} {...field} />;
 }
 
 /** Tekstveld voor een reeks getallen, toegepast bij Enter of verlaten. */
 function ListField({ label, value, onApply }: { label: string; value: number[]; onApply: (v: number[]) => void }) {
-  const field = useDraftInput(value.map(sizeText).join(" "), text => {
-    const tokens = text.split(/[;\s]+/).filter(Boolean);
-    if (tokens.length && tokens.every(token => !/[.,]$/.test(token) && parseList(token).length)) onApply(parseList(text));
+  const field = useDraft({
+    of: label, shown: value.map(sizeText).join(" "),
+    valid: text => {
+      const tokens = text.split(/[;\s]+/).filter(Boolean);
+      return tokens.length > 0 && tokens.every(token => !/[.,]$/.test(token) && parseList(token).length);
+    },
+    commit: text => onApply(parseList(text)),
   });
   return <input aria-label={label} {...field} />;
 }

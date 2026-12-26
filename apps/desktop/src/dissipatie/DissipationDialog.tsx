@@ -1,5 +1,7 @@
 // Scherm met de dissipatietests van de actieve sondering: per test de grafiek, de invoer en de uitkomst.
 import { useEffect, useMemo, useState } from "react";
+import { fieldCommand } from "../module/screen";
+import { NumField } from "../calc/framework/views/SheetForm";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import Modal from "../components/Modal";
@@ -73,18 +75,11 @@ export function pickGefDissipation(cpt: Cpt, t: (key: string, nl: string, vars?:
 function NumberField({ label, unit, value, placeholder, onChange, hint }: {
   label: string; unit?: string; value: number | undefined; placeholder?: string; hint?: string; onChange: (value: number | undefined) => void;
 }) {
-  const [text, setText] = useState(value == null ? "" : String(value));
-  useEffect(() => { setText((old) => (Number(old.replace(",", ".")) === value || (old === "" && value == null) ? old : value == null ? "" : String(value))); }, [value]);
   return (
     <label className="dis-field" title={hint}>
       <span>{label}</span>
       <span className="dis-field-input">
-        <input inputMode="decimal" value={text} placeholder={placeholder} onChange={(e) => {
-          setText(e.target.value);
-          const v = Number(e.target.value.replace(",", "."));
-          if (e.target.value.trim() === "") onChange(undefined);
-          else if (Number.isFinite(v)) onChange(v);
-        }} />
+        <NumField value={value} placeholder={placeholder ?? ""} onChange={e => onChange(e.target.value === "" ? undefined : Number(e.target.value))} />
         {unit && <em>{unit}</em>}
       </span>
     </label>
@@ -93,6 +88,7 @@ function NumberField({ label, unit, value, placeholder, onChange, hint }: {
 
 export function DissipationDialog({ open, onClose, initialTestId }: { open: boolean; onClose: () => void; initialTestId?: string }) {
   const { t } = useTranslation("dissipatie");
+  const doc = useCptStore(s => s.activeDocId);
   const cpt = useActiveCpt();
   const replaceCpt = useCptStore((s) => s.replaceCpt);
   const tests = cpt?.dissipation_tests ?? [];
@@ -105,7 +101,12 @@ export function DissipationDialog({ open, onClose, initialTestId }: { open: bool
   if (!open) return null;
 
   const tr = (key: string, nl: string, vars?: Record<string, unknown>) => t(key, nl, vars) as string;
-  const change = (settings: Partial<DissipationSettings>) => { if (cpt && test) replaceCpt(withTestChange(cpt, test.id, { settings })); };
+  const apply = (patch: Parameters<typeof withTestChange>[2]) => {
+    if (cpt && test && !fieldCommand(doc, "dissipation.update", { cptId: cpt.id, testId: test.id, ...patch })) {
+      replaceCpt(withTestChange(cpt, test.id, patch));
+    }
+  };
+  const change = (settings: Partial<DissipationSettings>) => apply({ settings });
   const add = async () => {
     if (!cpt) return;
     const outcome = await pickGefDissipation(cpt, tr);
@@ -150,10 +151,10 @@ export function DissipationDialog({ open, onClose, initialTestId }: { open: bool
               {(test.notes ?? []).map((note, i) => <p key={i} className="dis-warning">{note}</p>)}
             </div>
 
-            <div className="dis-side">
+            <div className="dis-side" key={cpt.id}>
               <div className="dis-side-title">{tr("input.title", "Invoer")}</div>
               <NumberField key={`d-${test.id}`} label={tr("input.depth", "Diepte van de test")} unit="m" value={test.depth}
-                onChange={(depth) => { if (depth != null && depth >= 0) replaceCpt(withTestChange(cpt, test.id, { depth })); }} />
+                onChange={(depth) => { if (depth != null && depth >= 0) apply({ depth }); }} />
               <label className="dis-field"><span>{tr("input.channel", "Filterpositie")}</span>
                 <select value={result.channel} disabled={channels.length < 2} onChange={(e) => change({ channel: e.target.value as PoreChannel })}>
                   {channels.map((c) => <option key={c} value={c}>{c}</option>)}
