@@ -101,6 +101,10 @@ function DetachedApp({ view, title }: { view: string; title: string }) {
 
 function App() {
   const activeDocId = useCptStore((state) => state.activeDocId);
+  const mapKey = useCptStore(state => {
+    const doc = state.documents.find(d => d.id === state.activeDocId);
+    return doc?.kind === "project" ? `${doc.id}:${doc.mapRevision ?? 0}` : doc?.id;
+  });
   const drawingShown = useCptStore((state) => { const doc = state.documents.find((d) => d.id === state.activeDocId); return doc?.kind === "project" ? doc.drawingShown : 0; });
   // Check if this is a detached window
   const detachedParams = getDetachedParams();
@@ -470,7 +474,7 @@ function App() {
       case "report":
         return <ReportPreview />;
       case "map":
-        return IS_PLATFORM ? <div className="placeholder"><p>{t("common:docs.externalData")}</p></div> : <MapView />;
+        return IS_PLATFORM ? <div className="placeholder"><p>{t("common:docs.externalData")}</p></div> : <MapView key={mapKey} />;
       case "ifc":
         return <IfcView />;
       case "tekening":
@@ -542,7 +546,7 @@ function App() {
                   </button>
                 </div>
                 {activeView === "map" || activeView === "tekening"
-                  ? <GisLayerPanel />
+                  ? <GisLayerPanel key={mapKey} />
                   : <LeftPanel />}
                 <div className="left-panel-resize" onMouseDown={handleLeftResizeMouseDown} />
               </>

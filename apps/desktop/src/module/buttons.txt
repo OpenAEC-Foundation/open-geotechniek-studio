@@ -44,7 +44,7 @@ src/components/chart/OverlayChart.tsx # about the screen: what is shown and how,
 src/components/DocumentBar.tsx # gives document.select or file.close, through src/module/screen.ts: what changes in a store is given as a command
 src/components/feedback/FeedbackDialog.tsx # about the screen: feedback on the app, not in the document
 src/components/panels/BoreView.tsx # gives bore.update or bore.add, through src/module/screen.ts: what changes in a store is given as a command
-src/components/panels/GisLayerPanel.tsx # about the screen: which map layers are shown; the drawing keeps its own
+src/components/panels/GisLayerPanel.tsx # gives map.update through MapView and the document store; the drawing keeps its own
 src/components/panels/ImageCropDialog.tsx # gives drawing.update, through src/module/screen.ts: what changes in a store is given as a command
 src/components/panels/LayerPanel.tsx # gives cpt.update, through src/module/screen.ts: what changes in a store is given as a command
 src/components/panels/LeftPanel.tsx # gives cpt.add, bore.add, cpt.remove or bore.remove, through src/module/screen.ts: what changes in a store is given as a command

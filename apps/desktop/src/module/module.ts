@@ -552,6 +552,11 @@ const commands: Record<string, (params: Params, selected?: string | null) => unk
 
   "calculation.optimize": optimize,
 
+  "map.update": ({ center, layers }) => {
+    const gis = { ...project.rest.gis as Json, ...(center !== undefined && { center }), ...(layers !== undefined && { layers }) };
+    project.rest = { ...project.rest, gis };
+    return gis;
+  },
   "drawing.get": drawing,
   "drawing.update": updateDrawing,
   "subsurface.get": subsurface,

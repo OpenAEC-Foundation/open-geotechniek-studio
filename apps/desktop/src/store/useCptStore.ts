@@ -14,6 +14,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Cpt, ProjectMeta } from "../types/cpt";
 import type { Bore } from "../types/bore";
 import { parseBhrgtXml, looksLikeBoringXml } from "../types/bore";
+import { catalogToIfcgisLayers, type ProjectMap } from "../utils/gisLayerCatalog";
 import { DEFAULT_SECTIONS } from "./reportSectionsState";
 
 // ─── Document model ──────────────────────────────────────────────
@@ -71,6 +72,8 @@ export interface ProjectDocument {
   drawingFromFile?: boolean;
   /** Gaat omhoog als een ander de tekening wijzigde: het tekenblad begint dan opnieuw. */
   drawingShown?: number;
+  gis?: ProjectMap;
+  mapRevision?: number;
   cpts: Map<string, Cpt>;
   /** Boringen die bij dit project horen (BHR-GT XML, geparsed client-
    *  side). Net als `cpts` keyed by id zodat dedup + remove eenvoudig
@@ -202,7 +205,8 @@ interface DocStore {
   replaceCpt: (cpt: Cpt) => void;
   setHover: (p: HoveredPoint | null) => void;
   setChartMarkers: (cptIds: string[], markers: ChartMarker[]) => void;
-  setLastMapView: (v: { lat: number; lon: number; zoom: number }) => void;
+  setLastMapView: (v: { lat: number; lon: number; zoom: number }, remember?: boolean) => void;
+  setMapLayer: (id: string, enabled: boolean, opacity: number) => void;
   setLastAddressQuery: (q: string) => void;
 }
 
@@ -532,7 +536,22 @@ export const useCptStore = create<DocStore>((set, get) => ({
     if(doc){schedulePdfPreview(doc);scheduleIfcGenerate(doc);}
   },
   setHover(p) { set({ hoveredPoint: p }); },
-  setLastMapView(v) { set({ lastMapView: v }); },
+  setLastMapView(v, remember = true) {
+    set(s => ({
+      lastMapView: v,
+      ...(remember && { documents: s.documents.map(doc => doc.kind === "project" && doc.id === s.activeDocId
+        ? { ...doc, gis: { ...doc.gis, center: v } } : doc) }),
+    }));
+  },
+  setMapLayer(id, enabled, opacity) {
+    set(s => ({ documents: s.documents.map(doc => {
+      if (doc.kind !== "project" || doc.id !== s.activeDocId) return doc;
+      const layers = doc.gis?.layers ?? catalogToIfcgisLayers();
+      const saved = layers.find(layer => layer.id === id);
+      const layer = { ...(saved ?? catalogToIfcgisLayers().find(l => l.id === id)), id, enabled, opacity };
+      return { ...doc, gis: { ...doc.gis, layers: saved ? layers.map(l => l === saved ? layer : l) : [...layers, layer] } };
+    }) }));
+  },
   setLastAddressQuery(q) { set({ lastAddressQuery: q }); },
 }));
 

@@ -6,14 +6,14 @@ import { switchPileType } from "../calc/modules/pile-bearing-capacity/pile-syste
 import type { PileInput } from "../calc/modules/pile-bearing-capacity/types";
 import { buildPileReport } from "../calc/modules/pile-bearing-capacity/parts/build-report";
 import { computePile } from "../calc/modules/pile-bearing-capacity/compute";
-import { execute } from "../openaec-kit/session";
+import { execute, mayClose } from "../openaec-kit/session";
 import { host } from "../openaec-kit/host";
 import { saveProjectTo } from "../store/projectSave";
 import { newProjectDocument, openContentByFilename, useCptStore, type ProjectDocument } from "../store/useCptStore";
 import type { Cpt } from "../types/cpt";
 import { parseProjectFile } from "../types/projectFile";
 import { getProject } from "./module";
-import { flush, give } from "./screen";
+import { documentText, flush, give, startScreen } from "./screen";
 import { startTestScreen, stubWasm } from "./testScreen";
 
 const store = useCptStore.getState;
@@ -228,4 +228,30 @@ it("refreshes IFC on calculation changes from both the UI and commands", async (
   calcs().updateCalculation(id, "pile", {input: {...input(), diameterMm: 250}});
   await flush();
   await vi.waitFor(() => expect(store().ifcCache.get(id)?.ifcx).not.toBe("old"));
+});
+
+it("shows each unsaved project before asking to close, even from a well tab", async () => {
+  const asked: string[] = [];
+  await startScreen({say: () => {}, mayDrop: async () => {
+    asked.push(front().title);
+    return true;
+  }});
+  for (const name of ["First", "Second"]) {
+    await load(name);
+    await give("project.update", {client: "Changed"});
+  }
+  useCptStore.setState(s => ({documents: [...s.documents, {kind: "gwp", id: "well", title: "Well", gwp: {broId: "well", tubes: []}}], activeDocId: "well"}));
+  await flush();
+  expect(await mayClose()).toBe(true);
+  expect(asked).toEqual(["Second", "First"]);
+});
+
+it("includes other tools' data and the current edits in the preview and copy", async () => {
+  const file = JSON.parse(readFileSync(resolve(__dirname, "../store/__fixtures__/everything.ifcx"), "utf8"));
+  file.data.push({path: "wall", attributes: {"acme::field": "unique"}});
+  await openContentByFilename(JSON.stringify(file), "site.ifcx");
+  store().setProjectMeta({client: "Edited"});
+  const text = await documentText();
+  expect(text).toContain("unique");
+  expect(parseProjectFile(text).project.client).toBe("Edited");
 });

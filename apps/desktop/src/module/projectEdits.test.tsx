@@ -9,7 +9,6 @@ import { soilModelImages } from "../calc/modules/foundation-advice/soil-images";
 import { renderSoilModelImage } from "../components/soil3d/scene";
 import ReportPreview from "../components/panels/ReportPreview";
 import { saveProjectTo } from "../store/projectSave";
-import { setLayerLive } from "../store/tekeningState";
 import { newProjectDocument, openContentByFilename, useCptStore, type ProjectDocument } from "../store/useCptStore";
 import { parseProjectFile } from "../types/projectFile";
 import { reports } from "../utils/platform";
@@ -80,6 +79,6 @@ it("renders new figures for changed measurements and positions, reusing identica
 it("saves the chosen map centre and layer settings", async () => {
   const center = {lat: 51.8, lon: 4.7, zoom: 15};
   store().setLastMapView(center);
-  setLayerLive("luchtfoto-actueel", true, 0.37);
+  store().setMapLayer("luchtfoto-actueel", true, 0.37);
   expect(await save()).toMatchObject({gis: {center, layers: expect.arrayContaining([expect.objectContaining({id: "luchtfoto-actueel", enabled: true, opacity: 0.37})])}});
 });

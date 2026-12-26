@@ -21,7 +21,6 @@ import {
   newProjectDocument,
   openGwpFromBroId,
 } from "../../store/useCptStore";
-import { setLayerLive } from "../../store/tekeningState";
 import { bro as broPlatform } from "../../utils/platform";
 // Topotijdreis slider lives in the GisLayerPanel (left side, with the
 // other map layer controls) — not in this view's bottom bar.
@@ -388,8 +387,9 @@ export default function MapView() {
       const ll = rdToWgs84(pos.x_rd, pos.y_rd);
       docCenter = { lat: ll.lat, lon: ll.lon, zoom: 18 };
     }
-    const seed = useCptStore.getState().lastMapView;
-    const restoreView = seed && (lastMapDocId === docState.activeDocId || !activeDoc);
+    const saved = activeDoc?.kind === "project" ? activeDoc.gis?.center : undefined;
+    const seed = saved ?? docState.lastMapView;
+    const restoreView = saved || (seed && (lastMapDocId === docState.activeDocId || !activeDoc));
     const initialView = restoreView ? seed : docCenter ?? seed;
     const initLat = initialView?.lat ?? DEFAULT_LAT;
     const initLon = initialView?.lon ?? DEFAULT_LON;
@@ -988,7 +988,7 @@ export default function MapView() {
         lat: c.lat,
         lon: c.lng,
         zoom: map.getZoom(),
-      });
+      }, false);
     }
 
     /**
@@ -1079,6 +1079,7 @@ export default function MapView() {
      *  view, so toggling on the Sonderingstekening tab doesn't disturb
      *  this Leaflet instance. Older callers (no `view` field) are treated
      *  as map-targeted for backwards compatibility. */
+    let restoringLayers = true;
     const onLayerToggle = (e: Event) => {
       const ce = e as CustomEvent<{ view?: string; id: string; enabled: boolean }>;
       if (ce.detail.view && ce.detail.view !== "map") return;
@@ -1086,10 +1087,7 @@ export default function MapView() {
       const wasEnabled = enabledLayersRef.current[id] === true;
       enabledLayersRef.current[id] = enabled;
       (statesFor("map").enabled as Record<string, boolean>)[id] = enabled;
-      // Mirror naar de tekeningState-singleton zodat Backstage's
-      // save-flow weet welke lagen actief zijn in de `gis`-sectie
-      // van het .ifcgis bestand.
-      setLayerLive(id, enabled, layerOpacityRef.current[id] ?? 1);
+      if (!restoringLayers) useCptStore.getState().setMapLayer(id, enabled, layerOpacityRef.current[id] ?? 1);
 
       // Adressen — vector WFS overlay. Routed through AdressenLayer so
       // moveend/zoomend listeners are wired up on attach and torn down
@@ -1405,8 +1403,7 @@ export default function MapView() {
       const clamped = Math.max(0, Math.min(1, opacity));
       layerOpacityRef.current[id] = clamped;
       (statesFor("map").opacity as Record<string, number>)[id] = clamped;
-      // Mirror naar tekeningState (preserveert enabled-state).
-      setLayerLive(id, enabledLayersRef.current[id] === true, clamped);
+      if (!restoringLayers) useCptStore.getState().setMapLayer(id, enabledLayersRef.current[id] === true, clamped);
 
       // Adressen — route through the AdressenLayer instance so the
       // current markers + any markers added later from a fresh WFS
@@ -1467,6 +1464,7 @@ export default function MapView() {
         detail: { id, opacity: layerOpacityRef.current[id] ?? 1 },
       }));
     }
+    restoringLayers = false;
     const topo = getTopotijdreisState();
     if (topo.entry) {
       layerOpacityRef.current.topotijdreis = topo.opacity;
@@ -1476,8 +1474,8 @@ export default function MapView() {
       // Ignore outstanding network responses after the map is removed.
       disposed = true;
       const center = map.getCenter();
-      useCptStore.getState().setLastMapView({ lat: center.lat, lon: center.lng, zoom: map.getZoom() });
-      lastMapDocId = useCptStore.getState().activeDocId;
+      useCptStore.getState().setLastMapView({ lat: center.lat, lon: center.lng, zoom: map.getZoom() }, false);
+      lastMapDocId = docState.activeDocId;
       bagAbortRef.current?.abort();
       kadasterAbortRef.current?.abort();
       window.removeEventListener("ogs:bro-load-area", onLoad);

@@ -27,6 +27,7 @@ interface Link {
   /** Het tabblad in de sessie. */
   tab: string;
   meta: Pair;
+  gis: Pair;
   cpts: Map<string, Pair>;
   bores: Map<string, Pair>;
   calculations: Map<string, Pair>;
@@ -37,7 +38,7 @@ interface Link {
 
 const links = new Map<string, Link>();
 const nothing = (): Pair => ({ shown: undefined, kept: undefined });
-const linkOf = (tab: string): Link => ({ tab, meta: nothing(), cpts: new Map(), bores: new Map(), calculations: new Map(), subsurface: nothing(), drawing: nothing(), titleBlock: undefined });
+const linkOf = (tab: string): Link => ({ tab, meta: nothing(), gis: nothing(), cpts: new Map(), bores: new Map(), calculations: new Map(), subsurface: nothing(), drawing: nothing(), titleBlock: undefined });
 
 let started = false;
 /** Klaar zodra de sessie loopt; leeg als niemand haar startte. */
@@ -228,7 +229,8 @@ function differs(doc: Exclude<AppDocument, { kind: "gwp" }>): boolean {
     for (const one of things) if (pairs.get(one.id)?.shown !== one) return true;
     return false;
   };
-  return (now.meta !== undefined && link.meta.shown !== now.meta)
+  return (doc.kind === "project" && doc.gis !== link.gis.shown)
+    || (now.meta !== undefined && link.meta.shown !== now.meta)
     || other(link.cpts, now.cpts.values(), now.cpts.size) || other(link.bores, now.bores.values(), now.bores.size)
     || other(link.calculations, now.calculations, now.calculations.length)
     || link.subsurface.shown !== useSubsurfaceStore.getState().byDoc.get(doc.id)
@@ -259,6 +261,11 @@ async function giveDocument(id: string) {
     const params = metaChanges(module.getProject().meta, now.meta);
     const ok = !params || (await attempt("project.update", params));
     link.meta = pair(now.meta, module.getProject().meta, ok);
+  }
+  if (doc.kind === "project" && doc.gis !== link.gis.shown) {
+    const changes = changed(link.gis.shown, doc.gis as Json);
+    const ok = !changes || await attempt("map.update", changes);
+    link.gis = pair(doc.gis, module.getProject().rest.gis, ok);
   }
   await giveThings("cpt", link.cpts, now.cpts, () => module.getProject().cpts);
   await giveThings("bore", link.bores, now.bores, () => module.getProject().bores);
@@ -478,6 +485,13 @@ function reconcile(id: string, link: Link) {
       if (now.meta) link.meta = { shown: meta, kept: kept.meta };
     }
 
+    if (doc.kind === "project" && doc.gis === link.gis.shown && link.gis.kept !== kept.rest.gis) {
+      const gis = kept.rest.gis as ProjectDocument["gis"];
+      link.gis = pair(gis, gis);
+      if (!same(doc.gis, gis)) useCptStore.setState(s => ({
+        documents: s.documents.map(d => d.id === id ? { ...d, gis, mapRevision: (doc.mapRevision ?? 0) + 1 } : d),
+      }));
+    }
     const fromFile = takeDrawing(id, link, kept.rest);
     // Een los tabblad is een project zodra er meer in zit dan die ene sondering of boring, of als het een bestand heeft.
     const only = doc.kind === "cpt" ? cpts.list.length === 1 && !bores.list.length : doc.kind === "bore" ? bores.list.length === 1 && !cpts.list.length : false;
@@ -494,6 +508,7 @@ function reconcile(id: string, link: Link) {
       kind: "project", id, title: meta.title || one.title, path: one.kind === "project" ? one.path : undefined, unsaved: one.unsaved, meta,
       cpts: new Map(cpts.list.map((cpt) => [cpt.id, cpt])), bores: new Map(bores.list.map((bore) => [bore.id, bore])),
       activeCptId: active && cpts.list.some((cpt) => cpt.id === active) ? active : cpts.list[0]?.id ?? null,
+      gis: one.kind === "project" ? one.gis : undefined, mapRevision: one.kind === "project" ? one.mapRevision : undefined,
       drawingFromFile: fromFile ?? (one.kind === "project" ? one.drawingFromFile : undefined),
       drawingShown: ((one.kind === "project" && one.drawingShown) || 0) + (fromFile === undefined ? 0 : 1),
     }));

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import i18next from "i18next";
+import { useCptStore } from "../../store/useCptStore";
 import TopotijdreisSlider from "./TopotijdreisSlider";
 
 /**
@@ -211,7 +212,17 @@ const tekState = {
   opacity: defaultOpacityState("tekening"),
 };
 export function statesFor(view: ViewId) {
-  return view === "tekening" ? tekState : mapState;
+  if (view === "tekening") return tekState;
+  const { documents, activeDocId } = useCptStore.getState();
+  const doc = documents.find(d => d.id === activeDocId);
+  if (doc?.kind !== "project") return mapState;
+  const enabled = defaultState(), opacity = defaultOpacityState();
+  for (const layer of doc.gis?.layers ?? []) {
+    if (!Object.hasOwn(enabled, layer.id)) continue;
+    enabled[layer.id as LayerId] = layer.enabled;
+    opacity[layer.id as LayerId] = layer.opacity;
+  }
+  return { enabled, opacity };
 }
 
 export default function GisLayerPanel() {
@@ -255,6 +266,7 @@ export default function GisLayerPanel() {
   // opacity broadcast the tile would attach at the (default) full
   // opacity instead of the value the panel claims to show.
   useEffect(() => {
+    if (view === "map") return; // MapView leest bij het openen de keuzes van dit project.
     const broadcast = () => {
       for (const d of LAYER_DEFS) {
         window.dispatchEvent(

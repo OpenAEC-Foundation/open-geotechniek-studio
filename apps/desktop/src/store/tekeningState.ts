@@ -428,25 +428,6 @@ export function titleBlockFromIfcgis(j: unknown): TekeningTitleBlock | null {
   };
 }
 
-// ── GIS-laag runtime-state (mirror van MapView) ────────────────
-// MapView publiceert per laag-toggle een snapshot { id → {enabled,
-// opacity} } naar deze singleton. Backstage's save-flow leest het
-// bij build-tijd van het ifcgis payload, zodat de live aan/uit
-// status netjes wordt meegeschreven.
-
-const liveLayerState = new Map<string, { enabled: boolean; opacity: number }>();
-export function setLayerLive(id: string, enabled: boolean, opacity: number): void {
-  liveLayerState.set(id, { enabled, opacity });
-}
-export function getAllLayerLive(): Map<string, { enabled: boolean; opacity: number }> {
-  return new Map(liveLayerState);
-}
-export function getEnabledLayerIds(): string[] {
-  const ids: string[] = [];
-  for (const [id, s] of liveLayerState) if (s.enabled) ids.push(id);
-  return ids;
-}
-
 // ── Deliverable builder ─────────────────────────────────────────
 // Genereert een IFC4x3-stijl Deliverable uit de actuele tekening-
 // state + project-meta. Dit is de "2D IFC" representatie die de
