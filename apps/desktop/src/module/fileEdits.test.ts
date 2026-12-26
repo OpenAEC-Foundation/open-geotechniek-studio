@@ -90,15 +90,17 @@ const bore = (date: string) => `#GEFID = 1, 1, 0
 0;1.2;'Ks2h1;grijs';!
 1.2;3.4;'Zs1';!`;
 
-it.each(["2020-01-02", "02-01-2020"])("imports GEF borehole dates the same way on both paths (%s)", async date => {
+it.each([["2020-01-02", "2020-01-02"], ["02-01-2020", "2020-01-02"], ["31-02-2020", undefined]] as const)("imports GEF borehole dates the same way on both paths (%s)", async (date, expected) => {
   const text = bore(date);
   await openSite(nodesText(writeNodes({project}, new Map())));
   await addBoreToActiveProject(text, "B-test.gef");
   await flush();
-  expect(front().bores.get("B-test")?.metadata.start_date).toBe("2020-01-02");
+  expect(front().bores.has("B-test")).toBe(true);
+  expect(front().bores.get("B-test")?.metadata.start_date).toBe(expected);
+  expect(front().bores.get("B-test")?.metadata.extra?.["ogs:source-gef"]).toBe(text);
   const read = vi.spyOn(host, "readBytes").mockResolvedValue(new TextEncoder().encode(text));
   try {
     await run("bore.import", {path: "B-test.gef", replace: true});
-    expect(getProject().bores.get("B-test")?.metadata.start_date).toBe("2020-01-02");
+    expect(getProject().bores.get("B-test")?.metadata.start_date).toBe(expected);
   } finally { read.mockRestore(); }
 });

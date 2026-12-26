@@ -67,9 +67,9 @@ function cptAttributes(cpt: Json, source?: Json): Json {
   for (const [field, attribute, unit] of CHANNELS) {
     const index = points.flatMap((p, i) => (isNumber(p[field]) ? [i] : []));
     if (!index.length) continue;
+    const channel = inSourceUnit(source, attribute, field, unit, index.map((i) => points[i][field]));
     out[attribute] = {
-      ...inSourceUnit(source, attribute, field, unit, index.map((i) => points[i][field])),
-      depth: index.map((i) => points[i].depth),
+      unit: channel.unit, depth: index.map((i) => points[i].depth), value: channel.value,
       ...(index.length < points.length ? { index } : {}),
     };
   }

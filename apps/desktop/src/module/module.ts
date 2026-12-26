@@ -17,6 +17,7 @@ import { withDrawing } from "./drawing";
 import type { Cpt, ProjectMeta, ReportTexts } from "../types/cpt";
 import { looksLikeBoringXml, parseBhrgtXml, type Bore } from "../types/bore";
 import { looksLikeGef, parseGef } from "../types/gefParser";
+import { calendarDate } from "../types/calendarDate";
 import { looksLikeGefBore, parseGefBore } from "../types/gefBoreParser";
 import { looksLikeBroCptXml, parseBroCptXmlMany } from "../types/broCptParser";
 import { exportGef } from "../types/gefWriter";
@@ -258,11 +259,7 @@ function put<T extends { id: string }>(all: Map<string, T>, kind: string, was: s
 
 /** Controleer alleen ingevoerde datums. Een oud bestand mag ook met een ongeldige datum open. */
 function checkDate(value: unknown, previous?: unknown) {
-  if (value === previous || value == null || value === "") return;
-  if (typeof value === "string" && /^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const day = new Date(value + "T00:00:00Z");
-    if (Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value) return;
-  }
+  if (value === previous || value == null || value === "" || calendarDate(value)) return;
   throw new Error("Geef een bestaande datum in de vorm YYYY-MM-DD.");
 }
 
