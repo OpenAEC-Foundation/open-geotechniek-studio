@@ -174,7 +174,7 @@ impl Session {
         }
         let text = file::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let kind = kind(&path);
-        match self.module.open(&text, &kind).and_then(|()| Ok((self.module.write(&kind)?, self.module.write(IFCX)?))) {
+        match self.module.open(file::plain(&text), &kind).and_then(|()| Ok((self.module.write(&kind)?, self.module.write(IFCX)?))) {
             Ok((base, now)) => {
                 // Opened already and nothing changed here: read it again, for what someone else did.
                 let place = there.unwrap_or_else(|| self.place());

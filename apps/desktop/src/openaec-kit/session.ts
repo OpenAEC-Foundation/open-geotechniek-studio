@@ -69,6 +69,12 @@ export interface Options {
   tabs?: boolean;
   /** Ask the person whether the unsaved changes of the document in front may go. "Save" runs `file.save` and then says yes. */
   mayDrop: () => Promise<boolean>;
+  /** The screen keeps something the person did for a moment before it gives the command, such as a drag or half typed text:
+   * give those commands now, with `await execute(…)`. It is awaited before every command of an assistant (`id`), before the app
+   * goes on with a document of one (`document.continue`) and before the window closes (`file.close`), and once more when a
+   * command came in between: give none when nothing waits. When it fails, that does not go on. A command of the person the
+   * app does itself. */
+  before?: (id: string) => Promise<unknown>;
   /** Tell the person that something went wrong, or what happened. The message is in English; `about` says which one it is
    * when it comes from here, for an app that has more languages. */
   say: (message: string, wrong: boolean, about?: About) => void;
@@ -184,6 +190,30 @@ function inTurn<T>(work: () => Promise<T>, by: By = "person"): Promise<T> {
   return done;
 }
 
+let line: Promise<unknown> = Promise.resolve();
+/** What an assistant asks starts in the order it was asked, each after all that the person did until then: `work` takes its
+ * turn right away. It gets the text of the file at `path`, read before the last look at the screen: that can take a while. */
+async function afterPerson<T>(id: string, path: string | null, by: By, work: (file?: string) => Promise<T>): Promise<T> {
+  const started = line.then(async () => {
+    let file: string | undefined;
+    let read: unknown = null;
+    for (let seen; seen !== turn; ) {
+      await (seen = turn);
+      // Once, and again when it was saved here meanwhile. When this fails, opening it in its turn fails too, and says why.
+      const there = docs.find((d) => d.path === path)?.opened;
+      if (path && read !== there) {
+        file = downloaded(path) ?? (await readDocument(path, by).catch(() => undefined));
+        read = there;
+      }
+      await options.before?.(id);
+    }
+    // Not the promise itself: the next one waits for the turn of this one, not for a command that runs beside the others.
+    return { going: work(file) };
+  });
+  line = started.catch(() => {});
+  return (await started).going;
+}
+
 /** Start with an empty document. */
 export async function startSession(with_: Options): Promise<void> {
   options = with_;
@@ -216,7 +246,7 @@ const again = (kept: Kept & Partial<Doc>): Doc => ({ id: newId(), name: "", undo
 /** Go on with the document of an assistant that worked without a window, or with the file that was open when the app closed
  * (openaec_command::route). It comes to the front. What the person has open stays: when that cannot be, this fails. */
 export const goOn = (kept: { path: string | null; chosen: boolean } | (Kept & Partial<Doc>)): Promise<unknown> =>
-  inTurn(async () => {
+  afterPerson("document.continue", "now" in kept ? null : kept.path, kept.chosen ? "person" : "assistant", (file) => inTurn(async () => {
     const work = "now" in kept ? kept : null;
     const there = kept.path ? docs.find((d) => d.path === kept.path) : undefined;
     if (!work || work.now === work.saved) {
@@ -227,18 +257,28 @@ export const goOn = (kept: { path: string | null; chosen: boolean } | (Kept & Pa
     // Saving merges the two, but what the person saved would be gone from the screen.
     else if (there?.opened && work.opened && there.opened.text !== work.opened.text) throw new Error("This file was saved in the app in the meantime.");
     if (!there && !options.tabs && !untouched()) throw new Error("The app has another document open.");
-    if (!work) return open(kept.path!, kept.chosen ? "person" : "assistant");
+    if (!work) return open(kept.path!, kept.chosen ? "person" : "assistant", file);
     await orPutBack(() => options.module.open(work.now, IFCX));
     const at = there ? docs.indexOf(there) : place();
     doc = docs[at] = again(work);
     tell();
-  }, "assistant");
+  }, "assistant"));
 
 /** Whether the window may close: the person is asked about every document with unsaved work, with that one in front. */
 export async function mayClose(): Promise<boolean> {
   const mayGo = new Map<Doc, string>();
   for (;;) {
-    for (let seen; seen !== turn; ) await (seen = turn);
+    try {
+      // What an assistant asked already is work too.
+      for (let seen, asked; seen !== turn || asked !== line; ) {
+        await (asked = line);
+        await (seen = turn);
+        await options.before?.("file.close");
+      }
+    } catch (error) {
+      options.say(String(error instanceof Error ? error.message : error), true);
+      return false;
+    }
     const left = docs.filter((d) => d.now !== d.saved && mayGo.get(d) !== d.now);
     const next = left.includes(doc) ? doc : left[0];
     if (!next) return true;
@@ -305,6 +345,8 @@ async function close(by: By) {
   await shown(null, null, by, options.tabs ? null : 0);
 }
 
+/** Some programs on Windows put a mark before the text, and that is no JSON. */
+const plain = (content: string) => content.replace(/^\ufeff/, "");
 const text = (value: unknown) => (typeof value === "string" && value.trim() ? value : null);
 const kindOf = (path: string) => /\.([^./\\]+)$/.exec(path)?.[1]?.toLowerCase() ?? "";
 export const nameOf = (path: string) => (path.split(/[/\\]/).pop() ?? path).replace(/\.[^.]+$/, "");
@@ -318,7 +360,7 @@ async function open(path: string, by: By, file?: string) {
   const content = file ?? (await readDocument(path, by));
   const kind = kindOf(path);
   await orPutBack(async () => {
-    await options.module.open(content, kind);
+    await options.module.open(plain(content), kind);
     // Opened already and nothing changed here: read it again, for what someone else did.
     await shown(path, { path, text: content, base: await options.module.write(kind) }, there && there.chosen ? "person" : by, there ? docs.indexOf(there) : place());
   });
@@ -330,7 +372,7 @@ async function open(path: string, by: By, file?: string) {
 export function openText(text: string, kind: string, saved = false): Promise<string> {
   return inTurn(async () => {
     await orPutBack(async () => {
-      await options.module.open(text, kind);
+      await options.module.open(plain(text), kind);
       await shown(null, null, "person", place(), saved);
     });
     doc.elsewhere = saved;
@@ -466,6 +508,11 @@ const AGAIN = Symbol();
 
 /** The one way in for everything the app does. */
 export async function execute(id: string, params: Params = {}, by: By = "person"): Promise<unknown> {
+  if (by === "assistant") return afterPerson(id, id === "file.open" ? text(params.path) : null, by, (file) => give(id, params, by, file));
+  return give(id, params, by);
+}
+
+async function give(id: string, params: Params, by: By, file?: string): Promise<unknown> {
   const command = options.commands.find((c) => c.id === id);
   if (!command) throw new Error(`Unknown command ${id}.`);
   check(command, params, by);
@@ -481,8 +528,8 @@ export async function execute(id: string, params: Params = {}, by: By = "person"
   const seenAt = swaps;
   const moved = () => by === "person" && !opens && (command.changes || !!format || /^(file|edit)\./.test(id)) && swaps !== seenAt;
   for (;;) {
-    // The commands before this one come first: the question is about what they leave.
-    for (let seen; !handler && seen !== turn; ) await (seen = turn);
+    // The commands before this one come first: the question is about what they leave. An assistant waited for them already.
+    for (let seen; !handler && by === "person" && seen !== turn; ) await (seen = turn);
     if (!handler && moved()) throw new Told("Another document is in front now. Nothing was done.", "tab");
     // What a person has to choose or answer is outside the turn, so nobody waits for that.
     const asked = doc;
@@ -526,7 +573,7 @@ export async function execute(id: string, params: Params = {}, by: By = "person"
           await front(docs[Number(params.index)]);
           return null;
         case "file.open":
-          return open(given!, by, downloaded(given!));
+          return open(given!, by, file ?? downloaded(given!));
         case "file.save":
         case "file.saveAs":
           if (!given && !doc.path) return AGAIN;

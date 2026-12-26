@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/OpenAEC-Foundation/OpenAEC-Blueprint",
-  "commit": "5984808129d96f4b52994619034fdbd9bc5e94f9",
+  "commit": "5695f53eacfbffd6f68ef5f44006864757d12246",
   "app": "geo",
   "name": "Open Geotechniek Studio",
   "screen": "web",
@@ -13,14 +13,14 @@
     "apps/desktop/src/openaec-kit/host.ts": "3fa911bfaa3b1c67fb4d0fde8fbc2861d05852d0512aaf7f60e016541989f376",
     "apps/desktop/src/openaec-kit/ids.ts": "44243b11eb38a002c45bcd0e825aed2f8efe4141907465d9cacea3be483de5e3",
     "apps/desktop/src/openaec-kit/look.ts": "5c7f513008cc33dbecd22873c3a490e514b8ad66314d3bc36e142cc3cd939c04",
-    "apps/desktop/src/openaec-kit/openaec-file.wasm": "010272a2fbc9fb083c7b5e2018f5853f9ac737b3be6c9d31fb729b6848eed274",
-    "apps/desktop/src/openaec-kit/session.ts": "3bbd792abaf7c8cf9e952165cfb9fa8a66fccd4ef5c8a096b855e8eec1060d3e",
+    "apps/desktop/src/openaec-kit/openaec-file.wasm": "d8f9a48f16d7904981943b8dc6fed5948b9e3a2279bb910938e142a5c82f8118",
+    "apps/desktop/src/openaec-kit/session.ts": "59a357ac80e34b0c0650737eed8f6ce74f4232dde3be899f2c2ef7e5a612e98d",
     "apps/desktop/src/openaec-kit/update.ts": "c8522d6d45f7100986278e77653819f68e14cbaa0c68b82b3cd753a8fff54e5d",
     "apps/desktop/src-tauri/openaec_bundle.rs": "226553ddf634caaf168f786f02b2de682fa3cbbe992904ab997767729b85ba5f",
     "apps/desktop/src-tauri/src/openaec_agent.rs": "0f5635068865ce71b176d6909de91beb8f2ef145dfb6ef66fc4aaee0b2ac003f",
     "apps/desktop/src-tauri/src/openaec_update.rs": "5777e456bac8d9dcd5f69ea0091e98d342382b69929097fcef7ecc403d5a12d6",
     "apps/desktop/src-tauri/src/openaec_update_core.rs": "4bbde8f8fe41b4317094833f6ada0d47e84674b38b25b81dced3a12fd3d8bfc2",
-    "openaec/GIDS.md": "69eb7e1a112bc848cdb1945be52895fbfda08f3f786b4e4356681ad813029d1c",
+    "openaec/GIDS.md": "a3cfeee330a42804d1edfe52353663b8ba2f51784c70ecb09709346282d0e573",
     "openaec/check/check_buttons.py": "1dad77d6799d33ccb3dc0d1c7ce0279bce9fd420a6d5cdca7383b3ce994288a1",
     "openaec/check/check_ifcx_lossless.py": "a73e2303500531173399eaf7bfa64b1d6aafe0c468473724e3717749b1f4e5ef",
     "openaec/check/check_tool.py": "3bb223d813fb05252440a32a84372204a4501cf09846f32aee9b7470713dc0e0",
@@ -37,8 +37,8 @@
     "openaec/crates/openaec-command/src/rank.rs": "8ac40218fcd849c9cadf7c6888c065463edd6db41b8c3301b392eddd4a3641bd",
     "openaec/crates/openaec-command/src/route.rs": "23212e8d850130237292c2e260c36b0db67ae5c07e2edc4e50be5dbda865d027",
     "openaec/crates/openaec-file/Cargo.toml": "b81a8c69bb3a34d60af2c0007674eae3f1a23be719388f8b6382ab4efe05c947",
-    "openaec/crates/openaec-file/src/browser.rs": "8a550245ae617bebfd3c0f8d12fb11ee05f72fb4e0891fcf5cf6685d5f423fd8",
-    "openaec/crates/openaec-file/src/lib.rs": "f850c5f2621a40e3394b3fe2044dd9d12936c32b07a36ff9c619dbb62a5d51fa",
+    "openaec/crates/openaec-file/src/browser.rs": "329bcfe97ed3ce8103596a031f41e5bad34d03d55025897a7fccbb380ea35158",
+    "openaec/crates/openaec-file/src/lib.rs": "932b3225ae6df7068d9640d2d976487c4eb0d2be0850e9ff0a621d0dacc7a249",
     "openaec/crates/openaec-huisstijl/Cargo.toml": "b243005ecc7b74c545e0faa249ae5e985838814274a39d3f2de1bcac5a32032d",
     "openaec/crates/openaec-huisstijl/openaec/brand.yaml": "680b93aa4bc57b5d891220ddf7275852e702a32e97b3108571ab26bc5126ac57",
     "openaec/crates/openaec-huisstijl/openaec/fonts/Inter-Medium.ttf": "4a7138c16b0205828b533dbdadc13a2b51698a463c769c0c09752ba8ecdefe87",
@@ -52,9 +52,9 @@
     "openaec/crates/openaec-huisstijl/src/maker.rs": "d5c5781746fa49a494568165d1b0a5b153e0a87af1d45899fc4ecc7855ffba25",
     "openaec/crates/openaec-session/Cargo.toml": "90c349d44872e54bbee8a05b521ab19ffa9141f76c056eafaab7bdd3d95be176",
     "openaec/crates/openaec-session/src/js.rs": "aad378fd3f36f35880eadfc89ebc14f153d0957873c06b9a3a918295cb388414",
-    "openaec/crates/openaec-session/src/lib.rs": "f32cc9a626ae02b5fcabcb261020355d153f34a6feeb10877be62109921208b6",
+    "openaec/crates/openaec-session/src/lib.rs": "87fb8e1fb89743dfb833f93ac0c34c5959f3cc2e8c7635823328bc23bf30ed78",
     "openaec/crates/openaec-session/src/prelude.js": "832c5547cde814fd37bf47ba097ab253105f160ef6c26aff9a23610e8a103c87",
     "openaec/crates/openaec-session/tests/tool/bundle.js": "2fd65d4869be5942d5e0b10c9c75c8ec2655f19d7830041f752e50f8735b5b11",
-    "openaec/crates/openaec-session/tests/tool/main.rs": "440898ccf595094ad9309c28d286689c1d4d30eb73fa7b749e24a1f8df245099"
+    "openaec/crates/openaec-session/tests/tool/main.rs": "b3fbf4e877b2968058f61e2e19aa4f40fed8e0f608f212208e4ce5c8ba124836"
   }
 }

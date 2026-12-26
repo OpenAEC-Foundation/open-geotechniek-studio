@@ -112,6 +112,18 @@ Chrome, die in het programma zit: de gebruiker heeft geen Node nodig.
    `mayClose` staat in `session.ts`. Met tabbladen zet het elk document met niet bewaard werk om de beurt vooraan en roept het `mayDrop`
    aan. Die vraagt dus alleen naar het voorste document: *Opslaan* geeft `file.save` en dan `true`. Het recht `core:window:allow-destroy` hoort erbij.
 
+   **Houdt het scherm iets even vast**, zoals een sleepbeweging of een half getypte tekst die pas later een opdracht wordt? Geef dan bij
+   `startSession` ook `before` mee, en geef daarin die opdrachten alsnog:
+
+   ```ts
+   before: async () => { const held = takeHeld(); if (held) await execute(held.id, held.params); }
+   ```
+
+   `takeHeld` is van de app: hij geeft wat er wacht en haalt het meteen weg, zodat het niet twee keer gebeurt. Neem `execute` en niet
+   `runCommand`, want daar kan de sessie niet op wachten. De sessie roept `before` aan vóór elke opdracht van een AI en in `mayClose`. Zonder dit
+   werkt de AI op een ouder document en verdwijnt het werk van een van de twee. Is er niets te doen, of klopt een half getypt getal nog niet, geef dan geen
+   opdracht. Een fout uit `before` houdt de opdracht van de AI en het sluiten tegen. Voor een knop van de persoon doe je dit zelf.
+
    **Een opdracht die lang duurt**, zoals een zoektocht van een minuut. Opdrachten gaan om de beurt, dus zonder meer kan intussen niemand iets
    wijzigen of opslaan. Meld zo'n opdracht in de open app aan met `onCommand`, ook als hij geen `needsApp` heeft: dan draait hij naast de andere, op het
    document zoals het was. Wijzigt iemand intussen iets, dan stop je hem. Geef hem ook een opdracht om te stoppen, met `needsApp`; een AI kan die geven met

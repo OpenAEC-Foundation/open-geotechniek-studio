@@ -104,6 +104,13 @@ fn a_tool_in_typescript_works_without_a_window() {
     s.execute("file.save", &json!({})).unwrap();
     assert_eq!(read("vreemd.ifcx"), after);
 
+    // A mark before the text, as some programs on Windows put there, is not for the module, and stays in the file.
+    std::fs::write(path("merk.ifcx"), format!("\u{feff}{after}")).unwrap();
+    let mut s = session(Folders::everywhere(), Some(&path("merk.ifcx")));
+    s.execute("wall.update", &json!({ "id": id, "length": 8 })).unwrap();
+    s.execute("file.save", &json!({})).unwrap();
+    assert!(read("merk.ifcx").starts_with('\u{feff}') && read("merk.ifcx").contains('8'));
+
     // A file in an older format of the tool keeps it, and may become an .ifcx.
     std::fs::write(path("oud.walls"), "{\"walls\": [{\"id\":\"a\",\"length\":1}]}").unwrap();
     let mut s = session(Folders::everywhere(), Some(&path("oud.walls")));
