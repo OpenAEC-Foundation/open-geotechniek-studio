@@ -470,8 +470,7 @@ function renderProjectBlad(c: Cursor, inputs: PileReportInputs): void {
   resultBox(c, "SAMENVATTING", [
     { label: "Belasting N_Ed", value: `${nl(first?.input.nEd ?? 0,1)} kN` },
     { label: "Netto draagvermogen R_c;net;d", value: `${nl(summary.rcNetD,1)} kN` },
-    summary.unityCheck === null ? { label: "Toets", value: "Geen ontwerpbelasting" }
-      : { label: "Benutting N_Ed / R_c;net;d", value: nl(summary.unityCheck, 2), tone: summary.passes ? "pass" : "fail" },
+    { label: "Benutting N_Ed / R_c;net;d", value: nl(summary.unityCheck,2), tone: summary.unityCheck <= 1 ? "pass" : "fail" },
   ]);
   paragraph(c,"BETA RELEASE - Resultaten zijn indicatief; niet gebruiken voor vergunning of uitvoering.",{size:8});
   c.y += 3;
@@ -581,8 +580,7 @@ function renderProjectBladCompact(c: Cursor, inputs: PileReportInputs): void {
   resultBox(c, "SAMENVATTING", [
     { label: "Belasting N_Ed", value: `${nl(first?.input.nEd ?? 0, 1)} kN` },
     { label: "Netto draagvermogen R_c;net;d", value: `${nl(summary.rcNetD, 1)} kN` },
-    summary.unityCheck === null ? { label: "Toets", value: "Geen ontwerpbelasting" }
-      : { label: "Benutting N_Ed / R_c;net;d", value: nl(summary.unityCheck, 2), tone: summary.passes ? "pass" : "fail" },
+    { label: "Benutting N_Ed / R_c;net;d", value: nl(summary.unityCheck, 2), tone: summary.unityCheck <= 1 ? "pass" : "fail" },
   ]);
   paragraph(c, "BETA RELEASE - Resultaten zijn indicatief; niet gebruiken voor vergunning of uitvoering.", { size: 8 });
   if (!first) return;
@@ -670,10 +668,10 @@ function renderEndAnalysisCompact(c: Cursor, sonderingen: PileReportSondering[],
     ["(R_c;k)_min", "(R_c;cal)_min / ξ_4", `${summary.rcKMin.toFixed(0)} kN`],
     ["R_c;d", `min((R_c;k)_gem; (R_c;k)_min) / γ_m, γ_m = ${nl(gammaM, 2)}`, `${summary.rcD.toFixed(0)} kN`],
     ["R_c;net;d", "R_c;d − F_nk;d", `${summary.rcNetD.toFixed(0)} kN`],
-    ...(summary.unityCheck === null ? [] : [["u.c.", `N_Ed / R_c;net;d = ${totalNEd} / ${summary.rcNetD.toFixed(0)}`, nl(summary.unityCheck, 2)]]),
+    ["u.c.", `N_Ed / R_c;net;d = ${totalNEd} / ${summary.rcNetD.toFixed(0)}`, nl(summary.unityCheck, 2)],
   ], { size: 8 });
   c.y += 4;
-  if (summary.passes !== null) verdict(c, `Indicatieve rekentoets: ${summary.passes ? "voldoet" : "voldoet niet"}`, summary.passes);
+  verdict(c, `Indicatieve rekentoets: ${summary.passes ? "voldoet" : "voldoet niet"}`, summary.passes);
 }
 
 // ─── Aanpassingen aan de grondlaaginterpretatie ──────────────────
@@ -1015,7 +1013,6 @@ function renderEndAnalysis(
     `${summary.rcD.toFixed(0)} − ${summary.fnkDMean.toFixed(0)}`,
     `${summary.rcNetD.toFixed(0)} kN`,
   );
-  if (summary.unityCheck === null) return;
   formula(
     c,
     "N_Ed / R_c;net;d",
@@ -1025,7 +1022,7 @@ function renderEndAnalysis(
   );
 
   c.y += 6;
-  if (summary.passes !== null) verdict(c, `Indicatieve rekentoets: ${summary.passes ? "voldoet" : "voldoet niet"}`, summary.passes);
+  verdict(c, `Indicatieve rekentoets: ${summary.passes ? "voldoet" : "voldoet niet"}`, summary.passes);
 }
 
 // ─── Hoofd-export ────────────────────────────────────────────────
@@ -1087,7 +1084,7 @@ export function generatePileReport(inputs: PileReportInputs): Uint8Array {
     formula(c, "R_c;rep/k", xi === undefined ? "R_c;cal / ξ_3" : "ξ × R_c;cal", xi === undefined ? `${nl(r.rcCal, 1)} / ${nl(r.xi3, 2)}` : `${nl(xi, 2)} × ${nl(r.rcCal, 1)}`, `${nl(r.rcK, 1)} kN`);
     formula(c, "R_c;d", "R_c;rep/k / γ_m", `${nl(r.rcK, 1)} / ${nl(first.input.gammaM, 2)}`, `${nl(r.rcD, 1)} kN`);
     formula(c, "R_c;net;d", "R_c;d − F_nk;d", `${nl(r.rcD, 1)} − ${nl(first.result.negKleef.fnkD, 1)}`, `${nl(r.rcNetD, 1)} kN`);
-    if (r.unityCheck !== null) formula(c, "U.C.", "N_Ed / R_c;net;d", `${nl(first.input.nEd, 1)} / ${nl(r.rcNetD, 1)}`, `${nl(r.unityCheck, 2)}`);
+    formula(c, "U.C.", "N_Ed / R_c;net;d", `${nl(first.input.nEd, 1)} / ${nl(r.rcNetD, 1)}`, `${nl(r.unityCheck, 2)}`);
     paragraph(c, "Alleenstaande drukpaal bij een sondering. Historische zakking en paalgroepwerking niet geverifieerd.");
   } else if (inputs.endAnalysis !== false) (compact ? renderEndAnalysisCompact : renderEndAnalysis)(c, inputs.sonderingen, inputs.summary, totalNEd);
   inputs.appendix?.(c);

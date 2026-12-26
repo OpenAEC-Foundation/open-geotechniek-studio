@@ -73,7 +73,7 @@ export function compactRows(input: PileInput, result: PileResult, fmt: Fmt): Com
   add("capacity", "R_c;k", summary.historicalXi === undefined ? `R_c;cal / ξ_3, ξ_3 = ${fmt(summary.xi3, 2)}` : `ξ · R_c;cal, ξ = ${fmt(summary.historicalXi, 2)}`, kn(summary.rcK));
   add("capacity", "R_c;d", `R_c;k / γ_m, γ_m = ${fmt(input.gammaM, 2)}`, kn(summary.rcD));
   add("capacity", "R_c;net;d", "R_c;d − F_nk;d", kn(summary.rcNetD));
-  if (summary.unityCheck !== null) add("capacity", "u.c.", `N_Ed / R_c;net;d = ${fmt(input.nEd, 0)} / ${fmt(summary.rcNetD, 0)}`, fmt(summary.unityCheck, 2));
+  add("capacity", "u.c.", `N_Ed / R_c;net;d = ${fmt(input.nEd, 0)} / ${fmt(summary.rcNetD, 0)}`, fmt(summary.unityCheck, 2));
 
   if (st.available !== false) {
     const wp = st.sls;

@@ -109,7 +109,6 @@ export function invalidKind(error:string|undefined,code?:PileErrorCode):InvalidK
  return 'notComputable';
 }
 const INVALID_REASON:Record<InvalidKind,string>={
- qcMissing:'qc ontbreekt',
  cptTooShort:'sondering buiten bereik',
  kleefLevels:'boven kleefzone',
  eaMissing:'EA ontbreekt',
@@ -119,7 +118,6 @@ const INVALID_REASON:Record<InvalidKind,string>={
 };
 /** Korte reden voor een cel die niet te berekenen is, in de actieve taal. */
 export function invalidReason(error:string|undefined,code?:PileErrorCode):string {
- if(code==="qcMissing"&&error)return error;
  const kind=invalidKind(error,code);
  return msg(`table.reasons.${kind}`,INVALID_REASON[kind]);
 }

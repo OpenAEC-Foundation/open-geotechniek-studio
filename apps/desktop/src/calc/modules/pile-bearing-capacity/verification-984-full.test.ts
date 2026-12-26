@@ -278,7 +278,7 @@ describe("PDF-uitdraai — 984-rapport-stijl per-sondering rapport", () => {
       console.log(`  ${a.name}: Rb=${a.rbCalMax.toFixed(0)} Rs=${a.rsCalMax.toFixed(0)} Fnk=${a.fnkD.toFixed(0)} Rc;cal=${a.rcCal.toFixed(0)}`);
     }
     // eslint-disable-next-line no-console
-    console.log(`─── Eindanalyse: Rc;d=${MY_SUMMARY!.rcD.toFixed(0)} Rc;net;d=${MY_SUMMARY!.rcNetD.toFixed(0)} UC=${MY_SUMMARY!.unityCheck!.toFixed(2)} ${MY_SUMMARY!.passes ? "VOLDOET" : "NIET"}`);
+    console.log(`─── Eindanalyse: Rc;d=${MY_SUMMARY!.rcD.toFixed(0)} Rc;net;d=${MY_SUMMARY!.rcNetD.toFixed(0)} UC=${MY_SUMMARY!.unityCheck.toFixed(2)} ${MY_SUMMARY!.passes ? "VOLDOET" : "NIET"}`);
 
     expect(pdfBytes.length).toBeGreaterThan(5000); // sanity: minimaal 5 KB
   });
@@ -399,7 +399,7 @@ describe("PDF-uitdraai — 984-rapport-stijl per-sondering rapport", () => {
       ["Rc;d = Rc;k / γm", `${MY_SUMMARY!.rcD.toFixed(0)} kN`, `${X_SUMMARY.rcD} kN`],
       ["Fnk;d (gemiddeld over sond.)", `${MY_SUMMARY!.fnkDMean.toFixed(0)} kN`, `${X_SUMMARY.fnkD} kN`],
       ["Rc;net;d = Rc;d − Fnk;d", `${MY_SUMMARY!.rcNetD.toFixed(0)} kN`, `${X_SUMMARY.rcNetD} kN`],
-      ["Unity check NEd/Rc;net;d", `${MY_SUMMARY!.unityCheck!.toFixed(2)}`, `${X_SUMMARY.unityCheck}`],
+      ["Unity check NEd/Rc;net;d", `${MY_SUMMARY!.unityCheck.toFixed(2)}`, `${X_SUMMARY.unityCheck}`],
       ["Conclusie", MY_SUMMARY!.passes ? "VOLDOET" : "VOLDOET NIET", X_SUMMARY.passes ? "VOLDOET" : "VOLDOET NIET"],
     ];
 
@@ -435,7 +435,7 @@ describe("PDF-uitdraai — 984-rapport-stijl per-sondering rapport", () => {
     // eslint-disable-next-line no-console
     console.log(`  mean=${MY_SUMMARY!.rcCalMean.toFixed(0)} min=${MY_SUMMARY!.rcCalMin.toFixed(0)} VC=${MY_SUMMARY!.variatieCoeffPct.toFixed(1)}% ξ3=${MY_SUMMARY!.xi3} ξ4=${MY_SUMMARY!.xi4}`);
     // eslint-disable-next-line no-console
-    console.log(`  Rc;k=${MY_SUMMARY!.rcK.toFixed(0)} Rc;d=${MY_SUMMARY!.rcD.toFixed(0)} Fnk;d=${MY_SUMMARY!.fnkDMean.toFixed(0)} Rc;net;d=${MY_SUMMARY!.rcNetD.toFixed(0)} UC=${MY_SUMMARY!.unityCheck!.toFixed(2)} ${MY_SUMMARY!.passes ? "VOLDOET" : "NIET"}`);
+    console.log(`  Rc;k=${MY_SUMMARY!.rcK.toFixed(0)} Rc;d=${MY_SUMMARY!.rcD.toFixed(0)} Fnk;d=${MY_SUMMARY!.fnkDMean.toFixed(0)} Rc;net;d=${MY_SUMMARY!.rcNetD.toFixed(0)} UC=${MY_SUMMARY!.unityCheck.toFixed(2)} ${MY_SUMMARY!.passes ? "VOLDOET" : "NIET"}`);
     expect(true).toBe(true);
   });
 });

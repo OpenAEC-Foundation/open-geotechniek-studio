@@ -26,7 +26,6 @@ const reportDate = (iso: string | undefined) => (iso || new Date().toISOString()
 
 export function buildAdviceReport(input: AdviceInput, ctx: ProjectContext): Uint8Array {
   const s = adviceSummary(input, ctx), meta = ctx.projectMeta;
-  if (s.incomplete) throw new Error(s.incomplete);
   const doc = reportDoc({ unit: 'mm', format: 'a4' });
   drawCover(doc, null, meta, undefined, 'Funderingsadvies');
   doc.addPage();
@@ -101,7 +100,7 @@ export function buildAdviceReport(input: AdviceInput, ctx: ProjectContext): Uint
       kv(c, 'Paallengte', lengthText(v.length));
       if (v.ok) {
         kv(c, 'Netto draagvermogen', `Rc;net;d = ${nl(v.rcNetD, 0)} kN (negatieve kleef Fnk;d = ${nl(v.fnkD, 0)} kN)`);
-        if (v.uc !== null) kv(c, 'Toets', `NEd = ${nl(v.nEd, 0)} kN, u.c. = ${nl(v.uc, 2)}: ${v.uc <= 1 ? 'voldoet' : 'voldoet niet'}`);
+        if (v.nEd > 0) kv(c, 'Toets', `NEd = ${nl(v.nEd, 0)} kN, u.c. = ${nl(v.uc, 2)}: ${v.uc <= 1 ? 'voldoet' : 'voldoet niet'}`);
       } else paragraph(c, `Niet berekend: ${v.error}`);
       if (v.choices.length && v.target) {
         paragraph(c, `Paalpuntniveau per maat waarop Rc;net;d >= ${nl(v.target.minKn, 0)} kN wordt gehaald (hoogste niveau per sondering) en de spreiding over de sonderingen:`);
@@ -209,7 +208,7 @@ function conclusions(s: AdviceSummary): string[] {
   for (const v of s.vertical) {
     if (v.length.status === 'tooLong') out.push(`${v.name}: de paal is met ${fmt(v.length.lengthM, 1)} m langer dan de grens van ${fmt(v.length.maxM!, 1)} m voor dit paaltype. Kies een grotere maat, een hoger puntniveau of een ander paaltype.`);
     if (!v.ok) { out.push(`${v.name}: niet berekend (${v.error}).`); continue; }
-    out.push(`${v.name}: ${v.pileType} ${v.isCircular ? 'Ø' : '□'}${v.sizeMm} mm met de punt op NAP ${fmt(v.toeNap)} m geeft Rc;net;d = ${nl(v.rcNetD, 0)} kN${v.uc !== null ? ` (u.c. ${nl(v.uc, 2)}, ${v.uc <= 1 ? 'voldoet' : 'voldoet niet'})` : ''}.`);
+    out.push(`${v.name}: ${v.pileType} ${v.isCircular ? 'Ø' : '□'}${v.sizeMm} mm met de punt op NAP ${fmt(v.toeNap)} m geeft Rc;net;d = ${nl(v.rcNetD, 0)} kN${v.nEd > 0 ? ` (u.c. ${nl(v.uc, 2)}, ${v.uc <= 1 ? 'voldoet' : 'voldoet niet'})` : ''}.`);
     const best = v.choices.filter((ch) => ch.reached === v.tableCpts.length && ch.spreadM !== null).sort((a, b) => a.spreadM! - b.spreadM!)[0];
     if (best) out.push(`Uit de draagvermogentabel: maat ${best.sizeMm} mm haalt de zoekband op alle sonderingen met puntniveaus tussen NAP ${fmt(best.highestNap!)} m en NAP ${fmt(best.lowestNap!)} m.`);
   }

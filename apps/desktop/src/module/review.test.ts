@@ -4,8 +4,6 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { useCalculationsStore } from "../calc/framework/store";
 import { switchPileType } from "../calc/modules/pile-bearing-capacity/pile-systems";
 import type { PileInput } from "../calc/modules/pile-bearing-capacity/types";
-import { buildPileReport } from "../calc/modules/pile-bearing-capacity/parts/build-report";
-import { computePile } from "../calc/modules/pile-bearing-capacity/compute";
 import { execute, mayClose } from "../openaec-kit/session";
 import { host } from "../openaec-kit/host";
 import { saveProjectTo } from "../store/projectSave";
@@ -102,51 +100,6 @@ it.each(["ifcx", "ifcgeo"])("preserves legacy fields after switching tabs and sa
   await flush();
   store().setProjectMeta({client: "Client"});
   expect(parseProjectFile(await saved("Site." + kind))).toMatchObject({header, project: {report_texts, client: "Client"}});
-});
-
-it("retains the complete loaded capacity and check", async () => {
-  await load();
-  await pile({nEd: 100});
-  expect(computePile(input(), front().cpts.get("A")!).summary).toMatchObject({
-    rcCal: 676.4846438846322, rcD: 405.566333264168, rcK: 486.6795999170016,
-    rcNetD: 346.2685067772407, unityCheck: 0.28879322849978784, passes: true,
-  });
-});
-
-it("gives capacity without a verdict when no load was entered", async () => {
-  await load();
-  expect(await pile()).toMatchObject({status: {ok: false, pending: true, text: expect.stringContaining("346 kN")}});
-  expect(await ai("calculation.get", {id: "pile"})).toMatchObject({result: {summary: {unityCheck: null, passes: null}}});
-  expect(computePile({...input(), strengthCheck: {enabled: true}}, front().cpts.get("A")!).strength).toBeUndefined();
-});
-
-it.each(["compact", "full"] as const)("omits the no-load verdict from the %s report", async reportDetail => {
-  await load();
-  await pile();
-  const {meta, cpts} = front(), data = {...input(), reportDetail};
-  const bytes = buildPileReport(data, computePile(data, cpts.get("A")!), {projectMeta: meta, cpts, activeCptId: "A"});
-  const text = new TextDecoder("latin1").decode(bytes);
-  expect(text).toContain("Geen ontwerpbelasting");
-  expect(text).not.toContain("Indicatieve rekentoets");
-});
-
-it("reports the missing qc depth without a verdict", async () => {
-  const one = cpt("A");
-  for (const point of one.points) if (point.depth > 11 && point.depth < 18) delete point.qc;
-  await load("Site", [one]);
-  expect(await pile({nEd: 5})).toMatchObject({status: {ok: false, pending: true, text: expect.stringMatching(/qc.*1[12][.,]\d+ m/)}, checks: []});
-});
-
-it("withdraws advice when an explicitly selected sounding disappears", async () => {
-  await load();
-  const cptIds = ["A", "B"];
-  await pile({capacityTable: {cptIds, toeNaps: [-13], sizesMm: [250]}});
-  await ai("calculation.add", {module: "foundation-advice", id: "advice", input: {cptIds}});
-  const advice = () => ai("calculation.foundationAdvice", {id: "advice"});
-  expect(await advice()).toMatchObject({options: [{rcNetD: 373.7}]});
-  await ai("cpt.remove", {id: "A"});
-  expect(await advice()).toMatchObject({count: 0, options: [], missingCptIds: ["A"]});
-  expect(await ai("calculation.get", {id: "advice"})).toMatchObject({status: {ok: false, text: expect.stringContaining("A")}});
 });
 
 it("switches pile type exactly like the input panel", async () => {

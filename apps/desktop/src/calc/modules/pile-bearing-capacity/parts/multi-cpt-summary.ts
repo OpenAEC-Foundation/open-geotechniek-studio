@@ -16,7 +16,6 @@
 // niet-stijve bouwwerken (de meest voorkomende casus voor losse palen
 // onder funderingsherstel).
 
-import { capacityCheck } from "./summary";
 import type { PileInput } from "../types";
 import { historicalXi, usesHistoricalProcedure } from "../standards";
 import { ct } from "../../../i18n";
@@ -69,9 +68,9 @@ export interface MultiCptSummary {
   /** Netto rekenwaarde Rc;net;d = rcD − fnkDMean [kN]. */
   rcNetD: number;
   /** Unity check = NEd / Rc;net;d. */
-  unityCheck: number | null;
+  unityCheck: number;
   /** True als UC ≤ 1,0. */
-  passes: boolean | null;
+  passes: boolean;
 }
 
 /** Type bouwwerk per NEN 9997-1 NB §7.6.2.2. */
@@ -210,6 +209,8 @@ export function computeMultiCptSummary(inputs: MultiCptInputs): MultiCptSummary 
   }
 
   const rcNetD = rcD - fnkDMean;
+  const unityCheck = rcNetD > 0 ? nEd / rcNetD : Infinity;
+  const passes = unityCheck <= 1.0;
 
   return {
     historicalXi: historicalFactor,
@@ -226,6 +227,7 @@ export function computeMultiCptSummary(inputs: MultiCptInputs): MultiCptSummary 
     rcD,
     fnkDMean,
     rcNetD,
-    ...capacityCheck(nEd, rcNetD),
+    unityCheck,
+    passes,
   };
 }

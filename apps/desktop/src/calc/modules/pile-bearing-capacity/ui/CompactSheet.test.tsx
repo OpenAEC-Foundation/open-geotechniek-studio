@@ -28,7 +28,7 @@ describe("beknopte uitkomsten", () => {
     expect(value("R_b;cal;max")).toBe(`${result.base.rbCalMax.toFixed(0)} kN`);
     expect(value("R_s;cal;max")).toBe(`${result.shaft.rsCalMax.toFixed(0)} kN`);
     expect(value("R_c;net;d")).toBe(`${result.summary.rcNetD.toFixed(0)} kN`);
-    expect(value("u.c.")).toBe(result.summary.unityCheck!.toFixed(2));
+    expect(value("u.c.")).toBe(result.summary.unityCheck.toFixed(2));
     expect(new Set(rows.map((r) => r.s)).size).toBe(rows.length);
     expect(rows.find((r) => r.s === "u.c.")!.f).toBe(`N_Ed / R_c;net;d = 250 / ${result.summary.rcNetD.toFixed(0)}`);
   });

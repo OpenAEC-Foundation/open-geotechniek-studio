@@ -65,7 +65,7 @@ function emptyResult(error: string, errorCode?: PileErrorCode): PileResult {
     shaft: { perLayer: [], rsCalMax: 0 },
     settlement: { sls: anyZero(), uls: anyZero(), curve: [] },
     spring: { kSlsKnPerM: 0, kUlsKnPerM: 0, kMinKnPerM: 0, kMaxKnPerM: 0 },
-    summary: { xi3: 1.39, xi4: 1.39, rcCal: 0, rcK: 0, rcD: 0, rcNetD: 0, unityCheck: null, passes: null },
+    summary: { xi3: 1.39, xi4: 1.39, rcCal: 0, rcK: 0, rcD: 0, rcNetD: 0, unityCheck: 0, passes: false },
   };
 }
 function anyZero() {
@@ -201,15 +201,6 @@ function computePileChecked(input: PileInput, cpt: Cpt | null): PileResult {
   // Edge-case: sondering te ondiep
   const lastDepth = cpt.points[cpt.points.length - 1]?.depth ?? 0;
   const Deq = pileGeometry(baseDiameterMm, pileType.isCircular, sideB).equivalentDiameterMm / 1000;
-  // Ook de twee meetpunten die de interpolatie aan de randen bepalen tellen mee.
-  const top = Math.max(0, Math.min(groundNap - posTop, pileToeDepth - 8 * Deq));
-  const bottom = pileToeDepth + 4 * Deq;
-  const missing = cpt.points.find((point, i, points) => !Number.isFinite(point.qc)
-    && (point.depth >= top || points[i + 1]?.depth > top)
-    && (point.depth <= bottom || points[i - 1]?.depth < bottom));
-  if (missing) return emptyResult(msg("errors.qcMissing", "Sondering {{id}}: qc ontbreekt op {{depth}} m diepte.", {
-    id: cpt.id, depth: missing.depth.toFixed(2),
-  }), "qcMissing");
   if (historical) {
     if (cpt.points.some((p, i) => !Number.isFinite(p.depth) || !Number.isFinite(p.qc) || p.qc! < 0 || (i > 0 && p.depth <= cpt.points[i - 1].depth))) {
       return emptyResult(msg("errors.historicalCptData", "Historische berekening vereist oplopende diepten met volledige, niet-negatieve qc-waarden"));
@@ -350,6 +341,6 @@ function computePileChecked(input: PileInput, cpt: Cpt | null): PileResult {
     spring,
     summary,
     // Optionele sterktetoets van de paal; uit = het resultaat blijft zoals het was.
-    ...(input.nEd > 0 && input.strengthCheck?.enabled ? { strength: strengthCheck(input, pileType, negKleef.fnkD) } : {}),
+    ...(input.strengthCheck?.enabled ? { strength: strengthCheck(input, pileType, negKleef.fnkD) } : {}),
   };
 }

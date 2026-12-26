@@ -14,7 +14,6 @@ import type { LateralInput } from '../laterally-loaded-pile/compute';
 import { computePileTable } from '../laterally-loaded-pile/pile-table';
 import { sectionText } from '../laterally-loaded-pile/summary';
 import type { AdviceInput } from './types';
-import { ct } from '../../i18n';
 import { bearingLayerTop } from '../../../utils/bearingLayer';
 
 export interface CptSummary {
@@ -45,7 +44,7 @@ export function summarizeCpt(cpt: Cpt, input: AdviceInput): CptSummary {
 export interface VerticalSummary {
   id: string; name: string; standard: string; pileType: string; material: string; sizeMm: number; isCircular: boolean;
   cptId: string | null; topNap: number; toeNap: number; nEd: number;
-  ok: boolean; error?: string; rcNetD: number; fnkD: number; uc: number | null; warnings: string[];
+  ok: boolean; error?: string; rcNetD: number; fnkD: number; uc: number; warnings: string[];
   extension?: string;
   /** Paallengte tegen de grens van het paaltype. */
   length: LengthCheck;
@@ -88,13 +87,11 @@ export function summarizeCalculations(calcs: CalculationInstance[], ctx: Project
 }
 
 export function adviceSummary(input: AdviceInput, ctx: ProjectContext) {
-  const missing = input.cptIds?.filter(id => !ctx.cpts.has(id)) ?? [];
-  const incomplete = missing.length ? ct('calcAdvice', 'statusLine.incomplete', 'Onvolledig funderingsadvies. Ontbrekende sonderingen: {{ids}}.', { ids: missing.join(', ') }) : undefined;
   const cpts = [...ctx.cpts.values()].filter((c) => !input.cptIds || input.cptIds.includes(c.id)).map((c) => summarizeCpt(c, input));
   const tops = cpts.map((c) => c.bearingTopNap).filter((v): v is number => v !== null);
   const calcs = summarizeCalculations((ctx.calculations ?? []).filter((c) => c.moduleId !== 'foundation-advice'), ctx, input.calcIds);
   return {
-    cpts, ...calcs, incomplete,
+    cpts, ...calcs,
     bearing: tops.length ? { highest: Math.max(...tops), lowest: Math.min(...tops), mean: tops.reduce((a, b) => a + b, 0) / tops.length, found: tops.length } : null,
   };
 }

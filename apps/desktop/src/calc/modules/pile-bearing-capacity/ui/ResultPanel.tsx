@@ -597,7 +597,7 @@ export function ResultPanel({ input, result }: PanelProps<PileInput, PileResult>
           filled={<>{summary.rcD.toFixed(0)} − {negKleef.fnkD.toFixed(0)}</>}
           result={<>{summary.rcNetD.toFixed(0)} kN</>}
         />
-        {summary.unityCheck !== null && <Formula
+        <Formula
           lhs={<>U.C.</>}
           symbolic={<>N<sub>Ed</sub> / R<sub>c;net;d</sub></>}
           filled={<>{input.nEd.toFixed(0)} / {summary.rcNetD.toFixed(0)}</>}
@@ -606,9 +606,9 @@ export function ResultPanel({ input, result }: PanelProps<PileInput, PileResult>
               {summary.unityCheck.toFixed(2)} {" "}<OaIcon id={summary.passes ? "status.success" : "status.error"} />{summary.passes ? ` ${t("result.summary.passesShort", "voldoet")}` : ` ${t("result.summary.failsShort", "voldoet NIET")}`}
             </span>
           }
-        />}
+        />
         </>}
-        {summary.unityCheck !== null && <table className="pile-sheet-checks">
+        <table className="pile-sheet-checks">
           <thead><tr><th>{t("result.summary.check", "Toets")}</th><th>{t("result.summary.quantity", "Grootheid")}</th><th>u.c.</th><th>{t("result.summary.result", "Resultaat")}</th></tr></thead>
           <tbody>
             <tr>
@@ -626,10 +626,10 @@ export function ResultPanel({ input, result }: PanelProps<PileInput, PileResult>
               </tr>
             )}
           </tbody>
-        </table>}
+        </table>
         <p className="pile-sheet-conclusion">
           <strong>{t("result.summary.conclusion", "Conclusie:")}</strong>{" "}
-          {summary.unityCheck !== null
+          {input.nEd > 0
             ? summary.passes
               ? <Trans t={t} i18nKey="result.summary.conclusionPass" defaults="de paal voldoet; N<sub>Ed</sub> = {{nEd}} kN is {{pct}}% van R<sub>c;net;d</sub> = {{rc}} kN." values={{ nEd: input.nEd.toFixed(0), pct: Math.round(summary.unityCheck * 100), rc: summary.rcNetD.toFixed(0) }} components={{ sub: <sub /> }} />
               : <Trans t={t} i18nKey="result.summary.conclusionFail" defaults="de paal voldoet niet; N<sub>Ed</sub> = {{nEd}} kN overschrijdt R<sub>c;net;d</sub> = {{rc}} kN." values={{ nEd: input.nEd.toFixed(0), rc: summary.rcNetD.toFixed(0) }} components={{ sub: <sub /> }} />

@@ -32,7 +32,6 @@ export interface FoundationAdvice {
   cptIds: string[];
   /** Aantal keuzes: 0 als er voor geen enkel niveau een bruikbare uitkomst is. */
   count: number;
-  missingCptIds: string[];
   options: PileOption[];
   /** Niveaus die vervielen omdat een sondering er geen uitkomst geeft: hoe vaak per sondering. */
   notComputed: { cptId: string; count: number }[];
@@ -48,7 +47,7 @@ export function foundationAdvice(instance: CalculationInstance, all: Calculation
   if (!advice && instance.moduleId !== 'pile-bearing-capacity') throw new Error('Kies een funderingsadvies of een berekening van het paaldraagvermogen');
   const piles = advice ? all.filter((c) => c.moduleId === 'pile-bearing-capacity' && (!advice.calcIds || advice.calcIds.includes(c.id))) : [instance];
   if (!piles.length) throw new Error('Het funderingsadvies bevat geen berekening van het paaldraagvermogen');
-  const cptIds = advice ? advice.cptIds ?? [...cpts.keys()]
+  const cptIds = advice ? [...cpts.keys()].filter((id) => !advice.cptIds || advice.cptIds.includes(id))
     : defaultCapacityConfig(instance.input as PileInput, [...cpts.keys()]).cptIds;
   if (!cptIds.length) throw new Error('Het funderingsadvies bevat geen sonderingen');
 
@@ -81,6 +80,6 @@ export function foundationAdvice(instance: CalculationInstance, all: Calculation
   }
   return {
     advice: { id: instance.id, name: instance.name, reference: advice?.reference ?? '', version: advice?.version ?? '', status: advice?.status ?? '' },
-    cptIds, missingCptIds: cptIds.filter(id => !cpts.has(id)), count: options.length, options, notComputed: [...missing].map(([cptId, count]) => ({ cptId, count })), tooLong,
+    cptIds, count: options.length, options, notComputed: [...missing].map(([cptId, count]) => ({ cptId, count })), tooLong,
   };
 }
