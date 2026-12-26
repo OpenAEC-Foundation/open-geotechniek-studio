@@ -294,6 +294,7 @@ export default function MapView() {
    *  (e.g. after a BRO archive reload). */
   const layerOpacityRef = useRef<Record<string, number>>({});
   /** Fit once for each newly opened document; keep the viewport on return. */
+  const fittingRef = useRef(false);
   const fittedDocIdRef = useRef<string | null>(null);
 
   /** When a topotijdreis layer is active it replaces the base layers, so
@@ -918,6 +919,9 @@ export default function MapView() {
     // Auto-refetch on pan/zoom-end, debounced. Only kicks in when at
     // least one BRO layer is enabled — saves a request per pan otherwise.
     let panTimer: number | null = null;
+    // Een resize of de eerste automatische uitsnede is geen keuze van de gebruiker.
+    let moved = false;
+    map.on("movestart", () => { moved = true; });
     const onMoveEnd = () => {
       // Publish the new viewport so the Sonderingstekening view (and
       // any other map-based panel) can default to the same location.
@@ -926,7 +930,8 @@ export default function MapView() {
         lat: c.lat,
         lon: c.lng,
         zoom: map.getZoom(),
-      });
+      }, moved && !fittingRef.current && docState.activeDocId === useCptStore.getState().activeDocId);
+      moved = false;
       if (panTimer) window.clearTimeout(panTimer);
       panTimer = window.setTimeout(() => {
         const sondOn = enabledLayersRef.current["bro-sonderingen"];
@@ -1631,7 +1636,7 @@ export default function MapView() {
       try { m.invalidateSize(); } catch { /* map torn down */ }
       if (positioned.length === 1) {
         if (isInitialOrDocChange || m.getZoom() < 12) {
-          m.setView([positioned[0].lat, positioned[0].lon], 17);
+          m.setView([positioned[0].lat, positioned[0].lon], 17, { animate: false });
         }
       } else {
         const bounds = L.latLngBounds(
@@ -1639,12 +1644,16 @@ export default function MapView() {
         );
         const current = m.getBounds();
         if (isInitialOrDocChange || !current.contains(bounds)) {
-          m.fitBounds(bounds, { padding: [40, 40], maxZoom: 18 });
+          m.fitBounds(bounds, { padding: [40, 40], maxZoom: 18, animate: false });
         }
       }
     };
     if (isInitialOrDocChange) {
-      requestAnimationFrame(doFit);
+      requestAnimationFrame(() => {
+        if (map !== mapRef.current) return;
+        fittingRef.current = true;
+        try { doFit(); } finally { fittingRef.current = false; }
+      });
     }
     fittedDocIdRef.current = activeDocId;
 
