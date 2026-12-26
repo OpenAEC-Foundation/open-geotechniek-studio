@@ -46,7 +46,6 @@
   "dwg": {
     "askRd": "Op RD-coördinaten exporteren (EPSG:28992)?\n\nJa = ware RD-coördinaten (georefereerd).\nNee = lokale oorsprong, tekening bij 0,0.",
     "askTitle": "DWG/DXF-export",
-    "desktopOnly": "DWG-export werkt alleen in de desktop-app",
     "exported": "Geëxporteerd ({{n}} objecten)",
     "exportedWithImages": "Geëxporteerd ({{n}} objecten + {{images}} afb.)",
     "exporting": "DWG exporteren…",

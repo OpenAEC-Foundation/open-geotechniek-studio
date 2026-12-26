@@ -48,6 +48,7 @@
     "loadFrame": "Frame (SVG)",
     "clearAll": "Clear all",
     "exportDwg": "Export DWG",
+    "exportDxf": "Export DXF",
     "exportDwgHint": "Export the drawing including GIS layers (buildings, parcels) to DWG/DXF. Choose RD or local coordinates; choose .dwg or .dxf in the save dialog.",
     "offertesGroup": "Quotes",
     "requestQuotes": "Request quotes",

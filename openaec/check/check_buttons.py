@@ -134,7 +134,7 @@ def main():
             if gives_command(what, text):
                 right += 1
             elif not about_itself(what, text):
-                others.append(f"{name}: {what[:120]}")
+                others.append(f"{name}: {what[:120].strip()}")
     for command in known.values():
         if command.get("needsApp") and command["id"] not in handled | {"app.screenshot", "document.select"}:
             problems.append(f"{command['id']} needs the open app, but nothing carries it out: onCommand(\"{command['id']}\", …)")

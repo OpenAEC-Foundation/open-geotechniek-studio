@@ -107,12 +107,12 @@ const dispatch = (name: string, detail?: unknown) =>
 /** Vraagt waarheen, en voor CAD of de tekening op haar plek in het land blijft. */
 async function exportDrawing(kinds: string[]) {
   let local = false;
-  if (kinds[0] !== "pdf" && inApp) {
-    const { ask } = await import("@tauri-apps/plugin-dialog");
-    local = !(await ask(
-      i18next.t("drawing:dwg.askRd", { defaultValue: "Op RD-coördinaten exporteren (EPSG:28992)?\n\nJa = ware RD-coördinaten (georefereerd).\nNee = lokale oorsprong, tekening bij 0,0." }),
-      { title: i18next.t("drawing:dwg.askTitle", { defaultValue: "DWG/DXF-export" }), kind: "info" },
-    ));
+  if (kinds[0] !== "pdf") {
+    const question = i18next.t("drawing:dwg.askRd", { defaultValue: "Op RD-coördinaten exporteren (EPSG:28992)?\n\nJa = ware RD-coördinaten (georefereerd).\nNee = lokale oorsprong, tekening bij 0,0." });
+    if (inApp) {
+      const { ask } = await import("@tauri-apps/plugin-dialog");
+      local = !(await ask(question, { title: i18next.t("drawing:dwg.askTitle", { defaultValue: "DWG/DXF-export" }), kind: "info" }));
+    } else local = !window.confirm(question);
   }
   const name = getLatestTekening()?.titleBlock?.project || i18next.t("drawing:export.defaultFileName", { defaultValue: "situatietekening" });
   const path = await chooseFile("save", kinds, name.replace(/[\\/:*?"<>|]/g, "_"));
@@ -350,6 +350,14 @@ export default function SonderingstekeningTab() {
             )}
             onClick={() => void exportDrawing(["dwg", "dxf"])}
           />
+          {/* De browser kent geen opslaan-venster om het formaat in te kiezen. */}
+          {!inApp && <RibbonButton
+            icon="export.cad"
+            label={t("tekening.exportDxf", "Exporteer DXF")}
+            size="large"
+            title={t("tekening.exportDwgHint")}
+            onClick={() => void exportDrawing(["dxf"])}
+          />}
           <RibbonButton
             icon="file.export"
             label={t("tekening.exportPdf", "Exporteer PDF")}

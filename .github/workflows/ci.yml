@@ -41,6 +41,7 @@ jobs:
           node ../../scripts/check-blueprint.mjs
           python3 ../../scripts/test-release.py
           python3 ../../scripts/build_readme_images.py --check
+          node ../../scripts/build-dwg-wasm.mjs --check
 
       - name: Headless core and external HTTP/MCP clients
         run: |
@@ -207,6 +208,28 @@ jobs:
           head -c 4 report.pdf | grep -q '%PDF'
           apps/desktop/src-tauri/target/debug/geo-cli.exe run --in "$here/work.ifcx" --cmd document.inspect --out "$here/same.ifcx"
           python openaec/check/check_ifcx_lossless.py "$here/work.ifcx" "$here/same.ifcx"
+
+  # The DWG and DXF export of the browser is the Rust crate packages/dwg as WebAssembly.
+  # Build it from the sources and run the tests of the screen against that build.
+  drawing-export:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - run: cargo test --locked --manifest-path packages/dwg/Cargo.toml
+      - run: node scripts/build-dwg-wasm.mjs
+      - run: npm ci
+        working-directory: apps/desktop
+      - run: npx vitest run src/dwg
+        working-directory: apps/desktop
 
   native-sdk:
     strategy:

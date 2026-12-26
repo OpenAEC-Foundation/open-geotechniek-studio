@@ -9,7 +9,7 @@
 pub mod js;
 
 pub use openaec_file::{self as file, save, Opened, Saved, IFCX};
-use openaec_command::{check, find, link::Window, settings_dir, Command, Folders, Host};
+use openaec_command::{check, find, link, Command, Folders, Front, Host};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
@@ -35,16 +35,26 @@ pub trait Module {
 /// The most text that undo keeps.
 const UNDO: usize = 256 << 20;
 
-/// One document in memory. It carries out `file.*`, `edit.undo`, `edit.redo` and `app.folders` itself; everything else
-/// goes to the module. To `document.inspect` it adds `path` and `unsaved`.
+/// The documents in memory: one, or a tab for each when the tool has the command `document.select`, as its app has then. It
+/// carries out `file.*`, `edit.undo`, `edit.redo`, `document.select` and `app.folders` itself; everything else goes to the
+/// module. To `document.inspect` it adds `path`, `unsaved` and what is open.
 pub struct Session {
     app: &'static str,
     commands: Vec<Command>,
+    tabs: bool,
+    /// It has the document in front.
     module: Box<dyn Module>,
     folders: Folders,
+    /// The files the person named or opened: they may be saved, also outside the folders.
+    given: Vec<PathBuf>,
+    /// At least one; the others wait here as the text of an `.ifcx`.
+    docs: Vec<Doc>,
+    front: usize,
+}
+
+#[derive(Default)]
+struct Doc {
     path: Option<PathBuf>,
-    /// The file the person started with: it may be saved, also outside the folders.
-    given: Option<PathBuf>,
     opened: Option<Opened>,
     /// The document as it is now, as it was saved, and what can be taken back.
     now: String,
@@ -53,78 +63,173 @@ pub struct Session {
     redo: Vec<String>,
 }
 
+impl Doc {
+    fn unsaved(&self) -> bool {
+        self.now != self.saved
+    }
+
+    /// New, and nobody did anything in it.
+    fn untouched(&self) -> bool {
+        self.path.is_none() && !self.unsaved() && self.undo.is_empty() && self.redo.is_empty()
+    }
+}
+
 impl Session {
     /// An empty document, or `file`, which the person named and may be anywhere.
     pub fn new(app: &'static str, commands: Vec<Command>, module: Box<dyn Module>, folders: Folders, file: Option<&str>) -> Result<Self, String> {
-        let mut session = Self { app, commands, module, folders: Folders::everywhere(), path: None, given: None, opened: None, now: String::new(), saved: String::new(), undo: Vec::new(), redo: Vec::new() };
+        let tabs = commands.iter().any(|c| c.id == "document.select");
+        let mut session = Self { app, commands, tabs, module, folders: Folders::everywhere(), given: Vec::new(), docs: vec![Doc::default()], front: 0 };
         match file {
             Some(file) => _ = session.open(file)?,
             None => session.create()?,
         }
-        session.given = session.path.clone();
-        session.folders = folders.naming(session.path.clone());
+        session.given.extend(session.doc().path.clone());
+        session.allow(folders);
         Ok(session)
     }
 
+    fn doc(&self) -> &Doc {
+        &self.docs[self.front]
+    }
+
+    /// Where a document that is opened goes: beside the others, or in the place of a new one that nobody touched.
+    fn place(&self) -> usize {
+        if !self.tabs || self.doc().untouched() { self.front } else { self.docs.len() }
+    }
+
+    fn put(&mut self, place: usize, doc: Doc) {
+        if place == self.docs.len() { self.docs.push(doc) } else { self.docs[place] = doc }
+        self.front = place;
+    }
+
     fn create(&mut self) -> Result<(), String> {
-        self.module.create()?;
-        let now = self.module.write(IFCX)?;
-        self.opened = None;
-        self.shown(None, now);
+        let now = match self.module.create().and_then(|()| self.module.write(IFCX)) {
+            Ok(now) => now,
+            Err(why) => {
+                self.put_back();
+                return Err(why);
+            }
+        };
+        let place = if self.tabs && !self.doc().now.is_empty() { self.docs.len() } else { self.front };
+        self.put(place, Doc { saved: now.clone(), now, ..Doc::default() });
         Ok(())
     }
 
-    /// The module has another document: from here on it is not changed, and there is nothing to take back.
-    fn shown(&mut self, path: Option<PathBuf>, now: String) {
-        self.saved = now.clone();
-        self.now = now;
-        self.path = path;
-        self.undo.clear();
-        self.redo.clear();
+    fn close(&mut self) -> Result<(), String> {
+        if self.docs.len() == 1 {
+            self.docs[0] = Doc::default();
+            return self.create();
+        }
+        let next = if self.front + 1 == self.docs.len() { self.front - 1 } else { self.front + 1 };
+        let closed = self.front;
+        self.show(next)?;
+        self.docs.remove(closed);
+        self.front -= usize::from(self.front > closed);
+        Ok(())
+    }
+
+    /// Bring this document to the front.
+    fn show(&mut self, place: usize) -> Result<(), String> {
+        let doc = self.docs.get(place).ok_or("There is no tab at this place. document.inspect gives them in documents.")?;
+        if place != self.front {
+            if let Err(why) = self.module.open(&doc.now, IFCX) {
+                self.put_back();
+                return Err(why);
+            }
+            self.front = place;
+        }
+        Ok(())
     }
 
     fn may_drop(&self, params: &Value) -> Result<(), String> {
-        if self.now != self.saved && params["discard"] != true {
+        if self.doc().unsaved() && params["discard"] != true {
             return Err("The document has unsaved changes. Save it first, or pass discard: true.".into());
         }
         Ok(())
     }
 
+    fn place_of(&self, path: &Path) -> Option<usize> {
+        self.docs.iter().position(|doc| doc.path.as_ref().is_some_and(|own| file::same(own, path)))
+    }
+
     fn open(&mut self, path: &str) -> Result<Value, String> {
         let path = self.folders.reading(path)?;
+        let there = self.place_of(&path).filter(|_| self.tabs);
+        if let Some(there) = there.filter(|there| self.docs[*there].unsaved()) {
+            self.show(there)?;
+            return Ok(json!({ "path": path }));
+        }
         let text = file::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let kind = kind(&path);
-        let read = self.module.open(&text, &kind).and_then(|()| Ok((self.module.write(&kind)?, self.module.write(IFCX)?)));
-        let base = match read {
+        match self.module.open(&text, &kind).and_then(|()| Ok((self.module.write(&kind)?, self.module.write(IFCX)?))) {
             Ok((base, now)) => {
-                self.shown(Some(path.clone()), now);
-                base
+                // Opened already and nothing changed here: read it again, for what someone else did.
+                let place = there.unwrap_or_else(|| self.place());
+                self.put(place, Doc { opened: Some(Opened::new(&path, text, base)), path: Some(path.clone()), saved: now.clone(), now, ..Doc::default() });
+                Ok(json!({ "path": path }))
             }
             Err(why) => {
                 self.put_back();
-                return Err(format!("{}: {why}", path.display()));
+                Err(format!("{}: {why}", path.display()))
             }
-        };
-        self.opened = Some(Opened::new(&path, text, base));
-        Ok(json!({ "path": path }))
+        }
     }
 
     /// Something went wrong halfway: the module gets the document again as it was.
     fn put_back(&mut self) {
-        if !self.now.is_empty() {
+        let now = &self.docs[self.front].now;
+        if !now.is_empty() {
             // It wrote this text itself. Why it failed before says more than why it would fail now.
-            _ = self.module.open(&self.now, IFCX);
+            _ = self.module.open(now, IFCX);
         }
+    }
+
+    /// Go on with a document of another session (`openaec_command::link::CONTINUE`): one of [`Host::kept`], or only the file
+    /// that was open. The same as `goOn` in the app.
+    fn go_on(&mut self, kept: &Value) -> Result<Value, String> {
+        let text = |name: &str| kept[name].as_str().unwrap_or("").to_string();
+        let path = kept["path"].as_str().map(PathBuf::from);
+        let work = Doc { now: text("now"), saved: text("saved"), ..Doc::default() };
+        let there = path.as_deref().and_then(|path| self.place_of(path));
+        match (there, &path) {
+            (Some(there), _) if !work.unsaved() => return self.show(there).map(|()| Value::Null),
+            (Some(there), _) if self.docs[there].unsaved() => return Err("There are other changes in this file here.".into()),
+            (None, None) if !work.unsaved() && (!self.tabs || self.doc().untouched()) => return Ok(Value::Null),
+            // Saving merges the two, but one of them would be gone from sight.
+            (Some(there), _) if kept["opened"]["text"].as_str().is_some_and(|text| self.docs[there].opened.as_ref().is_some_and(|o| o.text != text)) => return Err("This file was saved here in the meantime.".into()),
+            _ => {}
+        }
+        if there.is_none() && !self.tabs && self.doc().unsaved() {
+            return Err("Another document is open.".into());
+        }
+        // As the folders know it: the app may have it through a link.
+        let path = path.map(|path| path.canonicalize().ok().and_then(|real| Folders::everywhere().reading(&real.display().to_string()).ok()).unwrap_or(path));
+        if let Some(path) = path.as_ref().filter(|_| kept["chosen"] == true) {
+            self.given.push(path.clone());
+            self.folders = std::mem::take(&mut self.folders).naming([path.clone()]);
+        }
+        if let (false, Some(path)) = (kept["now"].is_string(), &path) {
+            return self.open(&path.display().to_string());
+        }
+        if let Err(why) = self.module.open(&work.now, IFCX) {
+            self.put_back();
+            return Err(why);
+        }
+        let steps = |name: &str| serde_json::from_value(kept[name].clone()).unwrap_or_default();
+        let doc = Doc { path, opened: serde_json::from_value(kept["opened"].clone()).ok(), undo: steps("undo"), redo: steps("redo"), ..work };
+        let place = there.unwrap_or_else(|| self.place());
+        self.put(place, doc);
+        Ok(Value::Null)
     }
 
     /// The file of the document, to write it again.
     fn own(&self, path: &Path) -> Result<PathBuf, String> {
-        if self.given.as_deref() == Some(path) { Ok(path.into()) } else { self.folders.writing(&path.display().to_string(), &kind(path), true) }
+        if self.given.iter().any(|given| file::same(given, path)) { Ok(path.into()) } else { self.folders.writing(&path.display().to_string(), &kind(path), true) }
     }
 
     fn save(&mut self, params: &Value) -> Result<Value, String> {
         let overwrite = params["overwrite"] == true;
-        let path = match (params["path"].as_str(), &self.path) {
+        let path = match (params["path"].as_str(), &self.doc().path) {
             (Some(path), Some(own)) if file::same(Path::new(path), own) => self.own(own)?,
             (Some(path), _) => {
                 let path = if Path::new(path).extension().is_some() { path.to_string() } else { format!("{path}.{IFCX}") };
@@ -133,18 +238,16 @@ impl Session {
             (None, Some(own)) => self.own(own)?,
             (None, None) => return Err("path is needed: this document has no file yet.".into()),
         };
-        // The person would lose it, or the app would write over this.
-        if self.open_in_app(&path) {
-            return Err(format!("{} is open in the app. Change it there (send, or MCP without --headless), or close it first.", path.display()));
-        }
+        link::free(self.app, &path)?;
         let ours = self.module.write(&kind(&path))?;
-        let own = self.opened.as_ref().is_some_and(|o| file::same(&o.path, &path));
         let separate = self.module.separate();
         let separate: Vec<&str> = separate.iter().map(String::as_str).collect();
-        let saved = save(&path, self.opened.as_ref(), ours, &separate, overwrite).map_err(|why| if own && why.clash { format!("{why} (overwrite: true replaces what is there now.)") } else { why.to_string() })?;
-        self.opened = Some(saved.opened);
-        self.saved = self.now.clone();
-        self.path = Some(path.clone());
+        let doc = &mut self.docs[self.front];
+        let own = doc.opened.as_ref().is_some_and(|o| file::same(&o.path, &path));
+        let saved = save(&path, doc.opened.as_ref(), ours, &separate, overwrite).map_err(|why| if own && why.clash { format!("{why} (overwrite: true replaces what is there now.)") } else { why.to_string() })?;
+        doc.opened = Some(saved.opened);
+        doc.saved = doc.now.clone();
+        doc.path = Some(path.clone());
         let mut answer = json!({ "path": path });
         if saved.merged {
             answer["merged"] = "Someone else changed this file too. That is kept in it; open the file again to see it.".into();
@@ -152,20 +255,15 @@ impl Session {
         Ok(answer)
     }
 
-    /// Whether the open app has this file: it says which files are open.
-    fn open_in_app(&self, path: &Path) -> bool {
-        let apps = settings_dir(self.app).into_iter().flat_map(|dir| Window::all(&dir));
-        apps.filter_map(|mut app| app.execute("document.inspect", &json!({})).ok()).any(|seen| seen["files"].as_array().into_iter().flatten().filter_map(Value::as_str).any(|p| file::same(Path::new(p), path)))
-    }
-
     fn take_back(&mut self, again: bool) -> Result<Value, String> {
-        let (from, to) = if again { (&mut self.redo, &mut self.undo) } else { (&mut self.undo, &mut self.redo) };
+        let doc = &mut self.docs[self.front];
+        let (from, to) = if again { (&mut doc.redo, &mut doc.undo) } else { (&mut doc.undo, &mut doc.redo) };
         let before = from.pop().ok_or(if again { "There is nothing to do again." } else { "There is nothing to take back." })?;
         if let Err(why) = self.module.open(&before, IFCX) {
             from.push(before);
             return Err(why);
         }
-        to.push(std::mem::replace(&mut self.now, before));
+        to.push(std::mem::replace(&mut doc.now, before));
         Ok(Value::Null)
     }
 
@@ -179,15 +277,38 @@ impl Session {
                 return Err(why);
             }
         };
-        if now != self.now {
-            self.undo.push(std::mem::replace(&mut self.now, now));
-            self.redo.clear();
-            let mut size: usize = self.undo.iter().map(String::len).sum();
-            while size > UNDO && self.undo.len() > 1 {
-                size -= self.undo.remove(0).len();
+        let doc = &mut self.docs[self.front];
+        if now != doc.now {
+            doc.undo.push(std::mem::replace(&mut doc.now, now));
+            doc.redo.clear();
+            let mut size: usize = doc.undo.iter().map(String::len).sum();
+            while size > UNDO && doc.undo.len() > 1 {
+                size -= doc.undo.remove(0).len();
             }
         }
         Ok(answer)
+    }
+
+    /// The documents with something in them, the one in front last. When that one is still empty, whoever works here is
+    /// about to use it.
+    fn in_use(&self) -> Vec<usize> {
+        let mut used: Vec<usize> = (0..self.docs.len()).filter(|i| *i != self.front && !self.docs[*i].untouched()).collect();
+        if !used.is_empty() || !self.doc().untouched() {
+            used.push(self.front);
+        }
+        used
+    }
+
+    fn seen(&self, mut answer: Value) -> Value {
+        if answer.is_object() {
+            let doc = self.doc();
+            (answer["path"], answer["unsaved"]) = (json!(doc.path), json!(doc.unsaved()));
+            answer["files"] = self.docs.iter().filter_map(|d| d.path.as_ref()).map(|p| json!(p)).collect();
+            if self.tabs {
+                answer["documents"] = self.docs.iter().enumerate().map(|(i, d)| json!({ "index": i, "path": d.path, "unsaved": d.unsaved(), "shown": i == self.front })).collect();
+            }
+        }
+        answer
     }
 }
 
@@ -195,31 +316,68 @@ fn kind(path: &Path) -> String {
     path.extension().unwrap_or_default().to_string_lossy().to_lowercase()
 }
 
-/// The most text that goes to the app when it opens. The link takes lines of 256 MB, and text grows in JSON.
-const KEPT: usize = 100 << 20;
-
 impl Host for Session {
-    fn kept(&self) -> Option<Value> {
-        let size = |texts: &[String]| texts.iter().map(String::len).sum::<usize>();
-        let own = self.now.len() + self.saved.len() + self.opened.as_ref().map_or(0, |o| o.text.len() + o.base.len());
-        let mut kept = json!({ "path": self.path, "opened": self.opened, "chosen": self.path.is_some() && self.given == self.path, "now": self.now, "saved": self.saved });
-        if own + size(&self.undo) + size(&self.redo) <= KEPT {
-            (kept["undo"], kept["redo"]) = (json!(self.undo), json!(self.redo));
+    fn front(&self) -> Front {
+        let path = self.doc().path.clone();
+        Front { chosen: path.as_ref().is_some_and(|path| self.given.contains(path)), path, unsaved: self.doc().unsaved(), ..Front::default() }
+    }
+
+    fn kept(&self) -> Vec<Value> {
+        let kept = |doc: &Doc| {
+            let chosen = doc.path.as_ref().is_some_and(|path| self.given.contains(path));
+            json!({ "path": doc.path, "opened": doc.opened, "chosen": chosen, "now": doc.now, "saved": doc.saved, "unsaved": doc.unsaved(), "undo": doc.undo, "redo": doc.redo })
+        };
+        self.in_use().into_iter().map(|i| kept(&self.docs[i])).collect()
+    }
+
+    fn gave(&mut self, taken: &[bool]) {
+        let gone: Vec<usize> = self.in_use().into_iter().zip(taken).filter(|(_, taken)| **taken).map(|(i, _)| i).collect();
+        let left: Vec<usize> = (0..self.docs.len()).filter(|i| !gone.contains(i)).collect();
+        // One of the others comes to the front; the module wrote its text itself, so it opens.
+        if let Some(next) = left.last().filter(|_| gone.contains(&self.front)) {
+            let _ = self.show(*next);
         }
-        (own <= KEPT).then_some(kept)
+        let front = left.iter().position(|i| *i == self.front);
+        let mut place = 0..;
+        self.docs.retain(|_| !gone.contains(&place.next().unwrap_or(0)));
+        self.front = front.unwrap_or(0);
+        if self.docs.is_empty() {
+            self.docs.push(Doc::default());
+            let _ = self.create();
+        }
+    }
+
+    fn save_all(&mut self) {
+        let front = self.front;
+        for place in 0..self.docs.len() {
+            if self.docs[place].path.is_some() && self.docs[place].unsaved() && self.show(place).is_ok() {
+                let _ = self.save(&json!({}));
+            }
+        }
+        let _ = self.show(front);
+    }
+
+    fn allow(&mut self, folders: Folders) {
+        self.folders = folders.naming(self.given.clone());
     }
 
     fn execute(&mut self, id: &str, params: &Value) -> Result<Value, String> {
+        if id == link::CONTINUE {
+            return self.go_on(params);
+        }
         let command = find(&self.commands, id)?;
         check(command, params)?;
-        if command.needs_app {
+        if command.needs_app && id != "document.select" {
             return Err(format!("{id} works on the screen, so it needs the open app. This session has no window."));
         }
         let changes = command.changes;
         let path = || params["path"].as_str().ok_or_else(|| "path is needed: there is no window to choose a file in.".to_string());
+        let drops = |session: &Self| if session.tabs { Ok(()) } else { session.may_drop(params) };
         match id {
-            "file.new" | "file.close" => self.may_drop(params).and_then(|()| self.create()).map(|()| Value::Null),
-            "file.open" => self.may_drop(params).and_then(|()| self.open(path()?)),
+            "file.new" => drops(self).and_then(|()| self.create()).map(|()| Value::Null),
+            "file.close" => self.may_drop(params).and_then(|()| self.close()).map(|()| Value::Null),
+            "file.open" => drops(self).and_then(|()| self.open(path()?)),
+            "document.select" => self.show(params["index"].as_u64().unwrap_or(u64::MAX) as usize).map(|()| Value::Null),
             "file.save" => self.save(params),
             "file.saveAs" => path().and_then(|_| self.save(params)),
             "edit.undo" => self.take_back(false),
@@ -227,11 +385,8 @@ impl Host for Session {
             "app.folders" => Ok(json!({ "read": self.folders.read, "write": self.folders.write })),
             _ if changes => self.change(id, params),
             _ => {
-                let mut answer = self.module.run(id, params, &self.folders)?;
-                if id == "document.inspect" && answer.is_object() {
-                    (answer["path"], answer["unsaved"]) = (json!(self.path), json!(self.now != self.saved));
-                }
-                Ok(answer)
+                let answer = self.module.run(id, params, &self.folders)?;
+                Ok(if id == "document.inspect" { self.seen(answer) } else { answer })
             }
         }
     }

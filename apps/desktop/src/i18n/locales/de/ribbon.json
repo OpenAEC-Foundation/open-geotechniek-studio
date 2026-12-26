@@ -48,6 +48,7 @@
     "loadFrame": "Rahmen (SVG)",
     "clearAll": "Alles löschen",
     "exportDwg": "DWG exportieren",
+    "exportDxf": "DXF exportieren",
     "exportDwgHint": "Zeichnung samt GIS-Ebenen (Gebäude, Flurstücke) als DWG/DXF exportieren. RD- oder lokale Koordinaten wählen; .dwg oder .dxf im Speicherdialog wählen.",
     "offertesGroup": "Angebote",
     "requestQuotes": "Angebote anfordern",

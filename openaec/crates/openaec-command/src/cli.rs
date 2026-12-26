@@ -1,9 +1,10 @@
 //! The command line of a tool: `<tool>-cli commands`, `run`, `send`, `mcp` and `serve`. The same commands as on the screen.
 use crate::api::{digest, Api};
-use crate::link::{secret, Choice, OpenApp, WhenClosed};
-use crate::{check, connect, find, list, mcp, route::Live, Command, Folders, Host};
+use crate::link::{secret, Choice, WhenClosed};
+use crate::{check, connect, find, headless, list, mcp, route::Live, Folders, Host};
 use serde_json::{json, Value};
 use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
 
 /// What a tool gives to get a command line, an MCP server and an API.
 pub struct Tool {
@@ -12,7 +13,7 @@ pub struct Tool {
     /// `OpenAEC Blueprint`.
     pub name: &'static str,
     pub version: &'static str,
-    pub commands: Vec<Command>,
+    pub commands: Vec<crate::Command>,
     /// A session without a window, with the folders it may use and the file it starts with. The person named that file
     /// on the command line, so it may be anywhere.
     pub headless: fn(Folders, Option<&str>) -> Result<Box<dyn Host>, String>,
@@ -25,20 +26,27 @@ Usage: {cli} <what> [options]
 
   commands [--search TEXT] [--json]     the name of every command; with --search the ones that match, best first, with
                                         their parameters; --json is for programs and has everything
+  send ID [JSON]                        run one command in the document that is open: in the app, or without a window
+                                        while the app is closed
   run [--in FILE] [--cmd 'ID={JSON}']... [--script FILE] [--out FILE] [--overwrite]
-                                        run commands on a file, without a window; each result is one line of JSON
-  send ID [JSON]                        run one command in the open app
+                                        run commands on a file of its own, apart from what is open; each result is one
+                                        line of JSON
   connect [claude|codex|gemini|cursor|claude-desktop]
                                         for an AI assistant: connect yourself to this tool. Without a name it is the
                                         assistant that runs this
-  mcp [--headless] [--in FILE] [--when-closed launch|headless|error] [--read-root DIR]... [--write-root DIR]...
-                                        the MCP server for an AI assistant: the open app, or what --when-closed says.
-                                        The folders count for work without a window; in the app, those chosen there do
-  serve [--port N] [--in FILE] [--read-root DIR]... [--write-root DIR]... | serve --app [--port N]
-                                        the API for other programs: HTTP on this computer, without a window, with only
-                                        these folders and FILE; --app is the open app. The first line it prints has the
-                                        url and a new key; with the SHA-256 of a key of your
-                                        own in {key}, that key counts
+  mcp                                   the MCP server for an AI assistant
+  serve [--port N]                      the API for other programs: HTTP on this computer. The first line it prints has
+                                        the url and a new key; with the SHA-256 of a key of your own in {key},
+                                        that key counts
+  headless --stop                       before an update: stop the server without a window. It saves the open documents
+                                        first; it is no error when there is none
+
+send, mcp and serve work in the same open document, with the folders the person chose. Who has it changes by itself: the
+app when it is open, and otherwise one server without a window. What starts when neither is there, is what the person
+chose, or --when-closed launch|headless|error.
+
+mcp and serve can also work apart from all that, in a document of their own without a window:
+  --headless [--in FILE] [--read-root DIR]... [--write-root DIR]...     with only these folders and FILE
 
 A script has one command per line, as ID or ID={JSON}; empty lines and lines with # do not count.
 Exit status: 0 done, 1 a command failed, 2 a wrong call.";
@@ -120,13 +128,19 @@ impl Options {
         Folders::new(roots("--read-root"), roots("--write-root"))
     }
 
+    /// Whoever gives a file or folders of its own works apart from the app: those are not what the person chose there.
+    fn apart(&self) -> Result<bool, Stop> {
+        let apart = self.has("--headless") || self.values.iter().any(|(name, _)| matches!(name.as_str(), "--in" | "--read-root" | "--write-root"));
+        if apart && self.one("--when-closed")?.is_some() { Err(Stop::Usage("--when-closed is about the app; --headless, --in and the folders are for a document of its own".into())) } else { Ok(apart) }
+    }
+
     fn nothing_else(&self) -> Result<(), Stop> {
         self.rest.first().map_or(Ok(()), |arg| Err(Stop::Usage(format!("what is {arg}?"))))
     }
 }
 
 /// `ID` or `ID={JSON}`, checked against the list.
-fn step(commands: &[Command], text: &str) -> Result<(String, Value), Stop> {
+fn step(commands: &[crate::Command], text: &str) -> Result<(String, Value), Stop> {
     let (id, params) = match text.split_once('=') {
         Some((id, params)) => (id.trim(), serde_json::from_str(params).map_err(|e| Stop::Usage(format!("{text}: {e}")))?),
         None => (text.trim(), json!({})),
@@ -195,13 +209,13 @@ fn run(tool: &Tool, args: Vec<String>, out: &mut dyn std::io::Write) -> Result<(
             Ok(())
         }
         "send" => {
-            let options = Options::read(rest, &[], &[])?;
+            let options = Options::read(rest, &["--when-closed"], &[])?;
             let (id, params) = match options.rest.as_slice() {
                 [id] => step(&tool.commands, id)?,
                 [id, params] => step(&tool.commands, &format!("{id}={params}"))?,
                 _ => return Err(Stop::Usage("send takes a command and its parameters".into())),
             };
-            say(open_app(tool)?.execute(&id, &params)?.to_string())
+            say(live(tool, &options)?.script().execute(&id, &params)?.to_string())
         }
         "connect" => {
             let options = Options::read(rest, &[], &[])?;
@@ -232,31 +246,22 @@ fn run(tool: &Tool, args: Vec<String>, out: &mut dyn std::io::Write) -> Result<(
         "mcp" | "--mcp" => {
             let options = Options::read(rest, &["--when-closed", "--read-root", "--write-root", "--in"], &["--headless"])?;
             options.nothing_else()?;
-            let folders = options.folders();
-            let when_closed = options.one("--when-closed")?.map(|w| WhenClosed::parse(w).ok_or_else(|| Stop::Usage("--when-closed is launch, headless or error".into()))).transpose()?;
-            let dir = crate::settings_dir(tool.app).ok_or_else(|| Stop::Failed("there is no settings folder".into()))?;
-            let (headless, program) = (tool.headless, tool.program);
-            let file = options.one("--in")?;
-            // Whoever starts it without a window gives the folders and does not use the app.
-            let mut host: Box<dyn Host> = if options.has("--headless") || file.is_some() {
-                headless(folders, file)?
-            } else {
-                let mut live = Live::new(tool.name, dir, Box::new(move || launch(program)), Box::new(headless));
-                (live.when_closed, live.folders) = (when_closed, folders);
-                Box::new(live)
-            };
+            let mut host = host(tool, &options)?;
             mcp::Server { app: tool.app, name: tool.name, version: tool.version, commands: &tool.commands, host: host.as_mut() }.serve(std::io::BufReader::new(std::io::stdin()), std::io::stdout());
             Ok(())
         }
+        // Only `Live` starts this. The launcher stops it.
+        "headless" => {
+            let options = Options::read(rest, &[], &["--stop"])?;
+            options.nothing_else()?;
+            let dir = dir(tool)?;
+            Ok(if options.has("--stop") { headless::stop(&dir)? } else { headless::serve(tool, &dir)? })
+        }
         "serve" => {
-            let options = Options::read(rest, &["--port", "--in", "--read-root", "--write-root"], &["--app"])?;
+            let options = Options::read(rest, &["--port", "--when-closed", "--in", "--read-root", "--write-root"], &["--headless"])?;
             options.nothing_else()?;
             let port = options.one("--port")?.map_or(Ok(0), str::parse).map_err(|_| Stop::Usage("--port is a number up to 65535".into()))?;
-            let mut host: Box<dyn Host> = match options.has("--app") {
-                true if options.values.iter().any(|(name, _)| name != "--port") => return Err(Stop::Usage("with --app the app has its own files and folders".into())),
-                true => Box::new(open_app(tool)?),
-                false => (tool.headless)(options.folders(), options.one("--in")?)?,
-            };
+            let mut host = host(tool, &options)?;
             let given = std::env::var(KEY).ok().filter(|hash| !hash.trim().is_empty()).map(|hash| unhex(hash.trim()).ok_or_else(|| Stop::Usage(format!("{KEY} is the SHA-256 of a key: 64 hexadecimal digits")))).transpose()?;
             let new = given.is_none().then(secret);
             let api = Api::listen(port, given.unwrap_or_else(|| digest(new.as_deref().unwrap_or_default())))?;
@@ -283,9 +288,23 @@ fn unhex(text: &str) -> Option<[u8; 32]> {
     Some(out)
 }
 
-fn open_app(tool: &Tool) -> Result<OpenApp, Stop> {
-    let dir = crate::settings_dir(tool.app).ok_or_else(|| Stop::Failed("there is no settings folder".into()))?;
-    Ok(OpenApp { name: tool.name, dir })
+fn dir(tool: &Tool) -> Result<PathBuf, Stop> {
+    crate::settings_dir(tool.app).ok_or_else(|| Stop::Failed("there is no settings folder".into()))
+}
+
+/// The document that is open, wherever it is.
+fn live(tool: &Tool, options: &Options) -> Result<Live, Stop> {
+    let when_closed = options.one("--when-closed")?.map(|w| WhenClosed::parse(w).ok_or_else(|| Stop::Usage("--when-closed is launch, headless or error".into()))).transpose()?;
+    let program = tool.program;
+    let (dir, folder) = (dir(tool)?, dir(tool)?);
+    let mut live = Live::new(tool.name, dir, Box::new(move || launch(program).map(Some)), Box::new(move || start_headless(&folder).map(Some)));
+    live.when_closed = when_closed;
+    Ok(live)
+}
+
+/// What carries out the commands of an assistant or another program.
+fn host(tool: &Tool, options: &Options) -> Result<Box<dyn Host>, Stop> {
+    Ok(if options.apart()? { (tool.headless)(options.folders(), options.one("--in")?)? } else { Box::new(live(tool, options)?) })
 }
 
 /// Whether an app is started as its command line, with this first argument: `--cli serve`. An AppImage is one file, so
@@ -303,7 +322,7 @@ pub fn hand_over(app: &str) -> Option<i32> {
         return None;
     }
     let program = std::env::current_exe().ok()?.with_file_name(format!("{app}-cli{}", std::env::consts::EXE_SUFFIX));
-    let mut call = std::process::Command::new(&program);
+    let mut call = Command::new(&program);
     call.args(args);
     // It takes the place of the app, so whoever stops that one stops this.
     #[cfg(unix)]
@@ -362,8 +381,8 @@ fn connected(tool: &Tool, client: &str, server: &str, cli: &str) -> String {
         "{name} is connected to {client} as {server}. A new session has the tools {app}_command_search and {app}_command_run.\n\
          You do not have to wait for that. The same commands work now:\n  \
          {cli} commands --search WORDS     find a command and its parameters\n  \
-         {cli} send ID '{{JSON}}'            run it in the open app\n  \
-         {cli} run --in FILE --cmd 'ID={{JSON}}' --out FILE     run it on a file, without the app",
+         {cli} send ID '{{JSON}}'            run it in the document that is open\n  \
+         {cli} run --in FILE --cmd 'ID={{JSON}}' --out FILE     run it on another file",
         name = tool.name,
         app = tool.app
     )
@@ -376,15 +395,30 @@ pub fn registration_texts(server: &str, program: &str, args: &[String]) -> (Stri
     (format!("{} connect", call_line(program, args)), serde_json::to_string_pretty(&json).unwrap_or_default())
 }
 
-/// Start the app, on its own: it stays open when the assistant leaves.
-fn launch(names: &[&str]) -> Result<(), String> {
+/// Start the app.
+fn launch(names: &[&str]) -> Result<Child, String> {
     let here = std::env::current_exe().map_err(|e| e.to_string())?;
     let folder = here.parent().unwrap_or(&here);
     let program = app_image().filter(|p| p.is_file()).or_else(|| names.iter().map(|name| folder.join(format!("{name}{}", std::env::consts::EXE_SUFFIX))).find(|p| p.is_file()));
-    let program = program.ok_or_else(|| format!("it is not in {}. Open it yourself and try again.", folder.display()))?;
-    let mut command = std::process::Command::new(&program);
+    detached(Command::new(program.ok_or_else(|| format!("it is not in {}. Open it yourself and try again.", folder.display()))?))
+}
+
+/// Start the server without a window: this program, in the settings folder. It would keep the folder of whoever starts it in use.
+fn start_headless(folder: &std::path::Path) -> Result<Child, String> {
+    // What an AppImage has in it is gone when the program that opened it stops, so it has to open the file again.
+    let program = app_image().filter(|p| p.is_file()).map_or_else(std::env::current_exe, Ok).map_err(|e| e.to_string())?;
+    let mut command = Command::new(program);
+    command.args(["--cli", "headless"]);
+    if folder.is_absolute() && std::fs::create_dir_all(folder).is_ok() {
+        command.current_dir(folder);
+    }
+    detached(command)
+}
+
+/// Start a program on its own: it stays when the assistant leaves.
+fn detached(mut command: Command) -> Result<Child, String> {
     // The output of this process belongs to the assistant.
-    command.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     #[cfg(unix)]
     std::os::unix::process::CommandExt::process_group(&mut command, 0);
     #[cfg(windows)]
@@ -393,10 +427,7 @@ fn launch(names: &[&str]) -> Result<(), String> {
         // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
         std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0000_0208);
     }
-    let mut child = command.spawn().map_err(|e| format!("{}: {e}", program.display()))?;
-    // Nothing is left behind when the app closes before the assistant does.
-    std::thread::spawn(move || child.wait());
-    Ok(())
+    command.spawn().map_err(|e| format!("{}: {e}", command.get_program().display()))
 }
 
 /// A new process on Windows gets every handle that may be inherited, also one it is not told about. The app would
@@ -432,7 +463,7 @@ mod tests {
             app: "openaec-cli-test",
             name: "The Tool",
             version: "1",
-            commands: vec![Command::new("file.save", "Save it.").required("path", path).param("overwrite", json!({ "type": "boolean" })), Command::new("file.fail", "Fails."), Command::new("view.fit", "All in view.").needs_app().keywords(&["zoom"])],
+            commands: vec![crate::Command::new("file.save", "Save it.").required("path", path).param("overwrite", json!({ "type": "boolean" })), crate::Command::new("file.fail", "Fails."), crate::Command::new("view.fit", "All in view.").needs_app().keywords(&["zoom"])],
             headless: |_, file| Ok(Box::new(Session(file.map(String::from)))),
             program: &["not-there"],
         }
@@ -470,7 +501,7 @@ mod tests {
             (vec!["nope"], "what is nope?"),
             (vec!["mcp", "--when-closed", "later"], "launch, headless or error"),
             (vec!["serve", "--port", "70000"], "up to 65535"),
-            (vec!["serve", "--app", "--in", "x.ifcx"], "its own files"),
+            (vec!["serve", "--when-closed", "error", "--in", "x.ifcx"], "a document of its own"),
         ] {
             let (code, text) = call(&args);
             assert!(code == 2 && text.contains(error), "{args:?}: {text}");
@@ -511,7 +542,7 @@ mod tests {
         assert_eq!(found, json!({ "app": "openaec-cli-test", "name": "The Tool", "version": "1", "commands": [tool().commands.pop().unwrap()] }));
         assert_eq!(found["commands"][0]["keywords"], json!(["zoom"]));
         assert!(call(&["--help"]).1.contains("openaec-cli-test-cli <what>") && call(&["-V"]).1.starts_with("The Tool 1"));
-        assert_eq!(call(&["send", "view.fit"]).0, 1);
+        assert_eq!(call(&["send", "--when-closed", "error", "view.fit"]), (1, "The Tool is closed. Open it and try again.".into()));
         assert!(launch(tool().program).unwrap_err().contains("Open it yourself"));
     }
 }

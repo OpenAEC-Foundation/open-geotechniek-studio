@@ -48,6 +48,7 @@
     "loadFrame": "Ramka (SVG)",
     "clearAll": "Wyczyść wszystko",
     "exportDwg": "Eksportuj DWG",
+    "exportDxf": "Eksportuj DXF",
     "exportDwgHint": "Eksportuj rysunek z warstwami GIS (budynki, działki) do DWG/DXF. Wybierz współrzędne RD lub lokalne; wybierz .dwg lub .dxf w oknie zapisu.",
     "offertesGroup": "Oferty",
     "requestQuotes": "Poproś o oferty",

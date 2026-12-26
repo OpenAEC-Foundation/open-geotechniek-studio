@@ -18,6 +18,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -74,6 +75,23 @@ class Tool:
 
     def start(self, *args):
         return subprocess.Popen([self.program, *map(str, args)], env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+
+
+    def listening(self, app):
+        """What listens for commands: the open app, and the server without a window."""
+        base = {"darwin": "Library/Application Support/OpenAEC", "win32": "OpenAEC"}.get(sys.platform, "openaec")
+        found = []
+        for file in (self.home / base / app).glob("agent-connection-*.json"):
+            with contextlib.suppress(OSError, ValueError):
+                found.append(json.loads(file.read_text(encoding="utf-8")))
+        return found
+
+    def crash(self, app):
+        """The server without a window stops as in a crash."""
+        for one in self.listening(app):
+            if one.get("headless"):
+                with contextlib.suppress(OSError):
+                    os.kill(one["pid"], signal.SIGTERM if os.name == "nt" else signal.SIGKILL)
 
 
 class Assistant:
@@ -187,6 +205,9 @@ def a_screen():
         yield {}
         return
     quiet = {"DBUS_SESSION_BUS_ADDRESS": "unix:path=/nonexistent", "GTK_USE_PORTAL": "0", "NO_AT_BRIDGE": "1", "WEBKIT_DISABLE_DMABUF_RENDERER": "1"}
+    # In an empty home WebKit first looks through every media plugin, which takes minutes on a busy computer.
+    for known in (Path.home() / ".cache/gstreamer-1.0").glob("registry.*.bin"):
+        quiet |= {"GST_REGISTRY": str(known), "GST_REGISTRY_UPDATE": "no"}
     number = str(100 + os.getpid() % 500)
     for program, args, its in (("Xvfb", [f":{number}", "-screen", "0", "1280x800x24", "-nolisten", "tcp"], {"DISPLAY": f":{number}", "GDK_BACKEND": "x11"}), ("broadwayd", ["--address", "127.0.0.1", "--port", str(9000 + int(number)), f":{number}"], {"GDK_BACKEND": "broadway", "BROADWAY_DISPLAY": f":{number}"})):
         if found := shutil.which(program):
@@ -199,6 +220,68 @@ def a_screen():
                 screen.wait()
             return
     yield quiet | {k: os.environ[k] for k in ("DISPLAY", "XAUTHORITY") if k in os.environ} if os.environ.get("DISPLAY") else None
+
+
+def the_document(tool, found, work, given, changes):
+    """While the app is closed the command line, an assistant and the API work in one document (openaec_command::headless)."""
+    app = found["app"]
+    file = work / "one.ifcx"
+    shutil.copy(given, file)
+    own = tool.settings(app, {"allow": True, "whenAppClosed": "headless", "readFolder": str(work), "writeFolder": str(work)})
+
+    def send(text):
+        name, _, params = text.partition("=")
+        code, out, err = tool.run("send", name, *([params] if params else []))
+        return json.loads(out) if code == 0 and is_json(out) else {"error": err}
+
+    with Assistant(tool) as mcp:
+        def do(text):
+            good, answer = mcp.call(f"{app}_command_run", commands=[command(text)])
+            return json.loads(answer)["results"][0] if good else {"error": answer}
+
+        do("file.open=" + json.dumps({"path": str(file)}))
+        done = send(changes[0]) or {}
+        state = do("document.inspect")
+        if not check("error" not in done and state.get("path") == str(file) and state.get("unsaved") is True, "send works in the document that the assistant opened, and the assistant sees it", (done, state)):
+            return
+        servers = [one for one in tool.listening(app) if one.get("headless")]
+        check(len(servers) == 1, "there is one server without a window", servers)
+        api = tool.start("serve")
+        timer = threading.Timer(TIMEOUT, api.kill)
+        timer.start()
+        try:
+            at = json.loads(api.stdout.readline())
+            request = urllib.request.Request(at["url"] + "/v1/tools/document.inspect", data=b"{}", headers={"Authorization": f"Bearer {at['key']}", "Content-Type": "application/json"})
+            with urllib.request.urlopen(request, timeout=TIMEOUT) as answer:
+                state = json.loads(answer.read())
+            check(state.get("path") == str(file) and state.get("unsaved") is True, "the API works in the same document", state)
+        finally:
+            timer.cancel()
+            api.kill()
+            api.wait()
+            api.stdin.close()
+            api.stdout.close()
+        code, _, err = tool.run("run", "--in", file, "--cmd", "file.save")
+        check(code == 1 and "open" in err, "run does not write over a file that is open there", f"exit {code}: {err}")
+        # Unsaved work is written down once nobody asks anything for a second.
+        time.sleep(3)
+        tool.crash(app)
+        state = do("document.inspect")
+        check(state.get("path") == str(file) and state.get("unsaved") is True, "after a crash the unsaved work is still there", state)
+        check("error" not in (do("file.save") or {}), "and it can be saved")
+        tool.crash(app)
+        state = do("document.inspect")
+        check(state.get("path") == str(file) and state.get("unsaved") is False, "after a crash right after saving, it is saved", state)
+        # As it was at the start: the same change again may be none.
+        shutil.copy(given, file)
+        before = file.read_bytes()
+        do("file.open=" + json.dumps({"path": str(file)}))
+        done = do(changes[0]) or {}
+        code, _, err = tool.run("headless", "--stop")
+        check("error" not in done and code == 0 and not tool.listening(app) and file.read_bytes() != before, "headless --stop, for an update: it saves and stops", f"exit {code}: {err} {tool.listening(app)}")
+        check(tool.run("headless", "--stop")[0] == 0, "and it is no error when it does not run")
+    tool.crash(app)
+    own.unlink()
 
 
 def the_switch(tool, found, work, app, given, changes):
@@ -216,21 +299,24 @@ def the_switch(tool, found, work, app, given, changes):
                 good, answer = mcp.call(run, commands=[command(text)])
                 return json.loads(answer)["results"][0] if good else {"error": answer}
 
-            do("file.open=" + json.dumps({"path": str(file)}))
-            done = do(changes[0]) or {}
+            opened = do("file.open=" + json.dumps({"path": str(file)})) or {}
+            done = opened if "error" in opened else do(changes[0]) or {}
             if not check("error" not in done, "an assistant changes a file without a window", done):
                 return
             window = subprocess.Popen([app], env=tool.env | screen, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             try:
-                seen, since = "", time.monotonic()
+                state, since = {}, time.monotonic()
                 while time.monotonic() - since < TIMEOUT:
-                    code, out, err = tool.run("send", "document.inspect")
-                    seen = out if code == 0 else err
-                    if code == 0 and json.loads(out).get("path"):
+                    # The server without a window is gone once the app has all its documents. That is asked first: the app
+                    # gets them one by one, so an answer from before that can be about another one.
+                    gone = not any(one.get("headless") for one in tool.listening(found["app"]))
+                    # The assistant asks, not `send`: that goes on in the document it was in before, and an app with tabs opens it.
+                    state = do("document.inspect")
+                    if gone and state.get("path"):
                         break
                     time.sleep(0.5)
-                state = json.loads(seen) if is_json(seen.encode()) else {}
-                if not check(state.get("path") == str(file) and state.get("unsaved") is True, "the app opens: it goes on with that document, unsaved work too", f"{seen[:300]} (is the app built with --features tauri/custom-protocol, does it start, and is agent_front in generate_handler?)"):
+                moved = [one.get("headless") for one in tool.listening(found["app"])] == [False]
+                if not check(moved and state.get("path") == str(file) and state.get("unsaved") is True, "the app opens: it goes on with that document, unsaved work too", f"after {time.monotonic() - since:.0f} s: path {state.get('path')}, unsaved {state.get('unsaved')}, without a window {[one.get('headless') for one in tool.listening(found['app'])]} {str(state.get('error', ''))[:200]} (is the app built with --features tauri/custom-protocol, does it start, and is agent_front in generate_handler?)"):
                     return
                 check("error" not in (do("file.save") or {}), "the assistant goes on in the app")
                 # As when the person closes it.
@@ -243,12 +329,13 @@ def the_switch(tool, found, work, app, given, changes):
                     window.kill()
             state = do("document.inspect")
             check(state.get("path") == str(file) and state.get("unsaved") is False, "the app closes: the assistant goes on in the same file", state)
+    tool.crash(found["app"])
 
 
 def updater():
     """The id of the app in the launcher and the computer its updates come from, out of tauri.conf.json."""
     root = HERE.parents[1]
-    for path in (p for deep in ("", "*/", "*/*/") for p in sorted(root.glob(f"{deep}src-tauri/tauri.conf.json")) if "node_modules" not in p.parts):
+    for path in (p for deep in ("", "*/", "*/*/") for p in sorted(root.glob(f"{deep}src-tauri/tauri.conf.json")) if not any(part == "node_modules" or part.startswith(".") for part in p.relative_to(root).parts)):
         plugins = json.loads(path.read_text(encoding="utf-8")).get("plugins", {})
         ends = plugins.get("updater", {}).get("endpoints") or [""]
         return plugins.get("openaec-update", {}).get("id"), urllib.parse.urlsplit(ends[0]).hostname
@@ -356,10 +443,11 @@ def the_assistant(tool, found, work):
     with Assistant(tool, "--when-closed", "headless") as mcp:
         good, text = mcp.call(run, commands=[{"command": "document.inspect"}])
         check(not good, "AI off is off, also when the app is closed", text[:300])
-        listed = tool.settings("launcher", {"version": 1, "launcher": tool.program, "apps": {app: {"allow": True, "whenAppClosed": "headless", "readFolder": str(inside), "writeFolder": str(inside)}}})
+        # A program that is there and cannot connect an assistant. Not the tool: `connect` would start itself without end.
+        listed = tool.settings("launcher", {"version": 1, "launcher": sys.executable, "apps": {app: {"allow": True, "whenAppClosed": "headless", "readFolder": str(inside), "writeFolder": str(inside)}}})
         good, text = mcp.call(run, commands=[{"command": "document.inspect"}])
         check(good, "the choice in the launcher goes before that of the app, from the next command on", text[:300])
-        tool.settings("launcher", {"version": 1, "launcher": tool.program, "apps": {app: {"allow": False}}})
+        tool.settings("launcher", {"version": 1, "launcher": sys.executable, "apps": {app: {"allow": False}}})
         good, text = mcp.call(run, commands=[{"command": "document.inspect"}])
         check(not good, "off in the launcher is off", text[:300])
     check(tool.run("commands", "--json")[0] == 0, "the list of commands is there while AI is off")
@@ -371,6 +459,7 @@ def the_assistant(tool, found, work):
         settings = tool.home / ".cursor/mcp.json"
         server = json.loads(settings.read_text(encoding="utf-8"))["mcpServers"].get(f"openaec-{app}", {}) if settings.exists() else {}
         check(code == 0 and f"{app}_command_search" in text and Path(server.get("command", "")).resolve() == Path(tool.program).resolve() and server.get("args") == ["mcp"], "an assistant connects itself with connect", text + error + str(server))
+    tool.crash(app)
     own.unlink()
     listed.unlink()
 
@@ -471,6 +560,8 @@ def the_file(tool, found, work, given, changes):
                 print("      none of the --change commands works in a file of someone else: give one that adds something")
                 continue
             shutil.copy(opened, file)
+            # An app with tabs only brings a file to the front that is open already, with what was changed in it.
+            mcp.call(find_run, commands=[{"command": "file.close", "params": {"discard": True}}])
             mcp.call(find_run, commands=[{"command": "file.open", "params": {"path": str(file), "discard": True}}])
             shutil.copy(meanwhile, file)
             good, text = mcp.call(find_run, commands=works)
@@ -516,6 +607,8 @@ def main():
         if found:
             parts = [] if options.ifcx_only else [("run", lambda: the_line(tool, found, work)), ("mcp", lambda: the_assistant(tool, found, work)), ("serve", lambda: the_api(tool, found, work))]
             parts += [] if options.commands_only else [(".ifcx", lambda: the_file(tool, found, work, options.file, options.change))]
+            if options.file and options.change and not options.ifcx_only:
+                parts.append(("one document for everyone", lambda: the_document(tool, found, work, options.file, options.change)))
             if options.app and options.file and options.change and not options.ifcx_only:
                 parts.append(("open and closed", lambda: the_switch(tool, found, work, str(Path(options.app).resolve()), options.file, options.change)))
             if options.app and not options.commands_only and not options.ifcx_only:
@@ -526,6 +619,7 @@ def main():
                     part()
                 except Exception as error:  # noqa: BLE001: the rest still has something to say
                     check(False, f"{name}: the check could not go on", f"{type(error).__name__}: {error}")
+            tool.crash(found["app"])
     print(f"\n{len(problems)} wrong." if problems else "\nAll fine.")
     return 1 if problems else 0
 

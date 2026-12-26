@@ -3676,6 +3676,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ogs-dwg"
+version = "0.1.0"
+dependencies = [
+ "acadrust",
+ "base64 0.22.1",
+ "getrandom 0.2.17",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3697,13 +3708,13 @@ dependencies = [
 name = "open-geo-studio"
 version = "2026.52.0"
 dependencies = [
- "acadrust",
  "axum",
  "base64 0.22.1",
  "chrono",
  "cpt-core",
  "dirs",
  "lopdf 0.34.0",
+ "ogs-dwg",
  "openaec-command",
  "openaec-core",
  "openaec-engine",
@@ -3787,6 +3798,7 @@ version = "2026.45.0"
 dependencies = [
  "base64 0.22.1",
  "ifcx-save",
+ "openaec-command",
  "serde",
  "serde_json",
 ]

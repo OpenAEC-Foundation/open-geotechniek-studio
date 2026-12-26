@@ -48,6 +48,7 @@
     "loadFrame": "Kader (SVG)",
     "clearAll": "Wis alles",
     "exportDwg": "Exporteer DWG",
+    "exportDxf": "Exporteer DXF",
     "exportDwgHint": "Exporteer de tekening inclusief GIS-lagen (gebouwen, percelen) naar DWG/DXF. Kies RD- of lokale coördinaten; kies .dwg of .dxf in de opslaan-dialoog.",
     "offertesGroup": "Offertes",
     "requestQuotes": "Offertes opvragen",
