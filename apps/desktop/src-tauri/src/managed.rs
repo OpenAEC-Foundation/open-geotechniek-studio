@@ -47,7 +47,7 @@ fn valid_secret(secret: &str) -> bool {
     (16..=256).contains(&secret.len()) && secret.bytes().all(|b| b.is_ascii_graphic())
 }
 
-/// `geo-cli serve --app` next to the app: the commands of the open app over HTTP (openaec/GIDS.md), at the port and with the
+/// `geo-cli serve` next to the app: the commands of the open app over HTTP (openaec/GIDS.md), at the port and with the
 /// key of the environment. The app itself has no fixed port.
 pub struct Service(Mutex<Option<Child>>);
 
@@ -78,7 +78,8 @@ fn serve(port: u16, secret: &str) -> Result<Child, String> {
     let program = std::env::current_exe().map_err(|e| e.to_string())?.with_file_name(format!("{}-cli{}", crate::tool::APP, std::env::consts::EXE_SUFFIX));
     let key: String = Sha256::digest(secret).iter().map(|byte| format!("{byte:02x}")).collect();
     Command::new(&program)
-        .args(["serve", "--app", "--port", &port.to_string()])
+        // Only the app that is open here: the environment decides when it starts.
+        .args(["serve", "--when-closed", "error", "--port", &port.to_string()])
         .env("API_KEY_SHA256", key)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
