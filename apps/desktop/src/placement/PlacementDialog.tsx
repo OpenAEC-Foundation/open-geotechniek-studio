@@ -1,3 +1,4 @@
+import { placementField } from "../module/screen";
 import { useState } from "react";
 import { NumField as DecimalField } from "../calc/framework/views/SheetForm";
 import { useTranslation } from "react-i18next";
@@ -63,7 +64,10 @@ export function PlacementDialog({ calc, kind, onClose }: { calc: CalculationInst
   const cpts = useCptPoints();
   const tekening = useExtension("tekening");
   const placement = calc.placement?.kind === kind ? calc.placement : emptyPlacement(kind);
-  const save = (p: Placement) => setPlacement(calc.id, p);
+  const doc = useCptStore(s => s.activeDocId);
+  const save = (p: Placement) => {
+    if (!placementField(doc, calc, p)) setPlacement(calc.id, p);
+  };
   const draw = (target: "kaart" | "tekening") => {
     usePlacementStore.getState().startDrawing(calc.id, kind);
     onClose();

@@ -13,6 +13,7 @@ import "./LayerPanel.css";
 export default function LayerPanel({ cptId }: { cptId: string | null }) {
   const { t } = useTranslation("panels");
   const cpt = useCptStore((state) => state.cpts.get(cptId ?? ""));
+  const doc = useCptStore(s => s.activeDocId);
   const [editing, setEditing] = useState(false),
     [draft, setDraft] = useState<Layer[]>([]),
     [minimum, setMinimum] = useState("0.1"),
@@ -21,7 +22,7 @@ export default function LayerPanel({ cptId }: { cptId: string | null }) {
   useEffect(() => {
     setEditing(false);
     setError(null);
-  }, [cptId]);
+  }, [doc, cptId]);
   if (!cpt) return <p className="panel-empty">{t("layers.noCpt", "Geen sondering geselecteerd.")}</p>;
   const report = analyzeLayers(cpt);
   const begin = () => {

@@ -1,4 +1,4 @@
-import { commitPendingEdits } from "../../../../hooks/usePendingEdit";
+import { giveDrafts } from "../../../../openaec-kit/draft";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SettingsPanel } from "./SettingsPanel";
@@ -28,13 +28,13 @@ describe("instellingen paaldraagvermogen", () => {
     render(<SettingsPanel input={input} result={result} onChange={onChange} />);
     const field = screen.getByLabelText("Maatreeks paaltype [mm]");
     fireEvent.change(field, { target: { value: "219,1 406," } });
-    commitPendingEdits();
+    giveDrafts();
     expect(field).toHaveValue("219,1 406,");
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.change(field, { target: { value: "219,1 406,4" } });
-    commitPendingEdits();
+    giveDrafts();
     expect(onChange.mock.lastCall?.[0].presets.sizesMm[input.pileTypeId]).toEqual([219.1, 406.4]);
-    commitPendingEdits();
+    giveDrafts();
     fireEvent.blur(field);
     expect(onChange).toHaveBeenCalledTimes(1);
   });

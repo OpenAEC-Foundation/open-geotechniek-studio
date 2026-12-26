@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useDraftInput } from "../../hooks/usePendingEdit";
+import { useDraft } from "../../openaec-kit/useDraft";
 import { useTranslation } from "react-i18next";
 import { IS_TAURI } from "../../utils/platform";
 import { IS_PLATFORM } from "../../utils/buildMode";
@@ -62,8 +62,8 @@ export function BrandTabContent() {
   );
 }
 
-function BrandText({ value, placeholder, onCommit }: { value: string; placeholder: string; onCommit: (value: string) => void }) {
-  const field = useDraftInput(value, onCommit);
+function BrandText({ name, value, placeholder, onCommit }: { name: string; value: string; placeholder: string; onCommit: (value: string) => void }) {
+  const field = useDraft({ of: name, shown: value, commit: onCommit });
   return <input className="settings-input brand-text" placeholder={placeholder} {...field} />;
 }
 
@@ -99,7 +99,7 @@ function OwnBrandForm() {
   const text = (key: "organization" | "tagline" | "website" | "contact", labelText: string, placeholder: string) => (
     <div className="settings-row">
       <span className="settings-label">{labelText}</span>
-      <BrandText value={own[key] ?? ""} placeholder={placeholder} onCommit={value => save({ [key]: value })} />
+      <BrandText name={key} value={own[key] ?? ""} placeholder={placeholder} onCommit={value => save({ [key]: value })} />
     </div>
   );
   const color = (key: "accent" | "secondary" | "dark", labelText: string, fallback: Rgb) => (

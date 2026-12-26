@@ -4,7 +4,9 @@ import { useCalculationsStore, type SheetView } from '../store';
 import { getCalcModule } from '../registry';
 import { useCptStore } from '../../../store/useCptStore';
 import { chooseFile } from '../../../openaec-kit/file';
-import { runCommand } from '../../../module/screen';
+import { fieldCommand, runCommand } from '../../../module/screen';
+import { changed } from '../../../module/drawing';
+import { ofDraft } from '../../../openaec-kit/draft';
 import type { CalcCheck, CalcModule, ProjectContext } from '../types';
 import { ProjectTreePanel } from './ProjectTreePanel';
 import { NewCalculationDialog } from './NewCalculationDialog';
@@ -54,7 +56,12 @@ export function CalculationsView() {
   const input = active?.input as never;
   const result = mod?.compute(input, ctx) as never;
   const onChange = (next: unknown) => {
-    if (active && activeDocId) useCalculationsStore.getState().updateCalculation(activeDocId, active.id, { input: next });
+    if (!active || !activeDocId) return;
+    if (ofDraft()) {
+      const input = changed(active.input, next as Record<string, unknown>);
+      if (!input || fieldCommand(activeDocId, "calculation.update", { id: active.id, input })) return;
+    }
+    useCalculationsStore.getState().updateCalculation(activeDocId, active.id, { input: next });
   };
   // De draagvermogentabel bestaat alleen voor de axiale paal; een module
   // zonder rapport heeft geen afdrukvoorbeeld.
@@ -69,7 +76,7 @@ export function CalculationsView() {
       <div className="worksheet-panel-heading">{t('view.heading', 'Berekeningen')}</div>
       <ProjectTreePanel onAddClick={() => setShowNewDialog(true)} />
     </aside>
-    <main className="cs-main">
+    <main className="cs-main" key={JSON.stringify([activeDocId, activeCalcId])}>
       {mod && active ? <>
         <div className="cs-viewbar">
           <div role="tablist" aria-label={t('view.tabs.label', 'Weergave')} className="cs-viewtabs">

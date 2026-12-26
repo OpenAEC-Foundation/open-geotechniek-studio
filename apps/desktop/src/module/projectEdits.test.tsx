@@ -99,11 +99,13 @@ async function typeReport(view = <ReportPreview />) {
   return field;
 }
 
-it("keeps a focused draft when the same text changes in the document", async () => {
+it("gives the typed text before an assistant changes the same text, so undo brings it back", async () => {
   const field = await typeReport();
   await act(async () => { await ai("project.update", {introduction: "Remote", groundwater: "Remote"}); });
-  expect(field.value).toBe("Typed in A");
-  expect((await save()).project.report_texts).toMatchObject({introduction: "Typed in A", groundwater: "Remote"});
+  expect(field.value).toBe("Remote");
+  expect((await save()).project.report_texts).toMatchObject({introduction: "Remote", groundwater: "Remote"});
+  await act(async () => { await ai("edit.undo"); });
+  expect((await save()).project.report_texts?.introduction).toBe("Typed in A");
 });
 
 it.each(["report", "number"])("commits the %s draft to its own tab before an assistant switches projects", async kind => {

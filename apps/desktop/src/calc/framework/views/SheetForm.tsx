@@ -1,8 +1,8 @@
 // Gedeelde bouwstenen voor invoer in rekenblad-stijl: per onderwerp een
 // sectie met een kopje, daaronder rijen met het label links en de invoer
 // plus eenheid rechts. Opmaak staat in CalcSheet.css.
-import { usePendingEdit } from "../../../hooks/usePendingEdit";
-import { forwardRef, useState, type InputHTMLAttributes, type KeyboardEvent, type FocusEvent, type ReactNode } from "react";
+import { useDraft } from "../../../openaec-kit/useDraft";
+import { forwardRef, type InputHTMLAttributes, type KeyboardEvent, type FocusEvent, type ReactNode } from "react";
 
 /** Sectie met een kopje in de accentkleur, zoals een paragraaf op een rekenblad. */
 export function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -30,6 +30,7 @@ export function More({ title, children }: { title: string; children: ReactNode }
 }
 
 type NumFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "value" | "type"> & {
+  of?: string;
   value: number | string | undefined;
   /** Ontvangt bij bevestiging de genormaliseerde tekst. */
   onChange: (e: { target: { value: string } }) => void;
@@ -45,25 +46,27 @@ const isNumber = (t: string) => normalise(t) !== "" && !normalise(t).endsWith(".
  * een plaatshouder). Werkt als vervanger van <input type="number">: de
  * bestaande handlers krijgen { target: { value } } en lezen e.target.value.
  */
-export const NumField = forwardRef<HTMLInputElement, NumFieldProps>(function NumField({ value, onChange, onBlur, onKeyDown, placeholder, ...rest }, ref) {
+export const NumField = forwardRef<HTMLInputElement, NumFieldProps>(function NumField({ of, value, onChange, onBlur, onKeyDown, placeholder, ...rest }, ref) {
   const shown = value === undefined || value === "" || (typeof value === "number" && !Number.isFinite(value)) ? "" : String(value);
-  const [draft, setDraft] = useState<string | null>(null);
-  const edit = usePendingEdit(() => {
-    if (draft === null) return;
-    const t = normalise(draft);
-    if (t === normalise(shown)) return;
-    if (t === "" ? placeholder !== undefined : isNumber(t)) onChange({ target: { value: t === "" ? "" : String(Number(t)) } });
+  const valid = (text: string) => {
+    const t = normalise(text);
+    if (!t) return placeholder !== undefined;
+    return isNumber(t) && (rest.min === undefined || Number(t) >= Number(rest.min)) && (rest.max === undefined || Number(t) <= Number(rest.max));
+  };
+  const field = useDraft({
+    of: of ?? rest.name ?? rest["aria-label"], shown, valid,
+    commit: text => {
+      const t = normalise(text);
+      if (t !== normalise(shown)) onChange({ target: { value: t === "" ? "" : String(Number(t)) } });
+    },
   });
-  const commit = () => { edit.apply(); setDraft(null); };
-  const invalid = draft !== null && !(normalise(draft) === "" ? placeholder !== undefined : isNumber(draft));
-  return <input ref={ref} {...rest} data-commit-draft placeholder={placeholder} type="text" inputMode="decimal" autoComplete="off"
-    value={draft ?? shown} aria-invalid={invalid || rest["aria-invalid"] || undefined}
-    onChange={(e) => { edit.mark(); setDraft(e.target.value); }}
-    onBlur={(e: FocusEvent<HTMLInputElement>) => { commit(); onBlur?.(e); }}
-    onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => { if (e.key === "Enter") commit(); else if (e.key === "Escape") { edit.cancel(); setDraft(null); } onKeyDown?.(e); }} />;
+  return <input ref={ref} {...rest} {...field} placeholder={placeholder} type="text" inputMode="decimal" autoComplete="off"
+    aria-invalid={(field.value !== shown && !valid(field.value)) || rest["aria-invalid"] || undefined}
+    onBlur={(e: FocusEvent<HTMLInputElement>) => { field.onBlur(); onBlur?.(e); }}
+    onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => { field.onKeyDown(e); onKeyDown?.(e); }} />;
 });
 
 /** Getalveld met een getal als uitkomst; een leeg of ongeldig veld wordt niet doorgegeven. */
 export function NumberInput({ value, onChange, label, min }: { value: number | undefined; onChange: (v: number) => void; label: string; step?: string; min?: number }) {
-  return <NumField aria-label={label} value={value} onChange={(e) => { const v = Number(e.target.value); if (e.target.value !== "" && Number.isFinite(v) && (min === undefined || v >= min)) onChange(v); }} />;
+  return <NumField aria-label={label} min={min} value={value} onChange={(e) => { const v = Number(e.target.value); if (e.target.value !== "" && Number.isFinite(v) && (min === undefined || v >= min)) onChange(v); }} />;
 }

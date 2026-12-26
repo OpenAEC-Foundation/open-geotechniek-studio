@@ -11,8 +11,8 @@ import { execute, getState, NotNow, openText, runCommand as start, snapshot, sta
 import {
   forgetTekening, getLatestTekening, onLatestTekening, setPendingTekeningRestore, tekeningStateFromIfcgis, titleBlockFromIfcgis, type TekeningFullState,
 } from "../store/tekeningState";
-import { commitPendingEdits } from "../hooks/usePendingEdit";
-import { commitDraft, scheduleIfcGenerate, schedulePdfPreview, showDocuments, useCptStore, type AppDocument, type ProjectDocument } from "../store/useCptStore";
+import { giveDrafts, ofDraft } from "../openaec-kit/draft";
+import { scheduleIfcGenerate, schedulePdfPreview, showDocuments, useCptStore, type AppDocument, type ProjectDocument } from "../store/useCptStore";
 import type { Bore } from "../types/bore";
 import type { Cpt, ProjectMeta } from "../types/cpt";
 import { noteRecentFile } from "../hooks/useRecentFiles";
@@ -81,10 +81,8 @@ async function begin(options: ScreenOptions): Promise<void> {
       // De assistent komt hier pas na before, als ook een lopende opslag klaar is. Een peilbuis heeft geen projectopdrachten.
       return (wellInFront() && !giving ? commands.filter(c => independent(c.id)) : commands) as unknown as Command[];
     },
-    before: async () => {
-      commitPendingEdits();
-      await inOrder(async () => {});
-    },
+    // Andere wijzigingen van het scherm, zoals een versleepte paal.
+    before: () => inOrder(async () => {}),
     module: { ...module, run: (id, params) => {
       const tab = getState().front, target = tab && documentOf(tab);
       const doc = documents().find(d => d.id === target);
@@ -121,9 +119,18 @@ function later() {
   timer = setTimeout(() => void inOrder(async () => {}), 80);
 }
 
+/** Geef een veld meteen aan de sessie, zodat zij het ook bij een lopende bestandsopdracht kan volgen.
+ * Een nieuw of net gekozen tabblad kan nog onderweg zijn. Dan gaat de invoer net als de rest via zijn eigen store. */
+export function fieldCommand(docId: string | null, id: string, params: Params): boolean {
+  if (!ofDraft() || !started || !docId || links.get(docId)?.tab !== getState().front) return false;
+  const sent = attempt(id, params);
+  queue = Promise.all([queue, sent]);
+  return true;
+}
+
 /** Alles wat het scherm heeft, is hierna ook in de module. */
 export function flush(): Promise<unknown> {
-  commitDraft();
+  giveDrafts();
   return inOrder(async () => {});
 }
 
@@ -349,6 +356,23 @@ async function giveThings<T extends { id: string }>(kind: "cpt" | "bore", pairs:
   }
 }
 
+/** Eén paal wijzigen laat de rest van de plaatsing ongemoeid. Bij dubbele nummers in oude bestanden
+ * wijst alleen de rij de juiste paal aan en moet de hele plaatsing worden doorgegeven. */
+function pileEdit(was: CalculationInstance, next: CalculationInstance["placement"]): [string, Params] | undefined {
+  if (next?.kind !== "piles") return;
+  const before = was.placement?.kind === "piles" ? was.placement.positions : [];
+  const edit = oneEdit(before, next.positions);
+  if (!edit || before.filter(p => p.id === edit.item.id).length > 1) return;
+  const { id: pileId, x, y, label, cptId } = edit.item;
+  const id = was.id;
+  return edit.remove ? ["calculation.removePile", { id, pileId }]
+    : ["calculation.placePile", { id, pileId, x, y, label: label ?? "", cptId: cptId ?? "" }];
+}
+
+export function placementField(docId: string | null, calc: CalculationInstance, placement: CalculationInstance["placement"]) {
+  return fieldCommand(docId, ...(pileEdit(calc, placement) ?? ["calculation.update", { id: calc.id, placement }]));
+}
+
 async function giveCalculations(link: Link, now: CalculationInstance[]) {
   const kept = (id: string) => module.getProject().calculations.find((one) => one.id === id);
   for (const id of [...link.calculations.keys()]) if (!now.some((one) => one.id === id)) {
@@ -364,20 +388,9 @@ async function giveCalculations(link: Link, now: CalculationInstance[]) {
       ...(was.name === one.name ? {} : { name: one.name }), ...(same(was.input, one.input) ? {} : input),
       ...(same(was.placement, one.placement) ? {} : { placement: one.placement ?? {} }),
     };
-    if (was && one.placement?.kind === "piles" && "placement" in changes && Object.keys(changes).length === 1) {
-      const before = was.placement?.kind === "piles" ? was.placement.positions : [];
-      const edit = oneEdit(before, one.placement.positions);
-      // Bij dubbele nummers in oude bestanden wijst alleen de rij de juiste paal aan.
-      if (edit && before.filter(p => p.id === edit.item.id).length <= 1) {
-        const { id: pileId, x, y, label, cptId } = edit.item;
-        const ok = edit.remove ? await attempt("calculation.removePile", { id: one.id, pileId })
-          : await attempt("calculation.placePile", { id: one.id, pileId, x, y, label: label ?? "", cptId: cptId ?? "" });
-        link.calculations.set(one.id, pair(one, kept(one.id), ok));
-        continue;
-      }
-    }
+    const pile = was && "placement" in changes && Object.keys(changes).length === 1 && pileEdit(was, one.placement);
     const ok = !was ? await attempt("calculation.add", { id: one.id, module: one.moduleId, name: one.name, ...input, ...(one.placement ? { placement: one.placement } : {}) })
-      : !Object.keys(changes).length || (await attempt("calculation.update", { id: one.id, ...changes }));
+      : pile ? await attempt(...pile) : !Object.keys(changes).length || (await attempt("calculation.update", { id: one.id, ...changes }));
     link.calculations.set(one.id, pair(one, kept(one.id), ok));
   }
 }
@@ -389,6 +402,18 @@ const drawn = ({ center: _center, scale: _scale, titleBlock: _titleBlock, ...res
 /** De persoon koos iets wat het scherm ook zelf kan invullen: de schaal of een veld van het titelblok. */
 export function drawingChosen(docId: string | null | undefined) {
   if (docId) untouched.set(docId, { first: untouched.get(docId)?.first, chosen: true });
+}
+
+/** Een nieuwe tekening heeft nog geen papier of middelpunt in het bestand. Geef die de eerste keer mee. */
+export function setDrawingScale(id: string | null, scale: number) {
+  const tek = id && getLatestTekening(id);
+  if (tek) {
+    const rest = module.getProject().rest;
+    const { tekening, title_block } = mergedDrawing(rest, { ...tek, scale, titleBlock: { ...tek.titleBlock, scale: `1:${scale}` } });
+    const drawing = changed(rest.tekening, tekening), titleBlock = changed(rest.title_block, title_block);
+    if (fieldCommand(id, "drawing.update", { drawing, titleBlock })) return;
+  }
+  window.dispatchEvent(new CustomEvent("ogs:tekening-set-scale", { detail: { scale } }));
 }
 
 async function giveDrawing(id: string, link: Link) {
@@ -610,7 +635,7 @@ async function ready() {
 
 /** Open een projectbestand. In de browser is `path` alleen een naam, en is de inhoud al gelezen. */
 export async function openProject(path: string, content?: string): Promise<void> {
-  commitDraft();
+  giveDrafts();
   await ready();
   await inOrder(async () => {
     if (inApp && content === undefined) await execute("file.open", { path });
@@ -636,7 +661,7 @@ function follow() {
 
 /** Sluit een tabblad; is er iets niet bewaard, dan zegt de persoon of dat weg mag. */
 export async function closeDocument(id: string): Promise<void> {
-  commitDraft();
+  giveDrafts();
   await inOrder(async () => {
     const link = links.get(id);
     if (!link) {
@@ -657,7 +682,7 @@ export async function closeDocument(id: string): Promise<void> {
 
 /** Doe iets met een document vooraan, ook als de persoon intussen een ander tabblad koos. */
 export async function withDocument<T>(id: string, work: () => Promise<T>): Promise<T> {
-  commitDraft();
+  giveDrafts();
   await ready();
   return inOrder(async () => {
     const link = links.get(id);
