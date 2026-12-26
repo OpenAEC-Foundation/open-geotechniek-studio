@@ -15,8 +15,14 @@ import { saveProjectTo } from "../store/projectSave";
 import { newProjectDocument, openContentByFilename, useCptStore, type ProjectDocument } from "../store/useCptStore";
 import { parseProjectFile } from "../types/projectFile";
 import { reports } from "../utils/platform";
+import { flush, onCommand } from "./screen";
+import { useState, useEffect } from "react";
 import { PlacementDialog } from "../placement/PlacementDialog";
-import { flush } from "./screen";
+import { InputPanel } from "../calc/modules/pile-bearing-capacity/ui/InputPanel";
+import { computePile } from "../calc/modules/pile-bearing-capacity/compute";
+import type { PileInput } from "../calc/modules/pile-bearing-capacity/types";
+import { host } from "../openaec-kit/host";
+import { GroundwaterLevels } from "../components/soil3d/subsurface/GroundwaterPanel";
 import { startTestScreen, stubWasm } from "./testScreen";
 
 vi.mock("../components/soil3d/scene", () => ({ pileToes: () => [], renderSoilModelImage: vi.fn(() => "image") }));
@@ -84,9 +90,9 @@ it("saves the chosen map centre and layer settings", async () => {
 });
 
 const ai = (id: string, params = {}) => execute(id, params, "assistant");
-async function typeReport() {
+async function typeReport(view = <ReportPreview />) {
   vi.stubGlobal("URL", Object.assign(URL, {createObjectURL: () => "blob:report", revokeObjectURL: () => {}}));
-  await act(async () => { render(<ReportPreview />); });
+  await act(async () => { render(view); });
   const field = screen.getByRole("textbox", { name: "Inleiding" }) as HTMLTextAreaElement;
   field.focus();
   fireEvent.change(field, {target: {value: "Typed in A"}});
@@ -229,6 +235,88 @@ it("refuses document commands behind a well even while a save is in progress", a
 });
 
 const review = () => getProject().calculations.find(c => c.id === "review")!;
+async function editCoordinates() {
+  await ai("calculation.add", {id: "review", module: "pile-bearing-capacity", placement: {kind: "piles", positions: [one, two]}});
+  await save();
+  render(<PlacementDialog calc={review()} kind="piles" onClose={() => {}} />);
+  const field = screen.getAllByRole("textbox", {name: "RD x"})[0];
+  field.focus();
+  fireEvent.change(field, {target: {value: "120123,5"}});
+}
+
+it("saves a focused placement coordinate", async () => {
+  await editCoordinates();
+  expect((await save()).calculations).toContainEqual(expect.objectContaining({
+    id: "review", placement: {kind: "piles", positions: [{...one, x: 120123.5}, two]},
+  }));
+});
+
+it("asks about a focused placement coordinate on close", async () => {
+  await editCoordinates();
+  await act(async () => { expect(await mayClose()).toBe(false); });
+  expect(placement()).toMatchObject({positions: [{...one, x: 120123.5}, two]});
+});
+
+it("saves a focused groundwater level", async () => {
+  await openContentByFilename(JSON.stringify({project: {title: "Site"}}), "empty.ifcgeo");
+  render(<GroundwaterLevels docId={front().id} />);
+  const field = screen.getAllByRole("textbox")[0];
+  field.focus();
+  fireEvent.change(field, {target: {value: "-1,23"}});
+  expect(await save()).toMatchObject({subsurface: {groundwater: {phreaticNap: -1.23}}});
+});
+
+it("exports the edited material factor through both Pile Plan paths", async () => {
+  const cpt = {id: "A", metadata: {source_file: "A", ground_level_nap: 0}, position: {x_rd: 120000, y_rd: 450000},
+    points: Array.from({length: 251}, (_, i) => ({depth: i / 10, depth_nap: -i / 10, qc: 10}))};
+  await openContentByFilename(JSON.stringify({project: {title: "Test"}, cpts: [cpt]}), "old.ifcgeo");
+  const capacityTable = {cptIds: ["A"], toeNaps: [-13], sizesMm: [250]};
+  await ai("calculation.add", {module: "pile-bearing-capacity", id: "review", input: {capacityTable}});
+  const input = review().input as PileInput;
+  render(<InputPanel input={input} result={computePile(input, cpt)}
+    onChange={next => useCalculationsStore.getState().updateCalculation(front().id, "review", {input: next})} />);
+  const field = screen.getByRole("textbox", {name: "γm"});
+  field.focus();
+  fireEvent.change(field, {target: {value: "1.5"}});
+  const write = vi.spyOn(host, "writeText").mockResolvedValue("done.csv");
+  try {
+    await act(async () => { await ai("calculation.exportPilePlan", {id: "review", cptsPath: "a.csv", advicePath: "b.csv"}); });
+    expect(write.mock.calls[1][2]).toContain("1,-13.000,250,285.5,A");
+  } finally { write.mockRestore(); }
+});
+
+it("keeps the introduction when an assistant switches views", async () => {
+  function Views() {
+    const [active, setView] = useState("report");
+    useEffect(() => onCommand("view.show", ({view}) => setView(String(view))), []);
+    return active === "report" ? <ReportPreview /> : <div>Map</div>;
+  }
+  await typeReport(<Views />);
+  await act(async () => { await ai("view.show", {view: "map"}); });
+  expect(screen.getByText("Map")).toBeTruthy();
+  await act(async () => { await ai("view.show", {view: "report"}); });
+  expect(screen.getByRole("textbox", {name: "Inleiding"})).toHaveValue("Typed in A");
+});
+
+it("keeps the introduction on an unmount without a blur event", async () => {
+  await typeReport();
+  cleanup();
+  await flush();
+  expect(getProject().meta.report_texts?.introduction).toBe("Typed in A");
+});
+
+it.each(["-", "8,", "1e"])("keeps unfinished input %s focused while the assistant reads", async value => {
+  const change = vi.fn();
+  render(<NumField value={1} onChange={change} />);
+  const field = screen.getByRole("textbox");
+  field.focus();
+  fireEvent.change(field, {target: {value}});
+  await act(async () => { await ai("document.inspect"); });
+  expect(field).toHaveFocus();
+  expect(field).toHaveValue(value);
+  expect(change).not.toHaveBeenCalled();
+});
+
 it("allocates a missing pile ID around explicit IDs", async () => {
   const positions = [two, {x: 120002, y: 450000}, {...one, id: "P3"}];
   await ai("calculation.add", {module: "pile-bearing-capacity", id: "review", placement: {kind: "piles", positions}});

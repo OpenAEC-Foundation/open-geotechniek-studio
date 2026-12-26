@@ -1,6 +1,7 @@
 // Gedeelde bouwstenen voor invoer in rekenblad-stijl: per onderwerp een
 // sectie met een kopje, daaronder rijen met het label links en de invoer
 // plus eenheid rechts. Opmaak staat in CalcSheet.css.
+import { usePendingEdit } from "../../../hooks/usePendingEdit";
 import { forwardRef, useState, type InputHTMLAttributes, type KeyboardEvent, type FocusEvent, type ReactNode } from "react";
 
 /** Sectie met een kopje in de accentkleur, zoals een paragraaf op een rekenblad. */
@@ -30,16 +31,16 @@ export function More({ title, children }: { title: string; children: ReactNode }
 
 type NumFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "value" | "type"> & {
   value: number | string | undefined;
-  /** Wordt pas aangeroepen bij Enter of bij het verlaten van het veld, met de genormaliseerde tekst. */
+  /** Ontvangt bij bevestiging de genormaliseerde tekst. */
   onChange: (e: { target: { value: string } }) => void;
 };
 const normalise = (t: string) => t.trim().replace(",", ".");
-const isNumber = (t: string) => normalise(t) !== "" && Number.isFinite(Number(normalise(t)));
+const isNumber = (t: string) => normalise(t) !== "" && !normalise(t).endsWith(".") && Number.isFinite(Number(normalise(t)));
 
 /**
  * Getalveld dat tijdens het typen niets doorrekent. Tussenstanden als "-",
- * "-1" of "8," blijven lokaal; Enter of het veld verlaten neemt de waarde
- * over, Esc zet hem terug. Een ongeldige waarde wordt niet overgenomen en
+ * "-1" of "8," blijven lokaal. Enter, het veld verlaten of een opdracht
+ * neemt een geldig getal over. Esc zet de invoer terug. Een ongeldige waarde wordt niet overgenomen en
  * krijgt een rode rand. Leeg maken mag alleen bij een optioneel veld (met
  * een plaatshouder). Werkt als vervanger van <input type="number">: de
  * bestaande handlers krijgen { target: { value } } en lezen e.target.value.
@@ -47,19 +48,19 @@ const isNumber = (t: string) => normalise(t) !== "" && Number.isFinite(Number(no
 export const NumField = forwardRef<HTMLInputElement, NumFieldProps>(function NumField({ value, onChange, onBlur, onKeyDown, placeholder, ...rest }, ref) {
   const shown = value === undefined || value === "" || (typeof value === "number" && !Number.isFinite(value)) ? "" : String(value);
   const [draft, setDraft] = useState<string | null>(null);
-  const commit = () => {
+  const edit = usePendingEdit(() => {
     if (draft === null) return;
     const t = normalise(draft);
-    setDraft(null);
     if (t === normalise(shown)) return;
     if (t === "" ? placeholder !== undefined : isNumber(t)) onChange({ target: { value: t === "" ? "" : String(Number(t)) } });
-  };
+  });
+  const commit = () => { edit.apply(); setDraft(null); };
   const invalid = draft !== null && !(normalise(draft) === "" ? placeholder !== undefined : isNumber(draft));
   return <input ref={ref} {...rest} data-commit-draft placeholder={placeholder} type="text" inputMode="decimal" autoComplete="off"
     value={draft ?? shown} aria-invalid={invalid || rest["aria-invalid"] || undefined}
-    onChange={(e) => setDraft(e.target.value)}
+    onChange={(e) => { edit.mark(); setDraft(e.target.value); }}
     onBlur={(e: FocusEvent<HTMLInputElement>) => { commit(); onBlur?.(e); }}
-    onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => { if (e.key === "Enter") commit(); else if (e.key === "Escape") setDraft(null); onKeyDown?.(e); }} />;
+    onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => { if (e.key === "Enter") commit(); else if (e.key === "Escape") { edit.cancel(); setDraft(null); } onKeyDown?.(e); }} />;
 });
 
 /** Getalveld met een getal als uitkomst; een leeg of ongeldig veld wordt niet doorgegeven. */

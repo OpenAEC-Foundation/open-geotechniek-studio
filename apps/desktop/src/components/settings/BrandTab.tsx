@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useDraftInput } from "../../hooks/usePendingEdit";
 import { useTranslation } from "react-i18next";
 import { IS_TAURI } from "../../utils/platform";
 import { IS_PLATFORM } from "../../utils/buildMode";
@@ -61,6 +62,11 @@ export function BrandTabContent() {
   );
 }
 
+function BrandText({ value, placeholder, onCommit }: { value: string; placeholder: string; onCommit: (value: string) => void }) {
+  const field = useDraftInput(value, onCommit);
+  return <input className="settings-input brand-text" placeholder={placeholder} {...field} />;
+}
+
 /** Formulier voor de eigen huisstijl; teksten worden bewaard bij het verlaten van het veld. */
 function OwnBrandForm() {
   const { t } = useTranslation("settings");
@@ -93,8 +99,7 @@ function OwnBrandForm() {
   const text = (key: "organization" | "tagline" | "website" | "contact", labelText: string, placeholder: string) => (
     <div className="settings-row">
       <span className="settings-label">{labelText}</span>
-      <input className="settings-input brand-text" defaultValue={own[key] ?? ""} placeholder={placeholder}
-        onBlur={(e) => { if ((own[key] ?? "") !== e.target.value) save({ [key]: e.target.value }); }} />
+      <BrandText value={own[key] ?? ""} placeholder={placeholder} onCommit={value => save({ [key]: value })} />
     </div>
   );
   const color = (key: "accent" | "secondary" | "dark", labelText: string, fallback: Rgb) => (

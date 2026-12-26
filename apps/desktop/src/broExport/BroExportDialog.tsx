@@ -1,6 +1,7 @@
 // Exportscherm BRO-XML: per sondering de aanvullende gegevens invullen, zien wat nog ontbreekt
 // en het registratieverzoek opslaan. De aanvullingen worden bij de sondering in het project bewaard.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { usePendingEdit } from "../hooks/usePendingEdit";
 import { createPortal } from "react-dom";
 import Modal from "../components/Modal";
 import { useCptStore } from "../store/useCptStore";
@@ -71,9 +72,11 @@ export default function BroExportDialog({ open, onClose }: { open: boolean; onCl
       if (JSON.stringify(readSupplement(updated)) !== JSON.stringify(readSupplement(cpt))) replaceCpt(updated);
     }
   };
+  const edit = usePendingEdit(() => { if (selected) persist([selected]); });
   const close = () => { persist(); onClose(); };
   const update = (patch: Partial<BroCptSupplement>) => {
     if (!selected) return;
+    edit.mark();
     setMessage(null);
     setDrafts((all) => ({ ...all, [selected.id]: { ...all[selected.id], ...patch } }));
   };
@@ -164,7 +167,7 @@ export default function BroExportDialog({ open, onClose }: { open: boolean; onCl
           })}
         </aside>
         {selected && draft ? (
-          <div className="bx-form" onBlur={() => persist([selected])}>
+          <div className="bx-form" onBlur={edit.apply}>
             <p className="bx-intro">
               Registratieverzoek voor de Basisregistratie Ondergrond, kwaliteitsregime {BRO_CPT_SPEC.qualityRegime}. Wat het bronbestand al gaf, is ingevuld; controleer alles.
               De gegevens blijven bij de sondering in het project bewaard.

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { usePendingEdit } from "../../hooks/usePendingEdit";
 import { boresOf } from "../../boorstaat/boreStore";
 
 import { useCptStore } from "../../store/useCptStore";
@@ -390,6 +391,7 @@ function ReportTextField({
   onSample: () => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const edit = usePendingEdit(() => { if (draft !== null && draft !== value) onCommit(draft); });
   const hasText = (draft ?? value).trim().length > 0;
   return (
     <div className="report-text-field">
@@ -410,8 +412,9 @@ function ReportTextField({
         rows={4}
         value={draft ?? value}
         disabled={disabled}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => { edit.mark(); setDraft(e.target.value); }}
         onBlur={() => {
+          edit.cancel();
           if (draft !== null && draft !== value) onCommit(draft);
           setDraft(null);
         }}

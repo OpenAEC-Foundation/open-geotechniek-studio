@@ -1,3 +1,4 @@
+import { commitPendingEdits } from "../hooks/usePendingEdit";
 import { publicDataFetch as fetch } from "../utils/publicDataFetch";
 import type { Diagnostic } from "../validation/report";
 import { readSourceFile } from "../utils/sourceEncoding";
@@ -212,11 +213,13 @@ interface DocStore {
 
 // ── Helpers ───────────────────────────────────────────
 
-/** Getallen en rapportteksten gaan pas bij het verlaten van het veld naar de store. */
+/** Rond de invoer af voor een lokale opdracht of tabwissel. */
 export function commitDraft() {
-  if (typeof document === "undefined") return;
-  const field = document.activeElement;
-  if (field instanceof HTMLElement && field.matches("[data-commit-draft]")) field.blur();
+  if (typeof document !== "undefined") {
+    const field = document.activeElement;
+    if (field instanceof HTMLElement && field.matches("[data-commit-draft]")) field.blur();
+  }
+  commitPendingEdits();
 }
 
 function deriveFromActive(documents: AppDocument[], activeDocId: string | null) {

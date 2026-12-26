@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
+import {usePendingEdit} from '../../../../hooks/usePendingEdit';
 import {useTranslation} from 'react-i18next';
 import type {Cpt} from '../../../../types/cpt';
 import type {PileInput} from '../types';
@@ -103,6 +104,9 @@ function Settings({input,cpts,config,update}:{input:PileInput;cpts:Map<string,Cp
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [levelsKey]);
  const tryApply=(fn:()=>void)=>{try{fn();setError('');}catch(e){setError(e instanceof Error?e.message:String(e));}};
+ const extraEdit=usePendingEdit(()=>{
+  if(extra!==extraKey && !/[.,](?:\s|;|$)/.test(extra))tryApply(()=>update({targetsKn:parseTargets(extra)}));
+ });
  const lo=num(min),hi=num(max);
  const targetError=!Number.isFinite(lo)||!Number.isFinite(hi)||lo<0?t('target.notNumber','Vul de onder- en bovengrens in als getal in kN.'):hi<=lo?t('target.inverted','De bovengrens moet boven de ondergrens liggen; de tabel rekent nog met de vorige band.'):'';
  const applyTarget=(a:string,b:string)=>{const lo=num(a),hi=num(b);if(Number.isFinite(lo)&&Number.isFinite(hi)&&lo>=0&&hi>lo)update({targetKn:{minKn:lo,maxKn:hi}});};
@@ -115,8 +119,8 @@ function Settings({input,cpts,config,update}:{input:PileInput;cpts:Map<string,Cp
    </div>
    {targetError?<p role="alert" className="capacity-grid-error">{targetError}</p>
     :<p>{t('target.hint','De keuzetabel zoekt per maat de kortste paal die de ondergrens haalt. Boven de bovengrens is de maat ruim.')}</p>}
-   <label className="capacity-target-extra">{t('target.extra','Meer draagvermogens voor het overzicht [kN]')}<input inputMode="decimal" placeholder={t('target.extraPlaceholder','bijv. 160; 280')} value={extra} onChange={e=>setExtra(e.target.value)}
-    onBlur={()=>tryApply(()=>update({targetsKn:parseTargets(extra)}))} onKeyDown={e=>{if(e.key==='Enter')tryApply(()=>update({targetsKn:parseTargets(extra)}));}} /></label>
+   <label className="capacity-target-extra">{t('target.extra','Meer draagvermogens voor het overzicht [kN]')}<input inputMode="decimal" placeholder={t('target.extraPlaceholder','bijv. 160; 280')} value={extra} onChange={e=>{extraEdit.mark();setExtra(e.target.value);}}
+    onBlur={extraEdit.apply} onKeyDown={e=>{if(e.key==='Enter')extraEdit.apply();}} /></label>
   </fieldset>
   <fieldset><legend>{t('sizes.legend','Paalmaten')}</legend>
    <label>{t('sizes.label','Paalmaten [mm]')}<input value={sizes} onChange={e=>setSizes(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')tryApply(()=>update({sizesMm:parseSizes(sizes)}));}} /></label>

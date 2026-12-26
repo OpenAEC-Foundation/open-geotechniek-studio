@@ -1,6 +1,7 @@
 // Magnetometersondering tegen de diepte: qc met ernaast de componenten, het totaalveld, de verticale
 // gradiënt en de inclinatie/declinatie, met rechts de instellingen en de tabel met zones.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NumField } from "../calc/framework/views/SheetForm";
 import { useTranslation } from "react-i18next";
 import { useCptStore } from "../store/useCptStore";
 import { OaIcon } from "../components/icons/oaIcon";
@@ -14,23 +15,13 @@ const clampZoom = (z: number) => Math.max(0.2, Math.min(8, z));
 
 /** Getalveld dat pas bij verlaten of Enter wordt overgenomen; leeg mag als `allowEmpty`. */
 function NumberField(props: { label: string; unit: string; value: number | null; allowEmpty?: boolean; placeholder?: string; onCommit: (v: number | null) => void }) {
-  const [draft, setDraft] = useState(props.value == null ? "" : String(props.value));
-  useEffect(() => setDraft(props.value == null ? "" : String(props.value)), [props.value]);
-  const commit = () => {
-    const text = draft.trim().replace(",", ".");
-    if (!text && props.allowEmpty) { props.onCommit(null); return; }
-    const v = Number(text);
-    if (text && Number.isFinite(v) && v >= 0) props.onCommit(v);
-    else setDraft(props.value == null ? "" : String(props.value));
-  };
   return (
     <label className="mag-field">
       <span>{props.label}</span>
-      <input
-        type="text" inputMode="decimal" value={draft} placeholder={props.placeholder}
-        onChange={(e) => setDraft(e.target.value)} onBlur={commit}
-        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-      />
+      <NumField value={props.value ?? ""} placeholder={props.placeholder} onChange={e => {
+        if (e.target.value === "" && props.allowEmpty) props.onCommit(null);
+        else if (e.target.value !== "" && Number(e.target.value) >= 0) props.onCommit(Number(e.target.value));
+      }} />
       <em>{props.unit}</em>
     </label>
   );

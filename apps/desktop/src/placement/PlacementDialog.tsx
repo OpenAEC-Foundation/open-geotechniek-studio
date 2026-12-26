@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { NumField as DecimalField } from "../calc/framework/views/SheetForm";
 import { useTranslation } from "react-i18next";
 import { useCalculationsStore } from "../calc/framework/store";
 import type { CalculationInstance } from "../calc/framework/types";
@@ -12,14 +13,10 @@ import { freePileId, hasGeometry, placementKindFor, type FootingPlacement, type 
 import "./placement.css";
 
 const fmt = (v: number, d = 2) => (Number.isFinite(v) ? v.toFixed(d).replace(".", ",") : "");
-const parse = (s: string) => Number(s.replace(",", ".").trim());
 
-/** Getalveld dat pas bij verlaten of Enter doorgeeft, met komma of punt. */
+/** Gebruik dezelfde invoer als op het rekenblad, met de precisie van de tekening. */
 function NumField({ value, onCommit, digits = 2, label, width = 96 }: { value: number; onCommit: (v: number) => void; digits?: number; label: string; width?: number }) {
-  const [text, setText] = useState(fmt(value, digits));
-  useEffect(() => setText(fmt(value, digits)), [value, digits]);
-  const commit = () => { const v = parse(text); if (Number.isFinite(v) && text.trim()) onCommit(v); else setText(fmt(value, digits)); };
-  return <input aria-label={label} type="text" inputMode="decimal" value={text} style={{ width }} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") commit(); }} />;
+  return <DecimalField aria-label={label} value={fmt(value, digits)} style={{ width }} onChange={e => onCommit(Number(e.target.value))} />;
 }
 
 /** Sonderingen met RD-coördinaten, voor "bij sondering". */

@@ -1,7 +1,7 @@
 // Instellingen van een paaldraagvermogenberekening: paalfactoren (tabel of
 // projectwaarde), partiële factoren en de standaardreeksen die de invoer en
 // de draagvermogentabel aanbieden. Alles wordt bij deze berekening bewaard.
-import { useEffect, useState } from "react";
+import { useDraftInput } from "../../../../hooks/usePendingEdit";
 import { useTranslation } from "react-i18next";
 import type { PanelProps } from "../../../framework/types";
 import { Hint, NumberInput, Row, Section } from "../../../framework/views/SheetForm";
@@ -33,19 +33,20 @@ export const parseRectList = (text: string): Array<[number, number]> => {
 /** Tekstveld voor een reeks doorsneden a × b, toegepast bij Enter of verlaten. */
 function RectField({ label, value, onApply }: { label: string; value: ReadonlyArray<readonly [number, number]>; onApply: (v: Array<[number, number]>) => void }) {
   const shown = value.map(([a, b]) => rectText(a, b)).join(" ");
-  const [text, setText] = useState(shown);
-  useEffect(() => setText(shown), [shown]);
-  const apply = () => { const v = parseRectList(text); if (v.length) onApply(v); else setText(shown); };
-  return <input aria-label={label} value={text} onChange={(e) => setText(e.target.value)} onBlur={apply} onKeyDown={(e) => { if (e.key === "Enter") apply(); }} />;
+  const field = useDraftInput(shown, text => {
+    const tokens = text.split(/[;\s]+/).filter(Boolean);
+    if (tokens.length && tokens.every(token => parseRectList(token).length)) onApply(parseRectList(text));
+  });
+  return <input aria-label={label} {...field} />;
 }
 
 /** Tekstveld voor een reeks getallen, toegepast bij Enter of verlaten. */
 function ListField({ label, value, onApply }: { label: string; value: number[]; onApply: (v: number[]) => void }) {
-  const key = value.join(" ");
-  const [text, setText] = useState(value.map(sizeText).join(" "));
-  useEffect(() => setText(value.map(sizeText).join(" ")), [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const apply = () => { const v = parseList(text); if (v.length) onApply(v); else setText(value.map(sizeText).join(" ")); };
-  return <input aria-label={label} value={text} onChange={(e) => setText(e.target.value)} onBlur={apply} onKeyDown={(e) => { if (e.key === "Enter") apply(); }} />;
+  const field = useDraftInput(value.map(sizeText).join(" "), text => {
+    const tokens = text.split(/[;\s]+/).filter(Boolean);
+    if (tokens.length && tokens.every(token => !/[.,]$/.test(token) && parseList(token).length)) onApply(parseList(text));
+  });
+  return <input aria-label={label} {...field} />;
 }
 
 export function SettingsPanel({ input, onChange }: PanelProps<PileInput, PileResult>) {

@@ -11,6 +11,7 @@ import { execute, getState, NotNow, openText, runCommand as start, snapshot, sta
 import {
   forgetTekening, getLatestTekening, onLatestTekening, setPendingTekeningRestore, tekeningStateFromIfcgis, titleBlockFromIfcgis, type TekeningFullState,
 } from "../store/tekeningState";
+import { commitPendingEdits } from "../hooks/usePendingEdit";
 import { commitDraft, scheduleIfcGenerate, schedulePdfPreview, showDocuments, useCptStore, type AppDocument, type ProjectDocument } from "../store/useCptStore";
 import type { Bore } from "../types/bore";
 import type { Cpt, ProjectMeta } from "../types/cpt";
@@ -80,10 +81,8 @@ async function begin(options: ScreenOptions): Promise<void> {
       // De assistent komt hier pas na before, als ook een lopende opslag klaar is. Een peilbuis heeft geen projectopdrachten.
       return (wellInFront() && !giving ? commands.filter(c => independent(c.id)) : commands) as unknown as Command[];
     },
-    before: async (id) => {
-      // De assistent wacht ook op een lopende opslag. Laat wie typt in het veld tot het document wisselt of wordt bewaard.
-      const command = (commands as unknown as Command[]).find(c => c.id === id);
-      if (/^(document\.(select|continue)|file\.)/.test(id) || command?.newDocument || command?.params.properties?.path?.format?.startsWith("save")) commitDraft();
+    before: async () => {
+      commitPendingEdits();
       await inOrder(async () => {});
     },
     module: { ...module, run: (id, params) => {
