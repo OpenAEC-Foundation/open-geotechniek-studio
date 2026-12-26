@@ -33,7 +33,7 @@ function InputPanel({ input: i, onChange }: Props) {
   const { cpts, calcs } = useProject();
   const text = (key: keyof AdviceInput, label: string) => <Row label={label}><input aria-label={label} value={String(i[key] ?? '')} onChange={(e) => set({ [key]: e.target.value } as Partial<AdviceInput>)} /></Row>;
   const toggle = (list: string[] | undefined, all: string[], id: string, on: boolean) => { const cur = list ?? all; const next = on ? [...new Set([...cur, id])] : cur.filter((x) => x !== id); return next.length === all.length ? undefined : next; };
-  const cptIds = [...cpts.keys()], calcIds = calcs.map((c) => c.id);
+  const cptIds = [...new Set([...cpts.keys(), ...(i.cptIds ?? [])])], calcIds = calcs.map((c) => c.id);
   return <div className="advice-input">
     <Section title={t('input.document', 'Document')}>
       {text('reference', t('input.reference', 'Kenmerk'))}
@@ -98,6 +98,7 @@ function ResultPanel({ input: i, result: s }: Props) {
   const { t } = useTranslation('calcAdvice');
   return <div className="pile-result advice-sheet">
     <header className="pile-sheet-title"><h2>{t('result.title', 'Funderingsadvies')}</h2><p>{t('result.header', '{{reference}} · versie {{version}} · {{status}}', { reference: i.reference || t('result.noReference', 'zonder kenmerk'), version: i.version, status: i.status === 'definitief' ? t('status.definitiefLower', 'definitief') : t('status.conceptLower', 'concept') })}</p></header>
+    {s.incomplete && <p role="alert" className="cs-hint cs-hint--warn">{s.incomplete}</p>}
     <section><h3>{t('result.toc.title', 'Inhoud van het rapport')}</h3>
       <ol className="advice-toc">
         <li>{t('result.toc.intro', 'Inleiding: aanleiding, doel en projectgegevens')}</li><li>{t('result.toc.basis', 'Uitgangspunten')}</li>

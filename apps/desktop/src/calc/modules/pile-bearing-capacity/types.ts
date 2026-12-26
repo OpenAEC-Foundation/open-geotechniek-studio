@@ -280,12 +280,12 @@ export interface SummaryResult {
   rcK: number;
   rcD: number;
   rcNetD: number;
-  unityCheck: number;
-  passes: boolean;
+  unityCheck: number | null;
+  passes: boolean | null;
 }
 
 /** Taalonafhankelijke soort fout, voor de draagvermogentabel (de fouttekst zelf is vertaald). */
-export type PileErrorCode = "cptTooShort" | "kleefLevels" | "eaMissing" | "factorsMissing" | "pileTooLong";
+export type PileErrorCode = "qcMissing" | "cptTooShort" | "kleefLevels" | "eaMissing" | "factorsMissing" | "pileTooLong";
 
 export interface PileResult {
   ok: boolean;

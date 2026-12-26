@@ -156,7 +156,7 @@ describe("verificatie met gedigitaliseerde referentie-grondprofielen", () => {
     // (maatgevend), Rc;net;d=351, UC=0,92.
     expect(s.xi3).toBe(1.27);
     expect(s.xi4).toBe(1.01);
-    expect(Math.abs(s.unityCheck - 0.92), `UC=${s.unityCheck.toFixed(2)}`).toBeLessThan(0.07);
+    expect(Math.abs(s.unityCheck! - 0.92), `UC=${s.unityCheck!.toFixed(2)}`).toBeLessThan(0.07);
     expect(s.passes).toBe(true);
   });
 });
