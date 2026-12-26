@@ -40,14 +40,14 @@ export class QcProfile {
   }
   at(depth: number): number {
     const j = this.lowerBound(depth);
-    if (j === 0 || this.depths[j] === depth) return this.qc[j];
+    if (j === 0 || (this.depths[j] === depth && !Number.isFinite(this.qc[j - 1]))) return this.qc[j];
     if (j === this.depths.length) return this.qc[j - 1];
     const t = (depth - this.depths[j - 1]) / (this.depths[j] - this.depths[j - 1]);
     return this.qc[j - 1] + t * (this.qc[j] - this.qc[j - 1]);
   }
   private integral(depth: number): number {
     const j = this.lowerBound(depth);
-    if (j === 0 || this.depths[j] === depth) return this.area[j];
+    if (j === 0 || (this.depths[j] === depth && !Number.isFinite(this.qc[j - 1]))) return this.area[j];
     if (j === this.depths.length) return this.area[j - 1];
     return this.area[j - 1] + (depth - this.depths[j - 1]) * (this.qc[j - 1] + this.at(depth)) / 2;
   }

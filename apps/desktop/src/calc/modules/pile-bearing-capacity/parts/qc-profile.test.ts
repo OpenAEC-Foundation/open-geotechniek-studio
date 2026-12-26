@@ -19,6 +19,9 @@ describe("geïndexeerde qc-integratie", () => {
   it("rekent ontbrekende qc niet als nul", () => {
     expect(profile([{ depth: 0 }, { depth: 2, qc: 8 }]).average(0, 2)).toBeNaN();
     expect(profile([]).average(0, 2)).toBe(0);
+    const p = profile([{ depth: 0 }, { depth: 2, qc: 8 }, { depth: 3, qc: 10 }]);
+    expect(p.at(2)).toBe(8);
+    expect(p.average(2, 3)).toBe(9);
   });
 
   it("komt bij onregelmatige meetafstand overeen met onafhankelijke segmentintegratie", () => {
