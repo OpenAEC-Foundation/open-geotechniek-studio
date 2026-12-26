@@ -70,10 +70,13 @@ it("runs the advertised examples for module-dependent input from an empty projec
   await execute("file.new");
   for (const id of ["calculation.add", "calculation.update"]) {
     const params: Schema = commands.find(c => c.id === id)!.params;
+    expect(params.properties?.placement.properties).toHaveProperty("positions");
     const examples = params.properties!.input.examples!;
     expect(examples.length).toBeGreaterThan(0);
     for (const input of examples) {
-      await execute(id, {id: "pile", ...(id === "calculation.add" && {module: "pile-bearing-capacity"}), input}, "assistant");
+      const placement = {kind: "piles", positions: [{id: "P1", x: 120000, y: 450000}]};
+      await execute(id, {id: "pile", ...(id === "calculation.add" && {module: "pile-bearing-capacity"}), input, placement}, "assistant");
+      expect(getProject().calculations[0].placement).toEqual(placement);
       expect(getProject().calculations[0].input).toMatchObject(input);
     }
   }
