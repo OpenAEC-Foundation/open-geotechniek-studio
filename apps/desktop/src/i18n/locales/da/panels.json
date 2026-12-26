@@ -60,7 +60,7 @@
     "copy": "Kopiér JSON",
     "failed": "Kunne ikke oprette en forhåndsvisning:",
     "generating": "Genererer IFCX…",
-    "hint": "Dette skriver appen i filen for dette projekt. Hver CPT, boring, beregning og hvert tegningsobjekt er sin egen node. Det, som anden software har lagt i filen, bevares ved lagring og vises ikke her.",
+    "hint": "Dette skriver appen i filen for dette projekt. Hver CPT, boring, beregning og hvert tegningsobjekt er sin egen node.",
     "noDoc": "Intet aktivt dokument — åbn eller opret et projekt for at se en IFCX-forhåndsvisning.",
     "projectOnly": "IFCX-forhåndsvisningen virker kun for projektdokumenter. Brug fanen IFC til enkelte sonderinger eller boringer.",
     "size": "{{bytes}} bytes IFCX (IFC5 alpha)",

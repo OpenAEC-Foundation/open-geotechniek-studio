@@ -60,7 +60,7 @@
     "copy": "Kopiuj JSON",
     "failed": "Nie udało się utworzyć podglądu:",
     "generating": "Generowanie IFCX…",
-    "hint": "To aplikacja zapisuje w pliku dla tego projektu. Każde sondowanie CPT, wiercenie, obliczenie i każdy obiekt rysunku jest osobnym węzłem. To, co umieściło w pliku inne oprogramowanie, zostaje zachowane przy zapisie i nie jest tu pokazane.",
+    "hint": "To aplikacja zapisuje w pliku dla tego projektu. Każde sondowanie CPT, wiercenie, obliczenie i każdy obiekt rysunku jest osobnym węzłem.",
     "noDoc": "Brak aktywnego dokumentu — otwórz lub utwórz projekt, aby zobaczyć podgląd IFCX.",
     "projectOnly": "Podgląd IFCX działa tylko dla dokumentów projektu. Dla pojedynczych sondowań lub odwiertów użyj karty IFC.",
     "size": "{{bytes}} bajtów IFCX (IFC5 alpha)",

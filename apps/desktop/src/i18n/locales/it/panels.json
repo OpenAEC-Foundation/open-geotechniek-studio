@@ -60,7 +60,7 @@
     "copy": "Copia JSON",
     "failed": "Impossibile creare un'anteprima:",
     "generating": "Generazione IFCX…",
-    "hint": "Questo è ciò che l'app scrive nel file per questo progetto. Ogni CPT, sondaggio, calcolo e oggetto del disegno è un nodo a sé. Ciò che altri software hanno messo nel file viene mantenuto al salvataggio e non è mostrato qui.",
+    "hint": "Questo è ciò che l'app scrive nel file per questo progetto. Ogni CPT, sondaggio, calcolo e oggetto del disegno è un nodo a sé.",
     "noDoc": "Nessun documento attivo — apri o crea un progetto per vedere un'anteprima IFCX.",
     "projectOnly": "L'anteprima IFCX funziona solo per i documenti di progetto. Per singole CPT o sondaggi usa la scheda IFC.",
     "size": "{{bytes}} byte IFCX (IFC5 alpha)",

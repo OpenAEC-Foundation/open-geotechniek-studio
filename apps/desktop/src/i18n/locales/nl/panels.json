@@ -60,7 +60,7 @@
     "copy": "Kopieer JSON",
     "failed": "Kon geen preview maken:",
     "generating": "IFCX genereren…",
-    "hint": "Dit schrijft de app van het project in het bestand. Elke sondering, boring, berekening en elk object van de tekening is een eigen node. Wat andere software in het bestand zette, blijft bij het opslaan staan en staat hier niet bij.",
+    "hint": "Dit schrijft de app van het project in het bestand. Elke sondering, boring, berekening en elk object van de tekening is een eigen node.",
     "noDoc": "Geen actief document — open of maak een project om een IFCX-preview te zien.",
     "projectOnly": "De IFCX-preview werkt alleen voor project-documenten. Voor losse sonderingen of boringen gebruik de IFC-tab.",
     "size": "{{bytes}} bytes IFCX (IFC5 alpha)",

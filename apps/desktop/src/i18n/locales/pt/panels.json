@@ -60,7 +60,7 @@
     "copy": "Copiar JSON",
     "failed": "Não foi possível criar uma pré-visualização:",
     "generating": "A gerar IFCX…",
-    "hint": "Isto é o que a aplicação escreve no ficheiro para este projeto. Cada CPT, sondagem, cálculo e objeto do desenho é um nó próprio. O que outro software colocou no ficheiro é mantido ao guardar e não é mostrado aqui.",
+    "hint": "Isto é o que a aplicação escreve no ficheiro para este projeto. Cada CPT, sondagem, cálculo e objeto do desenho é um nó próprio.",
     "noDoc": "Nenhum documento ativo — abra ou crie um projeto para ver uma pré-visualização IFCX.",
     "projectOnly": "A pré-visualização IFCX só funciona para documentos de projeto. Para CPT ou sondagens individuais, use o separador IFC.",
     "size": "{{bytes}} bytes IFCX (IFC5 alpha)",

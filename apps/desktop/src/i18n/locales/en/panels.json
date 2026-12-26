@@ -60,7 +60,7 @@
     "copy": "Copy JSON",
     "failed": "Could not create a preview:",
     "generating": "Generating IFCX…",
-    "hint": "This is what the app writes to the file for this project. Every CPT, borehole, calculation and drawing object is a node of its own. What other software put in the file is kept when saving and is not shown here.",
+    "hint": "This is what the app writes to the file for this project. Every CPT, borehole, calculation and drawing object is a node of its own.",
     "noDoc": "No active document — open or create a project to see an IFCX preview.",
     "projectOnly": "The IFCX preview only works for project documents. For individual CPTs or boreholes, use the IFC tab.",
     "size": "{{bytes}} bytes IFCX (IFC5 alpha)",

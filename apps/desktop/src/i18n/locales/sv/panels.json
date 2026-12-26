@@ -60,7 +60,7 @@
     "copy": "Kopiera JSON",
     "failed": "Det gick inte att skapa en förhandsgranskning:",
     "generating": "Skapar IFCX…",
-    "hint": "Detta skriver appen i filen för projektet. Varje CPT, borrning, beräkning och varje ritningsobjekt är en egen nod. Det som annan programvara har lagt i filen behålls vid sparning och visas inte här.",
+    "hint": "Detta skriver appen i filen för projektet. Varje CPT, borrning, beräkning och varje ritningsobjekt är en egen nod.",
     "noDoc": "Inget aktivt dokument — öppna eller skapa ett projekt för att se en IFCX-förhandsgranskning.",
     "projectOnly": "IFCX-förhandsgranskningen fungerar bara för projektdokument. För enskilda sonderingar eller borrhål, använd fliken IFC.",
     "size": "{{bytes}} byte IFCX (IFC5 alpha)",

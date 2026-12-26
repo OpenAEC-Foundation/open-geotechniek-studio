@@ -6,7 +6,7 @@ import { useCalculationsStore } from "../calc/framework/store";
 import type { CalculationInstance } from "../calc/framework/types";
 import { readsSubsurface } from "../components/soil3d/subsurface/data";
 import { useSubsurfaceStore } from "../components/soil3d/subsurface/store";
-import { filesElsewhere, inApp } from "../openaec-kit/file";
+import { filesElsewhere, inApp, merged } from "../openaec-kit/file";
 import { execute, getState, NotNow, openText, runCommand as start, snapshot, startSession, subscribe, type Command, type Params } from "../openaec-kit/session";
 import {
   forgetTekening, getLatestTekening, onLatestTekening, setPendingTekeningRestore, tekeningStateFromIfcgis, titleBlockFromIfcgis, type TekeningFullState,
@@ -15,6 +15,8 @@ import { scheduleIfcGenerate, schedulePdfPreview, showDocuments, useCptStore, ty
 import type { Bore } from "../types/bore";
 import type { Cpt, ProjectMeta } from "../types/cpt";
 import { noteRecentFile } from "../hooks/useRecentFiles";
+import { isNodeFile } from "../ifcx/projectNodes";
+import { readJson } from "../types/projectFile";
 import { schemaOfText } from "../ifcx/schema";
 import commands from "./commands.json";
 import { changed, mergedDrawing, onto, same } from "./drawing";
@@ -78,7 +80,13 @@ async function begin(options: ScreenOptions): Promise<void> {
       return (wellInFront() && !giving ? commands.filter(c => independent(c.id)) : commands) as unknown as Command[];
     },
     module: { ...module, run: (id, params) => module.run(id, params, useCptStore.getState().activeCptId) },
-    kinds: ["ifcx", "ifcgeo", "ifcgis"], tabs: true, name: nameNow, ...options,
+    kinds: ["ifcx", "ifcgeo", "ifcgis"], tabs: true, name: nameNow, say,
+    mayDrop: () => {
+      // De sessie kan al op dit document staan terwijl op het scherm een peilbuis vooraan staat.
+      const tab = getState().front, id = tab && documentOf(tab);
+      if (id && id !== useCptStore.getState().activeDocId) useCptStore.getState().setActiveDoc(id);
+      return options.mayDrop();
+    },
   });
   await execute("file.close");
   seenFront = getState().front;
@@ -412,8 +420,7 @@ function show() {
 }
 
 /**
- * Neem over wat er in de module anders is dan de vorige keer. Heeft de persoon hetzelfde ding net gewijzigd en is dat nog niet
- * doorgegeven, dan blijft het staan.
+ * Neem de laatste versie uit de module over, met alleen de nog niet doorgegeven wijzigingen van het scherm.
  */
 function take<T>(pairs: Map<string, Pair>, id: string, shown: T | undefined, kept: T | undefined): T | undefined {
   const last = pairs.get(id);
@@ -627,7 +634,10 @@ export async function withDocument<T>(id: string, work: () => Promise<T>): Promi
 /** Het project vooraan als de tekst van een .ifcx, om te laten zien. */
 export async function documentText(): Promise<string> {
   await flush();
-  return module.write("ifcx");
+  const opened = snapshot().find(tab => tab.front)?.opened;
+  const ours = module.write("ifcx");
+  // Alleen bij een IFCX-opbouw is de oorspronkelijke tekst dezelfde soort als de preview.
+  return opened && isNodeFile(readJson(opened.base)) ? merged(opened, ours, module.separate) : ours;
 }
 
 /** Het bestand waar een document uit kwam, met de inhoud van toen. */
