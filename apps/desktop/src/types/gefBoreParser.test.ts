@@ -46,4 +46,10 @@ describe("GEF-boringen", () => {
     expect(parseGefBore(bore.replace("#XYID = 31000", "#XYID = 00000"), "b.gef").position).toBeUndefined();
     expect(parseGefBore(bore.replace("#ZID = 31000", "#ZID = 32000"), "b.gef").position?.z_nap).toBeUndefined();
   });
+  it("leest de laatste kopregel ook bij Windows-regeleinden", () => {
+    const lf = bore.replace(/\r\n/g, "\n");
+    const crlf = parseGefBore(lf.replace(/\n/g, "\r\n"), "b.gef");
+    expect(crlf.position?.z_nap).toBeDefined();
+    expect(crlf.position?.z_nap).toBe(parseGefBore(lf, "b.gef").position?.z_nap);
+  });
 });

@@ -1,6 +1,7 @@
 // apps/desktop/src/calc/framework/types.ts
 import type { ReactNode, FC } from "react";
 import type { Cpt, ProjectMeta } from "../../types/cpt";
+import type { Placement } from "../../placement/types";
 
 /** Categorie waarmee modules in de UI gegroepeerd worden. */
 export type CalcCategory = "pile" | "spread" | "wall" | "anchor" | "report";
@@ -91,6 +92,8 @@ export interface CalculationInstance {
   boreRefs?: string[];
   /** Velden uit het bestand die deze versie niet kent; gaan bij het opslaan weer mee. */
   unknownFields?: Record<string, unknown>;
+  /** Plaats in het project (palen, damwandlijn, fundering); ontbrekend = niet geplaatst. */
+  placement?: Placement;
 }
 
 /** Eigenschappen van een tabelweergave; `focus` is één onderdeel (sondering, paal). */

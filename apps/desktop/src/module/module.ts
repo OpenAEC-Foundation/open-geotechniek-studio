@@ -32,6 +32,7 @@ import { CALC_CORES, getCalcCore } from "../calc/framework/cores";
 import { calculationPatch } from "../calc/framework/inputPatch";
 import { fromIfcxArray, toIfcxArray, unreadCalculations } from "../calc/framework/persistence";
 import type { CalculationInstance, ProjectContext } from "../calc/framework/types";
+import { parsePlacement, placementKindFor, type Placement } from "../placement/types";
 import { chooseLevels, computeCapacityMatrix, defaultCapacityConfig, invalidReason } from "../calc/modules/pile-bearing-capacity/capacity-table";
 import { buildSoilModel } from "../components/soil3d/soilModel";
 import { buildSubsurfaceIfcx } from "../components/soil3d/subsurface/ifcx";
@@ -362,7 +363,17 @@ function updateProject(params: Params) {
   return meta;
 }
 
-function addCalculation({ module, name, input, id, complete }: Params) {
+/** De plaatsing uit een opdracht: `undefined` laat haar staan, `null` haalt haar weg. */
+function placementOf(given: unknown, moduleId: string): Placement | null | undefined {
+  if (given === undefined) return undefined;
+  if (given === null || (typeof given === "object" && !Object.keys(given).length)) return null;
+  const placement = parsePlacement(given), kind = placementKindFor(moduleId);
+  if (!kind) throw new Error("Deze berekening heeft geen plaats in het project.");
+  if (!placement || placement.kind !== kind) throw new Error(`De plaatsing van deze berekening is van de soort ${kind}, met coördinaten in RD.`);
+  return placement;
+}
+
+function addCalculation({ module, name, input, id, complete, placement }: Params) {
   const core = getCalcCore(String(module));
   if (!core) throw new Error(`Onbekende rekenmodule ${module}. calculation.modules geeft ze.`);
   const now = new Date().toISOString();
@@ -370,6 +381,8 @@ function addCalculation({ module, name, input, id, complete }: Params) {
     id: freeId(id), moduleId: core.id, name: String(name ?? "").trim() || core.name,
     input: complete === true ? input ?? core.defaultInput(context()) : calculationPatch(core.id, core.defaultInput(context()), input ?? {}, context()), createdAt: now, updatedAt: now,
   };
+  const placed = placementOf(placement, core.id);
+  if (placed) instance.placement = placed;
   project.calculations = [...project.calculations, instance];
   return { id: instance.id, name: instance.name, ...outcome(instance) };
 }
@@ -380,10 +393,13 @@ function freeId(id: unknown): string {
   return id === undefined ? newId() : String(id);
 }
 
-function updateCalculation({ id, name, input, complete }: Params) {
+function updateCalculation({ id, name, input, complete, placement }: Params) {
   const { instance } = calculationOf(id);
-  const next = { ...instance, name: name === undefined ? instance.name : String(name).trim() || instance.name,
+  const placed = placementOf(placement, instance.moduleId);
+  const next: CalculationInstance = { ...instance, name: name === undefined ? instance.name : String(name).trim() || instance.name,
     input: input === undefined ? instance.input : complete === true ? input : calculationPatch(instance.moduleId, instance.input, input, context()) };
+  if (placed) next.placement = placed;
+  else if (placed === null) delete next.placement;
   if (!changed(instance, next)) return { id, ...outcome(instance) };
   next.updatedAt = new Date().toISOString();
   project.calculations = project.calculations.map((one) => (one === instance ? next : one));

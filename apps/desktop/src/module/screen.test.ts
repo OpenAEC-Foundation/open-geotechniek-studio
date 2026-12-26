@@ -9,6 +9,7 @@ import { consumePendingTekeningRestore, setLatestTekening, type TekeningFullStat
 import { newProjectDocument, openContentByFilename, openProjectFromContent, useCptStore, type ProjectDocument } from "../store/useCptStore";
 import { parseGef } from "../types/gefParser";
 import { getProject } from "./module";
+import { setPlacement } from "../placement/store";
 import { closeDocument, drawingChosen, flush, give, runCommand } from "./screen";
 import { person, said, startTestScreen, stubWasm } from "./testScreen";
 
@@ -47,6 +48,26 @@ describe("van het scherm naar de sessie", () => {
     expect(front().meta.client).toBe("");
     for (let i = 0; i < 3; i++) await give("edit.redo");
     expect([front().meta.client, sheets()[0].input]).toEqual(["Klant", { diameterMm: 300 }]);
+  });
+
+  it("geeft de plaats van een berekening als opdracht, ook het weghalen en het terugzetten", async () => {
+    newProjectDocument();
+    const id = useCalculationsStore.getState().addCalculation(front().id, "sheet-pile-wall", "Kuip", {});
+    await flush();
+    const placement = { kind: "wall" as const, points: [{ x: 100000, y: 450000 }, { x: 100010, y: 450000 }, { x: 100010, y: 450008 }], closed: true, excavation: "inside" as const };
+    setPlacement(id, placement);
+    await flush();
+    expect(getProject().calculations[0].placement).toEqual(placement);
+    expect(said).toEqual([]);
+    await give("edit.undo");
+    expect(sheets()[0].placement).toBeUndefined();
+    await give("edit.redo");
+    expect(sheets()[0].placement).toEqual(placement);
+    setPlacement(id, undefined);
+    await flush();
+    expect(getProject().calculations[0].placement).toBeUndefined();
+    await ai("calculation.update", { id, placement });
+    expect(sheets()[0].placement).toEqual(placement);
   });
 
   it("wacht op wat er net getypt is voordat een knop iets doet", async () => {

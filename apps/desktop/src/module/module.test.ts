@@ -187,6 +187,54 @@ describe("de opdrachten", () => {
     expect(() => run("calculation.add", { module: "tension-pile", id })).toThrow("is er al");
   });
 
+  it("bewaren de plaats van een berekening in het project en zetten haar als element in het model", async () => {
+    await run("cpt.import", { path: gef });
+    const { id } = await add("spread-foundation");
+    const placement = { kind: "footing", x: 100000, y: 450000, angleDeg: 30, lengthM: 6 };
+    expect(() => run("calculation.update", { id, placement: { kind: "piles", positions: [{ id: "P1", x: 1, y: 2 }] } })).toThrow("footing");
+    run("calculation.update", { id, placement });
+    expect(run("calculation.get", { id })).toMatchObject({ placement });
+    const text = write("ifcx");
+    open(text, "ifcx");
+    expect(getProject().calculations[0]).toMatchObject({ id, placement });
+    expect(getProject().calculations[0].unknownFields).toBeUndefined();
+    expect(write("ifcx")).toBe(text);
+    const model = join(folder, "geplaatst.ifcx");
+    await run("model.export", { path: model });
+    const placed = (JSON.parse(readFileSync(model, "utf8")).data as { attributes?: Record<string, unknown> }[]).filter((node) => node.attributes?.["openaec::geotechniek::placement"]);
+    expect(placed.map((node) => node.attributes)).toMatchObject([{ "openaec::geotechniek::placement": { calculationId: id, module: "spread-foundation" } }]);
+    const copy = run("calculation.duplicate", { id }) as { id: string };
+    expect(run("calculation.get", { id: copy.id })).toMatchObject({ placement });
+    run("calculation.update", { id, placement: {} });
+    expect(getProject().calculations[0].placement).toBeUndefined();
+    const tension = await add("foundation-advice");
+    expect(() => run("calculation.update", { id: tension.id, placement })).toThrow("geen plaats");
+  });
+
+  it("nemen de bouwfasen van een damwand aan", async () => {
+    const { id } = await add("sheet-pile-wall");
+    const { excavationNap } = getProject().calculations[0].input as { excavationNap: number };
+    const staged = run("calculation.update", { id, input: { phases: [
+      { name: "Voorontgraving en anker", excavationNap: excavationNap + 1, install: ["A1"] },
+      { name: "Eindfase", excavationNap },
+    ] } }) as { status: { ok: boolean; pending?: boolean; text: string } };
+    expect(getProject().calculations[0].input).toMatchObject({ phases: [{ install: ["A1"] }, { name: "Eindfase" }] });
+    expect(staged.status.pending, staged.status.text).toBeUndefined();
+    expect(staged.status.text).toContain("u.c.");
+    expect(() => run("calculation.update", { id, input: { fasen: [] } })).toThrow("fasen");
+  });
+
+  it("nemen de begrenzing van qc in traject I en II bij een paal aan", async () => {
+    await run("cpt.import", { path: gef });
+    const { id } = await add("pile-bearing-capacity");
+    const input = () => getProject().calculations[0].input;
+    expect(() => run("calculation.update", { id, input: { capPointQc15: "ja" } })).toThrow("capPointQc15");
+    run("calculation.update", { id, input: { capPointQc15: true } });
+    expect(input()).toMatchObject({ capPointQc15: true });
+    run("calculation.update", { id, input: { capPointQc15: false } });
+    expect(input()).not.toHaveProperty("capPointQc15");
+  });
+
   it("openen een losse sondering uit een eigen tabblad", async () => {
     const { ids: [id] } = await run("cpt.import", { path: gef }) as { ids: string[] };
     const cpt = JSON.stringify(getProject().cpts.get(id));
