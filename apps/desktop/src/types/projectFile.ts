@@ -132,7 +132,7 @@ function validatePosition(value: unknown): void {
   if (value == null) return;
   if (!object(value) || ["x_rd", "y_rd"].some(key => typeof value[key] !== "number" || !Number.isFinite(value[key])) ||
       (value.z_nap != null && (typeof value.z_nap !== "number" || !Number.isFinite(value.z_nap)))) {
-    throw new Error(m("project.invalidPosition", "Ongeldige locatiecoördinaten."));
+    throw new Error(m("project.invalidPosition", "Ongeldige locatiecoördinaten.") + " x_rd, y_rd (RD New, EPSG:28992, m), [z_nap (m NAP)].");
   }
 }
 
