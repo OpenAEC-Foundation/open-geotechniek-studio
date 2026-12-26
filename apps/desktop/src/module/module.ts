@@ -257,8 +257,8 @@ function put<T extends { id: string }>(all: Map<string, T>, kind: string, was: s
 }
 
 /** Controleer alleen ingevoerde datums. Een oud bestand mag ook met een ongeldige datum open. */
-function checkDate(value: unknown) {
-  if (value == null || value === "") return;
+function checkDate(value: unknown, previous?: unknown) {
+  if (value === previous || value == null || value === "") return;
   if (typeof value === "string" && /^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value)) {
     const day = new Date(value + "T00:00:00Z");
     if (Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value) return;
@@ -266,10 +266,10 @@ function checkDate(value: unknown) {
   throw new Error("Geef een bestaande datum in de vorm YYYY-MM-DD.");
 }
 
-function boreDates(metadata: Bore["metadata"] | undefined) {
-  checkDate(metadata?.description_date);
-  checkDate(metadata?.start_date);
-  checkDate(metadata?.end_date);
+function boreDates(metadata: Bore["metadata"] | undefined, previous?: Bore["metadata"]) {
+  checkDate(metadata?.description_date, previous?.description_date);
+  checkDate(metadata?.start_date, previous?.start_date);
+  checkDate(metadata?.end_date, previous?.end_date);
 }
 
 function addCpt({ cpt: given, replace }: Params) {
@@ -280,9 +280,9 @@ function addCpt({ cpt: given, replace }: Params) {
   return { id: given.id };
 }
 function updateCpt({ id, changes }: Params) {
-  const cpt = withChanges(cptOf(id), changes);
+  const previous = cptOf(id), cpt = withChanges(previous, changes);
   validateCpt(cpt);
-  checkDate((changes as Partial<Cpt>).metadata?.date);
+  checkDate(cpt.metadata.date, previous.metadata.date);
   project.cpts = put(project.cpts, "cpt", String(id), cpt);
   return { id: cpt.id };
 }
@@ -294,9 +294,9 @@ function addBore({ bore: given, replace }: Params) {
   return { id: given.id };
 }
 function updateBore({ id, changes }: Params) {
-  const bore = withChanges(boreOf(id), changes);
+  const previous = boreOf(id), bore = withChanges(previous, changes);
   validateBore(bore);
-  boreDates((changes as Partial<Bore>).metadata);
+  boreDates(bore.metadata, previous.metadata);
   project.bores = put(project.bores, "bore", String(id), bore);
   return { id: bore.id };
 }
@@ -339,7 +339,7 @@ async function exportBro({ id, path }: Params) {
 
 const drawing = () => ({ drawing: project.rest.tekening ?? null, titleBlock: project.rest.title_block ?? null });
 function updateDrawing({ drawing: changes, titleBlock }: Params) {
-  checkDate((titleBlock as Json | undefined)?.date);
+  checkDate((titleBlock as Json | undefined)?.date, (project.rest.title_block as Json | undefined)?.date);
   project.rest = withDrawing(project.rest, changes as Json | undefined, titleBlock as Json | undefined, project.meta);
   const { gis, tekening } = project.rest as { gis?: Json; tekening?: Json };
   if (gis?.center === null && tekening?.center) project.rest = { ...project.rest, gis: { ...gis, center: tekening.center } };
@@ -349,9 +349,12 @@ function updateDrawing({ drawing: changes, titleBlock }: Params) {
 const subsurface = () => (project.rest.subsurface ?? null) as Json | null;
 function updateSubsurface({ changes }: Params) {
   const now = subsurface();
-  for (const well of (changes as Partial<import("../components/soil3d/subsurface/data").SubsurfaceData>).wells ?? []) {
-    checkDate(well.stats?.first);
-    checkDate(well.stats?.last);
+  type Model = Partial<import("../components/soil3d/subsurface/data").SubsurfaceData>;
+  const previous = (now as Model | null)?.wells;
+  for (const well of (changes as Model).wells ?? []) {
+    const stats = previous?.find(one => one.id === well.id)?.stats;
+    checkDate(well.stats?.first, stats?.first);
+    checkDate(well.stats?.last, stats?.last);
   }
   if (now && now.schema !== "ogs.subsurface/1") throw new Error("Dit bestand heeft ondergrondgegevens van een nieuwere versie. Werk de app bij om ze te wijzigen.");
   const next = { schema: "ogs.subsurface/1", area: null, regis: null, geotop: null, wells: null, fetched: {}, ...now, ...(changes as Json) } as Json;
@@ -378,7 +381,7 @@ function dissipationTest({ cptId, testId }: Params) {
 function updateProject(params: Params) {
   const { introduction, levelling, groundwater, number, ...fields } = params as Record<string, string | undefined>;
   const meta: ProjectMeta = { ...project.meta, ...fields, ...(number === undefined ? {} : { project_number: number }) };
-  checkDate(fields.date);
+  checkDate(fields.date, project.meta.date);
   const given = Object.entries({ introduction, levelling, groundwater }).filter(([, text]) => text !== undefined);
   const texts = { ...meta.report_texts };
   for (const [key, text] of given) {

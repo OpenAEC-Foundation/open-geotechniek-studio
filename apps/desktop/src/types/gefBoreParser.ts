@@ -38,6 +38,8 @@ export function parseGefBore(content: string, filename: string): Bore {
   const first = (key: string) => header.get(key)?.[0];
   const parts = (value?: string) => value?.split(",").map(v => v.trim()) ?? [];
   const text = new Map((header.get("MEASUREMENTTEXT") ?? []).map(v => { const p = parts(v); return [Number(p[0]), p[1]]; }));
+  // Oudere GEF-bestanden zetten de dag voorop. De oorspronkelijke tekst blijft in de header bewaard.
+  const date = (value?: string) => value?.replace(/^(\d{2})-(\d{2})-(\d{4})$/, "$3-$2-$1");
   const columns = (header.get("COLUMNINFO") ?? []).map(v => {
     const p = parts(v);
     return { index: Number(p[0]) - 1, unit: p[1], label: p[2] ?? "", quantity: Number(p[3]) };
@@ -83,7 +85,7 @@ export function parseGefBore(content: string, filename: string): Bore {
     id: first("TESTID") || filename.replace(/\.gef$/i, ""), position,
     final_depth: layers[layers.length - 1].base_depth, layers,
     metadata: { source_file: filename, project_name: project[0], project_number: project[1],
-      start_date: text.get(16) ?? text.get(2), description_date: text.get(5), end_date: text.get(19),
+      start_date: date(text.get(16) ?? text.get(2)), description_date: date(text.get(5)), end_date: date(text.get(19)),
       bore_method: text.get(31), description_procedure: parts(first("MEASUREMENTCODE"))[0],
       extra: {...Object.fromEntries([...header].map(([key, values]) => [key, values.join(" | ")])),"ogs:source-gef":content,...(checks.length?{"Gegevenscontrole":checks.join(" ")}:{})} },
   };

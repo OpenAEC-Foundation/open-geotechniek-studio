@@ -8,7 +8,7 @@ import { IFCX_IMPORTS, schemasFor } from "./schema";
 
 type Json = Record<string, unknown>;
 /** Het pad van elke node, per ding van het project: `cpt S01` → UUID. Hoort bij het document en gaat nooit vanzelf weg. */
-export type NodePaths = Map<string, string>;
+export type NodePaths = Map<string, string> & { channels?: Map<string, Json> };
 
 const G = "openaec::geotechniek::";
 const CLASS = "bsi::ifc::class", NAME = "bsi::ifc::prop::Name", META = "openaec::project::metadata";
@@ -43,18 +43,33 @@ export function pathsFrom(project: Json, document: string): NodePaths {
   return paths;
 }
 
-function cptAttributes(cpt: Json): Json {
+/** Bij het samenvoegen kan alleen de reeks veranderen. Schrijf daarom in de eenheid van het bestand.
+ * Neem ongewijzigde getallen letterlijk over, ook als heen en terug rekenen zou afronden. */
+function inSourceUnit(source: Json | undefined, attribute: string, field: string, expected: string, values: unknown[]) {
+  const channel = source?.[attribute];
+  if (!isObject(channel) || channel.unit == null || channel.unit === expected) return { unit: expected, value: values };
+  const scale = channelScale(channel.unit, field, expected), original = list(channel.value);
+  const value = values.map((v, i) => {
+    if (!isNumber(v)) return v;
+    const raw = original[i];
+    return isNumber(raw) && raw * scale === v ? raw : v / scale;
+  });
+  return { unit: channel.unit, value };
+}
+
+function cptAttributes(cpt: Json, source?: Json): Json {
   const points = list(cpt.points) as Json[];
   const out: Json = {
     [CLASS]: ifcClass("IfcBorehole"), [NAME]: cpt.id,
     [`${G}cpt::record`]: without(cpt, ["points"]),
-    [`${G}cpt::depth`]: { unit: "m", value: points.map((p) => p.depth) },
+    [`${G}cpt::depth`]: inSourceUnit(source, `${G}cpt::depth`, "depth", "m", points.map((p) => p.depth)),
   };
   for (const [field, attribute, unit] of CHANNELS) {
     const index = points.flatMap((p, i) => (isNumber(p[field]) ? [i] : []));
     if (!index.length) continue;
     out[attribute] = {
-      unit, depth: index.map((i) => points[i].depth), value: index.map((i) => points[i][field]),
+      ...inSourceUnit(source, attribute, field, unit, index.map((i) => points[i][field])),
+      depth: index.map((i) => points[i].depth),
       ...(index.length < points.length ? { index } : {}),
     };
   }
@@ -71,6 +86,11 @@ function channelValues(channel: Json, field: string, expected: string): unknown[
   const values = list(channel.value);
   const unit = channel.unit ?? expected;
   if (unit === expected || !values.length) return values;
+  const scale = channelScale(unit, field, expected);
+  return values.map(value => isNumber(value) ? value * scale : value);
+}
+
+function channelScale(unit: unknown, field: string, expected: string): number {
   const scales: Record<string, Record<string, number>> = {
     MPa: { Pa: 1e-6, kPa: 1e-3, "kN/m²": 1e-3, "N/mm²": 1 },
     m: { mm: 1e-3, cm: 1e-2 },
@@ -79,7 +99,7 @@ function channelValues(channel: Json, field: string, expected: string): unknown[
   };
   const scale = scales[expected]?.[String(unit)];
   if (!isNumber(scale)) throw new Error(`Kanaal ${field}: onbekende eenheid ${unit}, verwacht ${expected}.`);
-  return values.map(value => isNumber(value) ? value * scale : value);
+  return scale;
 }
 
 function cptFrom(attributes: Json): Json | null {
@@ -154,13 +174,13 @@ function adviceAttributes(advice: PileAdvice, pathOf: (key: string) => string): 
 
 // Na elke wijziging wordt het hele project geschreven, en de metingen zijn daarvan het meeste. Een sondering die dezelfde is
 // (een wijziging maakt altijd een nieuwe) houdt daarom haar attributen en hun tekst.
-const measured = new WeakMap<Json, { number: number; attributes: Json }>();
+const measured = new WeakMap<Json, { number: number; source?: Json; attributes: Json }>();
 const measuredText = new WeakMap<Json, string>();
-function cptNode(cpt: Json, number: number): Json {
+function cptNode(cpt: Json, number: number, source?: Json): Json {
   const known = measured.get(cpt);
-  if (known?.number === number) return known.attributes;
-  const attributes = { ...cptAttributes(cpt), ...sharedCpt(cpt, number) };
-  measured.set(cpt, { number, attributes });
+  if (known?.number === number && known.source === source) return known.attributes;
+  const attributes = { ...cptAttributes(cpt, source), ...sharedCpt(cpt, number) };
+  measured.set(cpt, { number, source, attributes });
   measuredText.set(attributes, "");
   return attributes;
 }
@@ -198,7 +218,10 @@ export function writeNodes(project: Json, paths: NodePaths, make: (key: string) 
   if (Object.keys(otherTexts).length) extra.report_texts = otherTexts;
   const carried = { ...without(project, KNOWN), ...crs, ...(Object.keys(extra).length ? { project: extra } : {}) };
 
-  (list(project.cpts) as Json[]).forEach((item, i) => into(children, `cpt ${item.id}`, `CPT_${item.id}`, cptNode(item, i + 1)));
+  (list(project.cpts) as Json[]).forEach((item, i) => {
+    const key = `cpt ${item.id}`;
+    into(children, key, `CPT_${item.id}`, cptNode(item, i + 1, paths.channels?.get(pathOf(key))));
+  });
   for (const item of list(project.bores) as Json[]) {
     into(children, `bore ${item.id}`, `Bore_${item.id}`, { [CLASS]: ifcClass("IfcBorehole"), [NAME]: item.id, [`${G}bore`]: without(item, []) });
   }
@@ -286,7 +309,10 @@ export function readNodes(file: { data: Json[] }): { project: Json; paths: NodeP
     const isRoot = of("project") !== undefined;
     if (isRoot ? !root || !(`${G}project` in root[1]) : !root && isObject(attributes[CLASS]) && (attributes[CLASS] as Json).code === "IfcProject") root = [path, attributes];
     const cpt = cptFrom(attributes);
-    if (cpt) add("cpt", cpts, path, cpt);
+    if (cpt) {
+      add("cpt", cpts, path, cpt);
+      (paths.channels ??= new Map()).set(path, attributes);
+    }
     const bore = of("bore");
     if (bore) add("bore", bores, path, bore);
     const calculation = of("calculation");
