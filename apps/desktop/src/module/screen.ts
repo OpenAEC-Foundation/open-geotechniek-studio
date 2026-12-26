@@ -366,8 +366,10 @@ async function giveCalculations(link: Link, now: CalculationInstance[]) {
       ...(same(was.placement, one.placement) ? {} : { placement: one.placement ?? {} }),
     };
     if (was && one.placement?.kind === "piles" && "placement" in changes && Object.keys(changes).length === 1) {
-      const edit = oneEdit(was.placement?.kind === "piles" ? was.placement.positions : [], one.placement.positions);
-      if (edit) {
+      const before = was.placement?.kind === "piles" ? was.placement.positions : [];
+      const edit = oneEdit(before, one.placement.positions);
+      // Bij dubbele nummers in oude bestanden wijst alleen de rij de juiste paal aan.
+      if (edit && before.filter(p => p.id === edit.item.id).length <= 1) {
         const { id: pileId, x, y, label, cptId } = edit.item;
         const ok = edit.remove ? await attempt("calculation.removePile", { id: one.id, pileId })
           : await attempt("calculation.placePile", { id: one.id, pileId, x, y, label: label ?? "", cptId: cptId ?? "" });

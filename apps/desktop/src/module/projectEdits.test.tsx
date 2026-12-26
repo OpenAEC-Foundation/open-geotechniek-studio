@@ -15,6 +15,7 @@ import { saveProjectTo } from "../store/projectSave";
 import { newProjectDocument, openContentByFilename, useCptStore, type ProjectDocument } from "../store/useCptStore";
 import { parseProjectFile } from "../types/projectFile";
 import { reports } from "../utils/platform";
+import { PlacementDialog } from "../placement/PlacementDialog";
 import { flush } from "./screen";
 import { startTestScreen, stubWasm } from "./testScreen";
 
@@ -225,4 +226,21 @@ it("refuses document commands behind a well even while a save is in progress", a
   await saving;
   expect(await result).toBe(false);
   expect(getProject().meta.client).not.toBe("In well tab");
+});
+
+const review = () => getProject().calculations.find(c => c.id === "review")!;
+it("allocates a missing pile ID around explicit IDs", async () => {
+  const positions = [two, {x: 120002, y: 450000}, {...one, id: "P3"}];
+  await ai("calculation.add", {module: "pile-bearing-capacity", id: "review", placement: {kind: "piles", positions}});
+  expect(placement()).toMatchObject({positions: [two, {...positions[1], id: "P4"}, positions[2]]});
+});
+
+it("removes the selected row even in a legacy placement with duplicate pile IDs", async () => {
+  const positions = [two, {...two, x: 120002}];
+  const calc = {id: "review", module_id: "pile-bearing-capacity", name: "Test", placement: {kind: "piles", positions}};
+  await openContentByFilename(JSON.stringify({project: {title: "Test"}, calculations: [calc]}), "old.ifcgeo");
+  render(<PlacementDialog calc={review()} kind="piles" onClose={() => {}} />);
+  fireEvent.click(screen.getAllByRole("button", {name: "Verwijderen"})[1]);
+  await flush();
+  expect(placement()).toMatchObject({positions: [two]});
 });

@@ -45,17 +45,29 @@ const xy = (v: unknown): RdXY | null => {
   return num(r.x) && num(r.y) ? { x: r.x, y: r.y } : null;
 };
 
+export function freePileId(used: ReadonlySet<string>, n: number): string {
+  while (used.has(`P${n}`)) n++;
+  return `P${n}`;
+}
+
 /** Leest een bewaarde plaatsing; alles wat niet klopt valt weg, zodat een beschadigd bestand gewoon opent. */
 export function parsePlacement(raw: unknown): Placement | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const r = raw as Record<string, unknown>;
   if (r.kind === "piles" && Array.isArray(r.positions)) {
+    // Ook een expliciet nummer verderop in de lijst is al bezet.
+    const used = new Set(r.positions.map(point => point?.id));
     const positions: PilePosition[] = [];
     r.positions.forEach((p, k) => {
       const q = xy(p);
       if (!q) return;
       const o = p as Record<string, unknown>;
-      positions.push({ ...q, id: typeof o.id === "string" && o.id ? o.id : `P${k + 1}`, ...(typeof o.label === "string" && o.label ? { label: o.label } : {}), ...(typeof o.cptId === "string" && o.cptId ? { cptId: o.cptId } : {}) });
+      let id = typeof o.id === "string" ? o.id : "";
+      if (!id.trim()) {
+        id = freePileId(used, k + 1);
+        used.add(id);
+      }
+      positions.push({ ...q, id, ...(typeof o.label === "string" && o.label ? { label: o.label } : {}), ...(typeof o.cptId === "string" && o.cptId ? { cptId: o.cptId } : {}) });
     });
     return { kind: "piles", positions };
   }

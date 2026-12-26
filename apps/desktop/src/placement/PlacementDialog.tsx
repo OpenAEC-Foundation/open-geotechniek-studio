@@ -8,7 +8,7 @@ import { useCptStore } from "../store/useCptStore";
 import { calcCptId, calcSpec } from "./calcGeometry";
 import { polylineLength, wallSides } from "./geometry";
 import { setPlacement, showIn3D, usePlacementStore } from "./store";
-import { hasGeometry, placementKindFor, type FootingPlacement, type PilePlacement, type Placement, type PlacementKind, type RdXY, type WallPlacement } from "./types";
+import { freePileId, hasGeometry, placementKindFor, type FootingPlacement, type PilePlacement, type Placement, type PlacementKind, type RdXY, type WallPlacement } from "./types";
 import "./placement.css";
 
 const fmt = (v: number, d = 2) => (Number.isFinite(v) ? v.toFixed(d).replace(".", ",") : "");
@@ -121,7 +121,7 @@ function CptPick({ cpts, onPick, label }: { cpts: Cpts; onPick: (c: { id: string
 
 function PileEditor({ calc, p, cpts, save }: { calc: CalculationInstance; p: PilePlacement; cpts: Cpts; save: (p: Placement) => void }) {
   const { t } = useTranslation("placement");
-  const nextId = () => { let k = p.positions.length + 1; while (p.positions.some((x) => x.id === `P${k}`)) k++; return `P${k}`; };
+  const nextId = () => freePileId(new Set(p.positions.map(q => q.id)), p.positions.length + 1);
   const set = (positions: PilePlacement["positions"]) => save({ kind: "piles", positions });
   return (
     <div className="placement-section">
@@ -129,7 +129,7 @@ function PileEditor({ calc, p, cpts, save }: { calc: CalculationInstance; p: Pil
         <thead><tr><th>{t("table.pile", "Paal")}</th><th>RD x [m]</th><th>RD y [m]</th><th>{t("table.cpt", "Sondering")}</th><th /></tr></thead>
         <tbody>
           {p.positions.map((q, k) => (
-            <tr key={q.id}>
+            <tr key={`${q.id}-${k}`}>
               <td><input aria-label={t("table.pile", "Paal")} value={q.label ?? q.id} style={{ width: 64 }} onChange={(e) => set(p.positions.map((x, j) => (j === k ? { ...x, label: e.target.value } : x)))} /></td>
               <td><NumField label="RD x" value={q.x} onCommit={(v) => set(p.positions.map((x, j) => (j === k ? { ...x, x: v, cptId: undefined } : x)))} /></td>
               <td><NumField label="RD y" value={q.y} onCommit={(v) => set(p.positions.map((x, j) => (j === k ? { ...x, y: v, cptId: undefined } : x)))} /></td>
