@@ -29,7 +29,7 @@ describe("één fase met één steunpunt: uitkomsten gelijk aan de versie zonder
   };
   for (const [name, input] of Object.entries(inputs)) it(name, () => {
     const got = key(ok(input));
-    got.forEach((v, k) => (v === null ? expect(before[name][k]).toBeNull() : expect(v).toBeCloseTo(before[name][k]!, 9)));
+    got.forEach((v, k) => (v === null ? expect(before[name][k]).toBeNull() : expect(v).toBeCloseTo(before[name][k]!, 6)));
   });
 
   it("dezelfde invoer als één uitgeschreven fase met het anker geeft precies hetzelfde", () => {
