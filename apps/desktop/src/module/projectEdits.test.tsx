@@ -332,3 +332,36 @@ it("removes the selected row even in a legacy placement with duplicate pile IDs"
   await flush();
   expect(placement()).toMatchObject({positions: [two]});
 });
+
+it.each(["person", "assistant"])("keeps a focused coordinate with its version of the project when the %s switches tabs", async by => {
+  const version = (x: number) => JSON.stringify({project: {title: "Site"}, calculations: [{
+    id: "review", module_id: "pile-bearing-capacity", name: "Test", placement: {kind: "piles", positions: [{...one, x}]},
+  }]});
+  await openContentByFilename(version(120000), "first.ifcgeo");
+  const first = front().id;
+  await openContentByFilename(version(130000), "second.ifcgeo");
+  const second = front().id;
+  const select = async (id: string) => {
+    await act(async () => {
+      if (by === "assistant") await ai("document.select", {index: id === first ? 1 : 2});
+      else { store().setActiveDoc(id); await flush(); }
+    });
+    expect(front().id).toBe(id);
+  };
+  await select(first);
+  function Editor() {
+    const doc = useCptStore(s => s.activeDocId);
+    const calc = useCalculationsStore(s => doc && s.getList(doc).find(c => c.id === "review"));
+    return calc ? <PlacementDialog calc={calc} kind="piles" onClose={() => {}} /> : null;
+  }
+  render(<Editor />);
+  const field = () => screen.getByRole("textbox", {name: "RD x"});
+  field().focus();
+  fireEvent.change(field(), {target: {value: "120123,5"}});
+  await select(second);
+  expect(placement()).toMatchObject({positions: [{...one, x: 130000}]});
+  expect.soft(field()).toHaveValue("130000,00");
+  await select(first);
+  expect(placement()).toMatchObject({positions: [{...one, x: 120123.5}]});
+  expect(field()).toHaveValue("120123,50");
+});
