@@ -46,7 +46,6 @@
   "dwg": {
     "askRd": "Eksportér i RD-koordinater (EPSG:28992)?\n\nJa = sande RD-koordinater (georefereret).\nNej = lokalt origo, tegning ved 0,0.",
     "askTitle": "DWG/DXF-eksport",
-    "desktopOnly": "DWG-eksport virker kun i desktop-appen",
     "exported": "Eksporteret ({{n}} objekter)",
     "exportedWithImages": "Eksporteret ({{n}} objekter + {{images}} bill.)",
     "exporting": "Eksporterer DWG…",

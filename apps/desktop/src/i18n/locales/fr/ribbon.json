@@ -48,6 +48,7 @@
     "loadFrame": "Cadre (SVG)",
     "clearAll": "Tout effacer",
     "exportDwg": "Exporter en DWG",
+    "exportDxf": "Exporter en DXF",
     "exportDwgHint": "Exporter le dessin avec les couches SIG (bâtiments, parcelles) en DWG/DXF. Choisissez les coordonnées RD ou locales, puis .dwg ou .dxf dans la boîte d'enregistrement.",
     "offertesGroup": "Devis",
     "requestQuotes": "Demander des devis",

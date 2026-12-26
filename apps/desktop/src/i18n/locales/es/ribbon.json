@@ -48,6 +48,7 @@
     "loadFrame": "Marco (SVG)",
     "clearAll": "Borrar todo",
     "exportDwg": "Exportar DWG",
+    "exportDxf": "Exportar DXF",
     "exportDwgHint": "Exportar el dibujo con las capas SIG (edificios, parcelas) a DWG/DXF. Elija coordenadas RD o locales; elija .dwg o .dxf en el diálogo de guardado.",
     "offertesGroup": "Presupuestos",
     "requestQuotes": "Solicitar presupuestos",

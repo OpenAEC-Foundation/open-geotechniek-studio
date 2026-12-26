@@ -1,0 +1,29 @@
+[package]
+name = "ogs-dwg"
+version = "0.1.0"
+description = "DWG and DXF export of the site drawing of Open Geotechniek Studio"
+edition = "2021"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+acadrust = "0.4.0"
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+serde_json = "1"
+# The library asks for randomness through ahash; the browser build answers it itself.
+getrandom = { version = "0.2", features = ["custom"] }
+
+[dev-dependencies]
+serde_json = "1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

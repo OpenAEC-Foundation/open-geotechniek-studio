@@ -48,6 +48,7 @@
     "loadFrame": "Cornice (SVG)",
     "clearAll": "Cancella tutto",
     "exportDwg": "Esporta DWG",
+    "exportDxf": "Esporta DXF",
     "exportDwgHint": "Esporta il disegno con i livelli GIS (edifici, particelle) in DWG/DXF. Scegli coordinate RD o locali; scegli .dwg o .dxf nella finestra di salvataggio.",
     "offertesGroup": "Preventivi",
     "requestQuotes": "Richiedi preventivi",

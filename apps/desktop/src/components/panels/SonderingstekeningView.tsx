@@ -5354,7 +5354,6 @@ export default function SonderingstekeningView() {
   // doelformaat (.dwg / .dxf) via de opslaan-dialoog.
   useEffect(() => {
     exporters.current.cad = async (dst: string, rdCoords: boolean, host: Files) => {
-      if (!inApp) throw new Error(t("dwg.desktopOnly", "DWG-export werkt alleen in de desktop-app"));
       const { entities, layer_colors, origin } = buildDwgPayload(
         {
           markers: placed,
@@ -5425,10 +5424,13 @@ export default function SonderingstekeningView() {
       }
       setToast(t("dwg.exporting", "DWG exporteren…"));
       try {
-        const { invoke } = await import("@tauri-apps/api/core");
         const kind = dst.toLowerCase().endsWith(".dxf") ? "dxf" : "dwg";
-        // Eerst de tekening, daarna de afbeeldingen waar zij naast hoort te staan.
-        const files = await invoke<[string, string][]>("export_dwg", { payload: { entities, layer_colors, images }, format: kind });
+        const payload = { entities, layer_colors, images };
+        // Eerst de tekening, daarna de afbeeldingen waar zij naast hoort te staan. Buiten de desktop-app
+        // maakt dezelfde code ze als WebAssembly.
+        const files = inApp
+          ? await (await import("@tauri-apps/api/core")).invoke<[string, string][]>("export_dwg", { payload, format: kind })
+          : await (await import("../../dwg/dwgExport")).exportDwg(payload, kind);
         const start = dst.replace(/[^\\/]*$/, "");
         for (const [name, data] of files) {
           await host.writeBytes(name ? start + name : dst, name ? name.split(".").pop()! : kind, Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
