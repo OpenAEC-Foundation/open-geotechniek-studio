@@ -157,7 +157,7 @@ geo-cli mcp --headless --read-root C:/work --write-root C:/work
 geo-cli serve
 ```
 
-`mcp` and `serve` only read and write in the folders you name. Without `--headless`, `mcp` works in the open app, and so does `serve --app`; `geo-cli send` gives the open app one command. The overview map in a report shows the RD grid without an aerial photo, because the module has no network access.
+`mcp` and `serve` only read and write in the folders you name. Without `--headless`, `mcp` works in the open app, and so does `serve`; `geo-cli send` gives the open app one command. While the app is closed they share one server without a window, and the app takes over what is open there when it starts. `geo-cli headless --stop` saves and stops that server. The overview map in a report shows the RD grid without an aerial photo, because the module has no network access.
 
 ## Testing and reliability
 

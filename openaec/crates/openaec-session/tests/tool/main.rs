@@ -54,7 +54,7 @@ fn a_tool_in_typescript_works_without_a_window() {
     does("edit.redo", json!({})).unwrap();
     assert!(does("file.new", json!({})).unwrap_err().contains("unsaved"));
     // The app opens: this is what it goes on with.
-    let kept = s.kept().unwrap();
+    let kept = s.kept().remove(0);
     assert_eq!((&kept["path"], &kept["chosen"], kept["now"] != kept["saved"], kept["undo"].as_array().unwrap().len()), (&Value::Null, &json!(false), true, 1));
     let mut does = |id: &str, params: Value| s.execute(id, &params);
     assert!(does("view.fit", json!({})).unwrap_err().contains("needs the open app"));
@@ -127,6 +127,80 @@ fn a_tool_in_typescript_works_without_a_window() {
     std::fs::write(path("stuk.ifcx"), "{}").unwrap();
     assert!(s.execute("file.open", &json!({ "path": path("stuk.ifcx") })).unwrap_err().contains("not an IFCX file"));
     assert_eq!(s.execute("document.inspect", &json!({})).unwrap()["walls"][0]["length"], 9);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn documents_have_tabs_and_go_to_another_session() {
+    let dir = std::env::temp_dir().join(format!("openaec-tabs-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let dir = dir.canonicalize().unwrap();
+    let path = |name: &str| dir.join(name).display().to_string();
+    let tabs = || {
+        let close = Command::new("file.close", "Close the tab.").param("discard", json!({ "type": "boolean" }));
+        let select = Command::new("document.select", "Another tab.").required("index", json!({ "type": "integer" })).needs_app();
+        let commands = commands().into_iter().chain([close, select]).collect();
+        Session::new("openaec-session-test", commands, Box::new(Script::new(BUNDLE, call).unwrap()), Folders::new(vec![dir.clone()], vec![dir.clone()]), None).unwrap()
+    };
+    let walls = |s: &mut Session| {
+        let seen = s.execute("document.inspect", &json!({})).unwrap();
+        (seen["walls"].as_array().unwrap().len(), seen["documents"].as_array().map_or(0, Vec::len), seen["unsaved"] == true)
+    };
+    let add = |s: &mut Session| s.execute("wall.add", &json!({ "length": 1 })).unwrap();
+    let mut s = tabs();
+    assert_eq!((s.kept(), walls(&mut s)), (Vec::<Value>::new(), (0, 1, false)));
+    add(&mut s);
+    s.execute("file.save", &json!({ "path": path("a.ifcx") })).unwrap();
+    add(&mut s);
+    s.execute("file.new", &json!({})).unwrap();
+    add(&mut s);
+    assert_eq!(walls(&mut s), (1, 2, true));
+    s.execute("document.select", &json!({ "index": 0 })).unwrap();
+    assert_eq!(walls(&mut s), (2, 2, true));
+    assert!(s.execute("document.select", &json!({ "index": 2 })).unwrap_err().contains("no tab"));
+    // A file that is open already comes to the front with its changes.
+    s.execute("document.select", &json!({ "index": 1 })).unwrap();
+    s.execute("file.open", &json!({ "path": path("a.ifcx") })).unwrap();
+    assert_eq!(walls(&mut s), (2, 2, true));
+
+    // Another session goes on with both, the same one in front, and can take the last change back.
+    let mut other = tabs();
+    let kept = s.kept();
+    assert_eq!(kept.len(), 2);
+    for one in &kept {
+        other.execute("document.continue", one).unwrap();
+    }
+    assert_eq!(walls(&mut other), (2, 2, true));
+    assert_eq!(other.front().path, Some(path("a.ifcx").into()));
+    other.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(walls(&mut other), (1, 2, false));
+    other.execute("edit.redo", &json!({})).unwrap();
+    // It has changes of its own in that file, so it does not take it again; and what was given is gone here.
+    assert!(other.execute("document.continue", &kept[1]).unwrap_err().contains("other changes"));
+    s.gave(&[true, false]);
+    assert_eq!(walls(&mut s), (2, 1, true));
+    // A new document next to it goes along, as whoever made it is about to use it.
+    s.execute("file.new", &json!({})).unwrap();
+    assert_eq!(s.kept().len(), 2);
+    s.execute("file.close", &json!({})).unwrap();
+    s.gave(&[true]);
+    assert_eq!((s.kept().len(), walls(&mut s)), (0, (0, 1, false)));
+
+    // Nobody uses it any more: what has a file is saved in it.
+    other.save_all();
+    let left: Vec<_> = other.kept().iter().map(|one| (one["path"].is_string(), one["unsaved"] == true)).collect();
+    assert_eq!(left, [(false, true), (true, false)]);
+    let mut again = session(Folders::everywhere(), Some(&path("a.ifcx")));
+    assert_eq!(walls(&mut again).0, 2);
+    // Only the file, as after a stop.
+    let mut last = tabs();
+    last.execute("document.continue", &json!({ "path": path("a.ifcx"), "chosen": false })).unwrap();
+    assert_eq!(walls(&mut last), (2, 1, false));
+    // Closing shows another one, and the last one leaves an empty document.
+    other.execute("file.close", &json!({})).unwrap();
+    assert_eq!(walls(&mut other), (1, 1, true));
+    other.execute("file.close", &json!({ "discard": true })).unwrap();
+    assert_eq!(walls(&mut other), (0, 1, false));
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

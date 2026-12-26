@@ -10,4 +10,5 @@ publish = false
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.22"
+openaec-command = { path = "../openaec-command", default-features = false }
 ifcx-save = { git = "https://github.com/OpenAEC-Foundation/ifcx", rev = "c7c8ce4fc96405b897003f0a31a3a7bf5fd5d09f" }

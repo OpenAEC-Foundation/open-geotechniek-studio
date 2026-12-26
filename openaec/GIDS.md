@@ -79,8 +79,8 @@ Chrome, die in het programma zit: de gebruiker heeft geen Node nodig.
    await startAgent();
    ```
 
-   Heeft de app een tabblad per document, geef dan ook `tabs: true` mee, en zet in de lijst een opdracht `document.select` met `needsApp` en
-   een verplichte `index`. `getState().documents` zijn de tabbladen, elk met zijn eigen ongedaan maken, en `front` is het `id` van het
+   Heeft de app een tabblad per document, geef dan ook `tabs: true` mee, en zet in de lijst een opdracht `document.select` met
+   een verplichte `index`. Zonder venster zijn er dan ook tabbladen. `getState().documents` zijn de tabbladen, elk met zijn eigen ongedaan maken, en `front` is het `id` van het
    voorste (`null` als het laatste dicht is). Met `name` zeg je hoe een tabblad heet. De module houdt alleen het voorste document vast.
 
    De meldingen die `say` krijgt zijn Engels. Heeft de app meer talen, vertaal dan de meldingen met een `about`.
@@ -94,8 +94,9 @@ Chrome, die in het programma zit: de gebruiker heeft geen Node nodig.
    `saveElsewhere("ifcx", (tekst, id) => …)`. Draait de app in een frame dat zijn eigen vensters voor bestanden heeft, zoals in de
    Installer, geef die dan op met `filesElsewhere(…)` uit `file.ts`.
 
-   **Open en dicht.** Een AI merkt niet of de app open of dicht gaat: het document verhuist mee. Opent iemand de app terwijl een AI
-   zonder venster werkt, dan staat dat werk daar, ook wat niet bewaard is. Sluit hij de app, dan gaat de AI verder in hetzelfde bestand. `startAgent()`
+   **Open en dicht.** Is de app dicht, dan werken de CLI, een AI en de API samen in één server zonder venster ([opdrachten.md](opdrachten.md#hoe-een-opdracht-zijn-weg-vindt)).
+   Een AI merkt niet of de app open of dicht gaat: het document verhuist mee. Opent iemand de app, dan staan alle documenten van die server
+   daar, ook wat niet bewaard is. Sluit hij de app, dan gaat de AI verder in hetzelfde bestand. `startAgent()`
    regelt dat. Jij zorgt dat sluiten niets weggooit zonder het te vragen:
 
    ```ts
@@ -312,7 +313,7 @@ python openaec/check/check_tool.py src-tauri/target/debug/<app>-cli --file opena
 `check_buttons.py` kijkt naar knoppen, velden, sneltoetsen en wat een component meekrijgt om te doen. Met `--write` zet het alles zonder
 opdracht in `src/module/buttons.txt`; de redenen schrijf jij. Eén regel mag voor een heel bestand gelden:
 `src/pages/Report.tsx # not yet: needs report.*`. `check_tool.py` draait het echte
-programma: de lijst, `run`, de MCP, de API, de schakelaar van de launcher en het bestand. Geef `--change` zo vaak als nodig is om elke
+programma: de lijst, `run`, de MCP, de API, dat die in één document werken, de schakelaar van de launcher en het bestand. Geef `--change` zo vaak als nodig is om elke
 soort wijziging te raken. Werk je alleen aan het ene issue, dan is er `--commands-only` of `--ifcx-only`.
 
 Geef in een Tauri-app ook `--app src-tauri/target/debug/<app>` mee, gebouwd met `--features tauri/custom-protocol`; anders zoekt hij de

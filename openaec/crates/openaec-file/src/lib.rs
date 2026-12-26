@@ -189,9 +189,48 @@ fn json(text: &str) -> Result<Value, Refused> {
     serde_json::from_str(text).map_err(|e| refused(format!("Nothing was saved. The tool did not write JSON: {e}")))
 }
 
-/// Half a file is no file: write it beside the old one and put it in its place. A link stays a link.
-fn write(path: &Path, text: &str) -> std::io::Result<()> {
+/// How many older versions of a file are kept.
+const BACKUPS: usize = 20;
+/// The last ones of those, which always stay.
+const NEWEST: usize = 5;
+
+/// Where the older versions are: a folder for each file, in `~/.config/openaec/backups` next to the settings of the tools.
+pub fn backups() -> Option<PathBuf> {
+    openaec_command::settings_dir("backups")
+}
+
+/// Keep the file as it is now, before it is written again. It has the time of when that version was saved.
+fn back_up(folder: &Path, path: &Path) -> std::io::Result<()> {
+    let name = |of: Option<&std::ffi::OsStr>| of.unwrap_or_default().to_string_lossy().into_owned();
+    let (stem, kind) = (name(path.file_stem()), name(path.extension()));
+    // Two files with one name are two files. It only has to be the same every time (FNV-1a).
+    let number = path.to_string_lossy().bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3));
+    let folder = folder.join(format!("{stem} {number:016x}"));
+    std::fs::create_dir_all(&folder)?;
+    let at = |time: std::time::SystemTime| time.duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.as_millis());
+    let saved = std::fs::metadata(path)?.modified()?;
+    let copy = folder.join(format!("{stem} {:013}.{kind}", at(saved)));
+    std::fs::copy(path, &copy)?;
+    std::fs::File::options().write(true).open(&copy)?.set_modified(saved)?;
+    let time = |file: &std::fs::DirEntry| file.metadata().and_then(|m| m.modified()).map_or(0, at);
+    let mut all: Vec<(u128, PathBuf)> = std::fs::read_dir(&folder)?.flatten().map(|f| (time(&f), f.path())).collect();
+    all.sort();
+    // An assistant may save every few seconds. The versions close to each other go, so the ones of before that stay.
+    while all.len() > BACKUPS {
+        let least = (1..all.len() - NEWEST).min_by_key(|i| all[i + 1].0 - all[i - 1].0).unwrap_or(0);
+        std::fs::remove_file(all.remove(least).1)?;
+    }
+    Ok(())
+}
+
+/// Half a file is no file: write it beside the old one and put it in its place. A link stays a link. The old one is kept
+/// in [`backups`], whoever saves: a person, a script or an assistant.
+pub fn write(path: &Path, text: &str) -> std::io::Result<()> {
     let path = path.canonicalize().unwrap_or_else(|_| path.into());
+    // A temporary file is nobody's work. Without room for a backup saving still goes before.
+    if let Some(folder) = backups().filter(|_| path.is_file() && !path.starts_with(std::env::temp_dir())) {
+        let _ = back_up(&folder, &path);
+    }
     let new = path.with_extension(format!("{}.new", std::process::id()));
     let bytes = text.strip_prefix(BINARY).and_then(|data| STANDARD.decode(data).ok());
     let done = std::fs::write(&new, bytes.as_deref().unwrap_or(text.as_bytes())).and_then(|()| match std::fs::metadata(&path) {
@@ -205,6 +244,28 @@ fn write(path: &Path, text: &str) -> std::io::Result<()> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn the_versions_before_this_one_are_kept() {
+        let dir = std::env::temp_dir().join(format!("openaec-backup-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (path, kept) = (dir.join("huis.é.ifcx"), dir.join("kept"));
+        let start = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
+        // One on each of three days, and then an assistant that saves every second.
+        let time = |i: u64| start + std::time::Duration::from_secs(if i < 3 { i * 86400 } else { 3 * 86400 + i });
+        for i in 0..100 {
+            std::fs::write(&path, i.to_string()).unwrap();
+            std::fs::File::options().write(true).open(&path).unwrap().set_modified(time(i)).unwrap();
+            back_up(&kept, &path).unwrap();
+        }
+        let folder = std::fs::read_dir(&kept).unwrap().next().unwrap().unwrap().path();
+        let mut all: Vec<PathBuf> = std::fs::read_dir(folder).unwrap().flatten().map(|f| f.path()).collect();
+        all.sort();
+        let versions: Vec<u64> = all.iter().map(|f| std::fs::read_to_string(f).unwrap().parse().unwrap()).collect();
+        assert_eq!((versions.len(), &versions[..3], &versions[BACKUPS - 5..]), (BACKUPS, &[0, 1, 2][..], &[95, 96, 97, 98, 99][..]), "{versions:?}");
+        assert_eq!(std::fs::metadata(&all[1]).unwrap().modified().unwrap(), time(1));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn an_older_format_that_is_ifcx_keeps_what_others_put_in_it() {

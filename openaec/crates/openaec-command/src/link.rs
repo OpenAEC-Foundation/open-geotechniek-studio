@@ -1,15 +1,17 @@
 //! The link to the open app. While an app is open, it listens on this computer only and says where in
 //! `agent-connection-<port>.json` in its settings folder: the port, the process and the file with the token. A client
 //! looks for that before every call, so its own settings hold no port and no token, and the app may start and stop in
-//! between. An app that is open twice has two of them; the one that started last is asked first.
+//! between. An app that is open twice has two of them; the one that started last is asked first. The server without a window
+//! ([`crate::headless`]) listens in the same way, and says that it is that one.
 //!
 //! Both ends prove that they know the token without sending it, so a program that took over the port learns nothing. The
 //! token is new at every start and its file can only be read by the user. After that every line is one request or one
 //! answer in JSON: `{"command": "report.addSection", "params": {}}` and `{"ok": …}` or `{"error": "…"}`.
 //!
-//! The document moves along when the app opens or closes ([`crate::route`]). The app says in `agent-document-<port>.json`
+//! The documents move along when the app opens or closes ([`crate::route`]). Whoever listens says in `agent-document-<port>.json`
 //! which one is in front ([`Front`]); that stays when it closes. [`CONTINUE`] gives it one to go on with.
-use crate::{folders::SETTINGS as SETTINGS_FILE, Folders, Host};
+pub use crate::Front;
+use crate::{folders::SETTINGS as SETTINGS_FILE, headless, Folders, Host};
 use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -19,14 +21,14 @@ use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const CONNECTION: &str = "agent-connection-";
 const FRONT: &str = "agent-document-";
 /// How long it is of use to know what was in front in an app that closed.
 const FRONT_KEPT: Duration = Duration::from_secs(7 * 24 * 3600);
 /// The request to go on with a document. It is in no list of commands: [`crate::route::Live`] gives it and no assistant can.
-/// Either `path` and `chosen`, for a file, or all of [`Host::kept`]. The app refuses when it would lose something.
+/// Either `path` and `chosen`, for a file, or one of [`Host::kept`]. The app refuses when it would lose something.
 pub const CONTINUE: &str = "document.continue";
 /// The settings folder of the launcher, next to those of the apps.
 const LAUNCHER: &str = "launcher";
@@ -40,6 +42,8 @@ const CONNECT: Duration = Duration::from_millis(500);
 /// The longest line before the token was shown, and after.
 const HELLO_BYTES: u64 = 1024;
 const LINE_BYTES: u64 = 256 << 20;
+/// How long the server without a window gives its last answers.
+const LAST_ANSWERS: Duration = Duration::from_secs(2);
 /// More connections at once than any assistant needs.
 const CONNECTIONS: usize = 32;
 
@@ -166,24 +170,25 @@ struct Connection {
     token_file: PathBuf,
     /// The version of the app.
     app: String,
-}
-
-/// The document in front in an app.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Front {
-    pub path: Option<PathBuf>,
-    /// A person opened or chose this file, so an assistant may save it wherever it is.
-    pub chosen: bool,
-    /// It is kept in another place than a file, such as on a server.
-    pub elsewhere: bool,
-    pub unsaved: bool,
+    /// It is the server without a window.
+    #[serde(default)]
+    headless: bool,
 }
 
 impl Front {
-    /// What was in front in the app that listens, or listened, there.
+    /// What is in front, or was when it closed, in whatever listens or listened there.
     pub(crate) fn of(dir: &Path, port: u16) -> Option<Self> {
         serde_json::from_slice(&std::fs::read(front_file(dir, port)).ok()?).ok()
+    }
+
+    /// Where the documents went that were on this port: from the server without a window to the app, maybe more than once.
+    pub(crate) fn now_at(dir: &Path, port: u16) -> u16 {
+        std::iter::successors(Some(port), |port| Self::of(dir, *port)?.moved).take(20).last().unwrap_or(port)
+    }
+
+    /// The documents that were on the port `from` are on `port` now; `lost` says that the last changes are not.
+    pub(crate) fn move_to(dir: &Path, from: u16, port: u16, lost: bool) {
+        let _ = serde_json::to_vec(&Self { moved: Some(port), unsaved: lost, ..Self::default() }).map(|text| replace(&front_file(dir, from), &text));
     }
 }
 
@@ -195,24 +200,38 @@ pub struct Request {
 }
 
 impl Request {
+    pub(crate) fn new(command: &str, params: Value) -> (Self, mpsc::Receiver<Result<Value, String>>) {
+        let (reply, answer) = mpsc::channel();
+        (Self { command: command.into(), params, reply }, answer)
+    }
+
     pub fn answer(self, result: Result<Value, String>) {
         // The assistant may have left in the meantime.
         let _ = self.reply.send(result);
     }
 }
 
-/// The end of the link in the open app. It stops when it is dropped.
+/// The end of the link in the open app, or in the server without a window. It stops when it is dropped.
 pub struct Server {
     dir: PathBuf,
-    port: u16,
+    pub(crate) port: u16,
     stop: Arc<AtomicBool>,
+    open: Arc<AtomicUsize>,
 }
 
 impl Server {
     /// Open the link. Whether assistants are let in is looked up for every command ([`Choice::now`]), so an app keeps the
     /// link open for as long as it runs. `carry_out` hands a request to the app; it is called on a thread of the link, and the answer
-    /// may come later, from any thread.
+    /// may come later, from any thread. What the server without a window could not save comes as the first requests.
     pub fn start(dir: &Path, version: &str, carry_out: impl Fn(Request) + Send + Sync + 'static) -> std::io::Result<Self> {
+        let carry_out = Arc::new(carry_out);
+        let server = Self::listen(dir, version, false, carry_out.clone())?;
+        let (dir, port) = (dir.to_path_buf(), server.port);
+        std::thread::spawn(move || headless::recover(&dir, port, &*carry_out));
+        Ok(server)
+    }
+
+    pub(crate) fn listen(dir: &Path, version: &str, headless: bool, carry_out: Arc<impl Fn(Request) + Send + Sync + 'static>) -> std::io::Result<Self> {
         std::fs::create_dir_all(dir)?;
         let token = secret();
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
@@ -227,32 +246,43 @@ impl Server {
             }
         }
         let stop = Arc::new(AtomicBool::new(false));
-        let (settings, stopped, carry_out, open) = (dir.to_path_buf(), stop.clone(), Arc::new(carry_out), Arc::new(AtomicUsize::new(0)));
+        let open = Arc::new(AtomicUsize::new(0));
+        let (settings, stopped, count) = (dir.to_path_buf(), stop.clone(), open.clone());
         std::thread::spawn(move || {
             for stream in listener.incoming() {
                 if stopped.load(Ordering::Acquire) {
                     return;
                 }
                 let Ok(stream) = stream else { continue };
-                if open.fetch_add(1, Ordering::AcqRel) >= CONNECTIONS {
-                    open.fetch_sub(1, Ordering::AcqRel);
+                if count.fetch_add(1, Ordering::AcqRel) >= CONNECTIONS {
+                    count.fetch_sub(1, Ordering::AcqRel);
                     continue;
                 }
-                let (dir, token, carry_out, open, stopped) = (settings.clone(), token.clone(), carry_out.clone(), open.clone(), stopped.clone());
+                let (dir, token, carry_out, count, stopped) = (settings.clone(), token.clone(), carry_out.clone(), count.clone(), stopped.clone());
                 std::thread::spawn(move || {
-                    let _ = serve(stream, &dir, &token, &stopped, &*carry_out);
-                    open.fetch_sub(1, Ordering::AcqRel);
+                    let _ = serve(stream, &dir, &token, headless, &stopped, &*carry_out);
+                    count.fetch_sub(1, Ordering::AcqRel);
                 });
             }
         });
-        let connection = Connection { version: 1, pid: std::process::id(), port, token_file, app: version.into() };
+        let connection = Connection { version: 1, pid: std::process::id(), port, token_file, app: version.into(), headless };
         replace(&connection_file(dir, port), serde_json::to_string_pretty(&connection)?.as_bytes())?;
-        Ok(Self { dir: dir.into(), port, stop })
+        Ok(Self { dir: dir.into(), port, stop, open })
     }
 
     /// Say which document is in front: whenever it is another one, or it is saved or not any more.
     pub fn front(&self, front: &Front) -> std::io::Result<()> {
         replace(&front_file(&self.dir, self.port), serde_json::to_string(front)?.as_bytes())
+    }
+
+    /// Stop, and give whoever just asked something the time to hear that it was not done here ([`Answer::Moved`]).
+    pub(crate) fn close(self) {
+        let open = self.open.clone();
+        drop(self);
+        let since = Instant::now();
+        while open.load(Ordering::Acquire) > 0 && since.elapsed() < LAST_ANSWERS {
+            std::thread::sleep(Duration::from_millis(10));
+        }
     }
 }
 
@@ -265,7 +295,7 @@ impl Drop for Server {
     }
 }
 
-fn serve(stream: TcpStream, dir: &Path, token: &str, stopped: &AtomicBool, carry_out: &dyn Fn(Request)) -> std::io::Result<()> {
+fn serve(stream: TcpStream, dir: &Path, token: &str, headless: bool, stopped: &AtomicBool, carry_out: &dyn Fn(Request)) -> std::io::Result<()> {
     stream.set_read_timeout(Some(HANDSHAKE))?;
     stream.set_nodelay(true)?;
     let mut input = BufReader::new(stream.try_clone()?);
@@ -282,41 +312,68 @@ fn serve(stream: TcpStream, dir: &Path, token: &str, stopped: &AtomicBool, carry
     input.get_ref().set_read_timeout(None)?;
     loop {
         let request = line(&mut input, LINE_BYTES)?;
+        let moved = || json!({ "moved": true });
         if stopped.load(Ordering::Acquire) {
-            return Ok(());
+            return if headless { say(&mut output, &moved()) } else { Ok(()) };
         }
-        if let Err(error) = Choice::now(dir).check() {
+        // The person's own work moves along, also when assistants may not come in.
+        let moves = [CONTINUE, headless::HAND_OVER, headless::STOP].contains(&request["command"].as_str().unwrap_or(""));
+        if let Err(error) = if moves { Ok(()) } else { Choice::now(dir).check() } {
             say(&mut output, &json!({ "error": error }))?;
             continue;
         }
-        let (reply, answer) = mpsc::channel();
-        carry_out(Request { command: request["command"].as_str().unwrap_or("").into(), params: request["params"].clone(), reply });
-        let answer = answer.recv().unwrap_or_else(|_| Err("The app gave no answer; it may have closed.".into()));
+        let (request, answer) = Request::new(request["command"].as_str().unwrap_or(""), request["params"].clone());
+        carry_out(request);
+        let answer = match answer.recv() {
+            Ok(answer) => answer,
+            // It answers everything it began with.
+            Err(_) if headless => return say(&mut output, &moved()),
+            Err(_) => Err("The app gave no answer; it may have closed.".into()),
+        };
         say(&mut output, &answer.map_or_else(|error| json!({ "error": error }), |ok| json!({ "ok": ok })))?;
     }
 }
 
-/// The open app, as a client sees it.
+/// What came of a request.
+pub(crate) enum Answer {
+    Done(Result<Value, String>),
+    /// The server without a window stopped before it began with this: look again who has the document.
+    Moved,
+}
+
+/// The open app, or the server without a window, as a client sees it.
 pub struct Window {
-    /// Another one after every start of the app.
+    /// Another one after every start.
     pub(crate) port: u16,
+    pub(crate) headless: bool,
     input: BufReader<TcpStream>,
     output: TcpStream,
 }
 
 impl Window {
-    /// Connect to the open app with its settings in `dir`; `None` when no app is open there.
+    /// Connect to the open app with its settings in `dir`, otherwise to its server without a window; `None` when neither
+    /// is there.
     pub fn open(dir: &Path) -> Option<Self> {
         Self::all(dir).next()
     }
 
-    /// Every open window of the app, the one that started last first.
+    /// Every open window of the app, the one that started last first, and then its server without a window.
     pub fn all(dir: &Path) -> impl Iterator<Item = Self> {
+        Self::those(dir, |_| true)
+    }
+
+    /// Only the open windows. The server without a window asks this every second, so it does not connect to itself.
+    pub(crate) fn apps(dir: &Path) -> impl Iterator<Item = Self> {
+        Self::those(dir, |c| !c.headless)
+    }
+
+    fn those(dir: &Path, which: impl Fn(&Connection) -> bool) -> impl Iterator<Item = Self> {
         let files = std::fs::read_dir(dir).into_iter().flatten().flatten().filter(|f| f.file_name().to_str().is_some_and(|n| n.starts_with(CONNECTION) && n.ends_with(".json")));
         let mut found: Vec<_> = files.filter_map(|f| Some((f.metadata().and_then(|m| m.modified()).ok()?, serde_json::from_slice::<Connection>(&std::fs::read(f.path()).ok()?).ok()?))).collect();
-        found.sort_by_key(|(started, _)| std::cmp::Reverse(*started));
+        found.sort_by_key(|(started, c)| (c.headless, std::cmp::Reverse(*started)));
         let dir = dir.to_path_buf();
-        found.into_iter().filter(|(_, c)| c.version == 1).filter_map(move |(_, connection)| Self::connect(&dir, &connection))
+        found.retain(|(_, c)| c.version == 1 && which(c));
+        found.into_iter().filter_map(move |(_, connection)| Self::connect(&dir, &connection))
     }
 
     fn connect(dir: &Path, connection: &Connection) -> Option<Self> {
@@ -334,7 +391,7 @@ impl Window {
         };
         stream.set_nodelay(true).ok()?;
         stream.set_read_timeout(Some(HANDSHAKE)).ok()?;
-        let mut window = Self { port: connection.port, input: BufReader::new(stream.try_clone().ok()?), output: stream };
+        let mut window = Self { port: connection.port, headless: connection.headless, input: BufReader::new(stream.try_clone().ok()?), output: stream };
         let ours = secret();
         say(&mut window.output, &json!({ "hello": ours })).ok()?;
         let answer = line(&mut window.input, HELLO_BYTES).ok()?;
@@ -350,28 +407,42 @@ impl Window {
     }
 }
 
-/// The open app, looked up again for every command: it may close and open in between.
-pub struct OpenApp {
-    pub name: &'static str,
-    pub dir: PathBuf,
-}
-
-impl Host for OpenApp {
-    fn execute(&mut self, id: &str, params: &Value) -> Result<Value, String> {
-        Window::open(&self.dir).ok_or_else(|| format!("{} is not open", self.name))?.execute(id, params)
+impl Window {
+    pub(crate) fn ask(&mut self, id: &str, params: &Value) -> Answer {
+        let gone = |e: std::io::Error| format!("The app closed before it answered ({e}). Look at the document before you try again: the command may have been carried out.");
+        let answer = say(&mut self.output, &json!({ "command": id, "params": params })).and_then(|()| line(&mut self.input, LINE_BYTES));
+        match answer {
+            Err(e) => Answer::Done(Err(gone(e))),
+            Ok(answer) if answer["moved"] == true => Answer::Moved,
+            Ok(mut answer) => Answer::Done(match answer["error"].as_str() {
+                Some(error) => Err(error.into()),
+                None => Ok(answer["ok"].take()),
+            }),
+        }
     }
 }
 
 impl Host for Window {
     fn execute(&mut self, id: &str, params: &Value) -> Result<Value, String> {
-        let gone = |e: std::io::Error| format!("The app closed before it answered ({e}). Look at the document before you try again: the command may have been carried out.");
-        say(&mut self.output, &json!({ "command": id, "params": params })).map_err(gone)?;
-        let mut answer = line(&mut self.input, LINE_BYTES).map_err(gone)?;
-        match answer["error"].as_str() {
-            Some(error) => Err(error.into()),
-            None => Ok(answer["ok"].take()),
+        match self.ask(id, params) {
+            Answer::Done(answer) => answer,
+            Answer::Moved => Err("The document just moved to the open app. Try again.".into()),
         }
     }
+}
+
+/// An error when this file is open in the app of the tool `app`, or in its server without a window: whoever works there
+/// would lose it, or write over what another process saves now.
+pub fn free(app: &str, path: &Path) -> Result<(), String> {
+    let same = |other: &Path| path.canonicalize().is_ok_and(|path| other.canonicalize().is_ok_and(|other| other == path));
+    // The server without a window saves its own documents.
+    let Some(dir) = crate::settings_dir(app) else { return Ok(()) };
+    let open = Window::those(&dir, |c| c.pid != std::process::id()).any(|mut w| match w.execute("document.inspect", &json!({})) {
+        Ok(seen) => seen["files"].as_array().into_iter().flatten().filter_map(Value::as_str).any(|file| same(Path::new(file))),
+        // Assistants may not come in; which document is in front is known all the same.
+        Err(_) => Front::of(&dir, w.port).and_then(|front| front.path).is_some_and(|file| same(&file)),
+    });
+    if open { Err(format!("{} is open in the app, or an assistant has it open while the app is closed. Change it there (send, or mcp without --headless), or close it there first.", path.display())) } else { Ok(()) }
 }
 
 fn connection_file(dir: &Path, port: u16) -> PathBuf {
@@ -431,7 +502,7 @@ fn proves(token: &str, who: &str, client: &str, app: &str, shown: &str) -> bool 
 }
 
 /// Write a file in one go, readable by its user only. On Windows the settings folder itself is the user's own.
-fn replace(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+pub(crate) fn replace(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let new = path.with_extension(format!("new-{}", std::process::id()));
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create(true).truncate(true);
@@ -495,7 +566,7 @@ mod tests {
         // One that crashed left its files behind: they go, and the other one answers.
         let gone = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap().local_addr().unwrap().port();
         std::thread::sleep(Duration::from_millis(20));
-        let left = Connection { version: 1, pid: 1, port: gone, token_file: token_file(&dir, gone), app: "1".into() };
+        let left = Connection { version: 1, pid: 1, port: gone, token_file: token_file(&dir, gone), app: "1".into(), headless: false };
         std::fs::write(&left.token_file, "x").unwrap();
         std::fs::write(connection_file(&dir, gone), serde_json::to_string(&left).unwrap()).unwrap();
         assert_eq!(who(), Some("first".into()));

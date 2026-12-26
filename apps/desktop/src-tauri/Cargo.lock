@@ -3787,6 +3787,7 @@ version = "2026.45.0"
 dependencies = [
  "base64 0.22.1",
  "ifcx-save",
+ "openaec-command",
  "serde",
  "serde_json",
 ]
