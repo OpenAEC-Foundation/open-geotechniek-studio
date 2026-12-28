@@ -87,6 +87,7 @@
     "cptOne": "{{count}} sondering",
     "cptMany": "{{count}} sonderinger",
     "calcOne": "{{count}} beregning",
-    "calcMany": "{{count}} beregninger"
+    "calcMany": "{{count}} beregninger",
+    "incomplete": "Ufuldstændig funderingsrådgivning. Manglende CPT-forsøg: {{ids}}."
   }
 }

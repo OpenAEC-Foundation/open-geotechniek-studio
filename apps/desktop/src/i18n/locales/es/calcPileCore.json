@@ -45,7 +45,8 @@
     "factorsMissingNoRow": "Este sistema de pilotes no tiene fila propia en la tabla 7.c de esta edición. Introduzca factores de proyecto (autodeclaración o ensayo de carga).",
     "rectInvalid": "Una sección rectangular a × b requiere un pilote de madera aserrada con lados positivos, sin conicidad ni dimensión de punta independiente",
     "openTubeNoBase": "Un tubo abierto no tiene placa de base ni tamaño de punta distinto",
-    "openTubePlugFactor": "Tubo abierto con tapón: introduzca el factor de tapón η (mayor que 0, como máximo 1) y justifíquelo. Sin factor no se calcula."
+    "openTubePlugFactor": "Tubo abierto con tapón: introduzca el factor de tapón η (mayor que 0, como máximo 1) y justifíquelo. Sin factor no se calcula.",
+    "qcMissing": "Ensayo CPT {{id}}: falta qc a {{depth}} m de profundidad."
   },
   "warnings": {
     "factors": "Coeficientes: {{edition}}; {{source}}.",
@@ -98,7 +99,8 @@
       "eaMissing": "falta EA",
       "notComputable": "no calculable",
       "factorsMissing": "sin factores de pilote",
-      "pileTooLong": "pilote demasiado largo"
+      "pileTooLong": "pilote demasiado largo",
+      "qcMissing": "falta qc"
     }
   },
   "report": {

@@ -87,6 +87,7 @@
     "cptOne": "{{count}} CPT-sondering",
     "cptMany": "{{count}} CPT-sonderingar",
     "calcOne": "{{count}} beräkning",
-    "calcMany": "{{count}} beräkningar"
+    "calcMany": "{{count}} beräkningar",
+    "incomplete": "Ofullständigt grundläggningsutlåtande. Saknade CPT-sonderingar: {{ids}}."
   }
 }

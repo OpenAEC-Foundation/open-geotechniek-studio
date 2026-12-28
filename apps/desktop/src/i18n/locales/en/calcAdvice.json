@@ -87,6 +87,7 @@
     "cptOne": "{{count}} CPT",
     "cptMany": "{{count}} CPTs",
     "calcOne": "{{count}} calculation",
-    "calcMany": "{{count}} calculations"
+    "calcMany": "{{count}} calculations",
+    "incomplete": "Incomplete foundation advice. Missing CPTs: {{ids}}."
   }
 }

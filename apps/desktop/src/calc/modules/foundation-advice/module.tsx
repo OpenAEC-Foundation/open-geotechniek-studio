@@ -34,6 +34,8 @@ function InputPanel({ input: i, onChange }: Props) {
   const text = (key: keyof AdviceInput, label: string) => <Row label={label}><input aria-label={label} value={String(i[key] ?? '')} onChange={(e) => set({ [key]: e.target.value } as Partial<AdviceInput>)} /></Row>;
   const toggle = (list: string[] | undefined, all: string[], id: string, on: boolean) => { const cur = list ?? all; const next = on ? [...new Set([...cur, id])] : cur.filter((x) => x !== id); return next.length === all.length ? undefined : next; };
   const cptIds = [...new Set([...cpts.keys(), ...(i.cptIds ?? [])])], calcIds = calcs.map((c) => c.id);
+  // Een gekozen sondering die niet meer bestaat blijft staan tot iemand haar uitvinkt.
+  const toggleCpt = (id: string, on: boolean) => { const cur = i.cptIds ?? cptIds, next = on ? [...new Set([...cur, id])] : cur.filter((x) => x !== id); return next.length === cpts.size && next.every((x) => cpts.has(x)) ? undefined : next; };
   return <div className="advice-input">
     <Section title={t('input.document', 'Document')}>
       {text('reference', t('input.reference', 'Kenmerk'))}
@@ -55,7 +57,7 @@ function InputPanel({ input: i, onChange }: Props) {
       <Row label={t('input.overAtLeast', 'Over minstens')} unit="m"><NumberInput label={t('input.minThicknessAria', 'Minimale dikte [m]')} value={i.bearingMinThicknessM} onChange={(v) => set({ bearingMinThicknessM: v })} /></Row>
     </Section>
     <Section title={t('input.include', 'Opnemen')}>
-      <div className="advice-pick" aria-label={t('input.cptsInAdvice', 'Sonderingen in het advies')}>{cptIds.length ? cptIds.map((id) => <label key={id} className="cs-check"><input type="checkbox" checked={!i.cptIds || i.cptIds.includes(id)} onChange={(e) => set({ cptIds: toggle(i.cptIds, cptIds, id, e.target.checked) })} />{t('input.cptItem', 'Sondering {{id}}', { id })}</label>) : <Hint>{t('input.noCpts', 'Nog geen sonderingen in het project.')}</Hint>}</div>
+      <div className="advice-pick" aria-label={t('input.cptsInAdvice', 'Sonderingen in het advies')}>{cptIds.length ? cptIds.map((id) => <label key={id} className="cs-check"><input type="checkbox" checked={!i.cptIds || i.cptIds.includes(id)} onChange={(e) => set({ cptIds: toggleCpt(id, e.target.checked) })} />{t('input.cptItem', 'Sondering {{id}}', { id })}</label>) : <Hint>{t('input.noCpts', 'Nog geen sonderingen in het project.')}</Hint>}</div>
       <div className="advice-pick" aria-label={t('input.calcsInAdvice', 'Berekeningen in het advies')}>{calcs.length ? calcs.map((c) => <label key={c.id} className="cs-check"><input type="checkbox" checked={!i.calcIds || i.calcIds.includes(c.id)} onChange={(e) => set({ calcIds: toggle(i.calcIds, calcIds, c.id, e.target.checked) })} />{c.name}</label>) : <Hint>{t('input.noCalcs', 'Nog geen paalberekeningen in het project.')}</Hint>}</div>
       <label className="cs-check"><input type="checkbox" checked={i.soilModel3d !== false} onChange={(e) => set({ soilModel3d: e.target.checked })} /> {t('input.soilModel3d', '3D-grondmodel in de bodemopbouw')}</label>
       <label className="cs-check"><input type="checkbox" checked={i.appendixCpts} onChange={(e) => set({ appendixCpts: e.target.checked })} /> {t('input.appendixCpts', 'Bijlage sonderingen')}</label>

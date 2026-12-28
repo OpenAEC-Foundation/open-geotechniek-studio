@@ -13,7 +13,7 @@ export interface SummaryArgs {
 
 /** Zonder ontwerpbelasting wordt alleen het draagvermogen bepaald. */
 export function capacityCheck(nEd: number, rcNetD: number) {
-  if (!nEd) return { unityCheck: null, passes: null };
+  if (!(nEd > 0)) return { unityCheck: null, passes: null };
   const unityCheck = rcNetD > 0 ? nEd / rcNetD : Infinity;
   return { unityCheck, passes: unityCheck <= 1 };
 }

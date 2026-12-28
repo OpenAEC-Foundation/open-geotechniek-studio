@@ -72,7 +72,7 @@ export const OWN_SCHEMAS: IfcxSchemas = {
   },
   "openaec::geotechniek::bore": { value: record({ id: text, layers: arr(S("Object")), metadata: S("Object"), position: opt(S("Object")), final_depth: opt(length), groundwater_depth: opt(length) }) },
   "openaec::geotechniek::calculation": {
-    value: record({ id: text, module_id: text, name: text, input: opt(S("Object")), created_at: opt(text), updated_at: opt(text), cpt_refs: opt(arr(text)), bore_refs: opt(arr(text)) }),
+    value: record({ id: text, module_id: text, name: text, input: opt(S("Object")), created_at: opt(text), updated_at: opt(text), cpt_refs: opt(arr(text)), bore_refs: opt(arr(text)), placement: opt(S("Object")) }),
   },
   // Velden uit een ouder projectbestand waar de app geen eigen plek voor heeft.
   "openaec::geotechniek::carriedOver": { value: S("Object") },

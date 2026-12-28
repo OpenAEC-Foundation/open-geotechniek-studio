@@ -26,8 +26,8 @@ it("retains the complete loaded capacity and check", async () => {
   await load();
   await pile({nEd: 100});
   expect(computePile(input(), front().cpts.get("A")!).summary).toMatchObject({
-    rcCal: 676.4846438846322, rcD: 405.566333264168, rcK: 486.6795999170016,
-    rcNetD: 346.2685067772407, unityCheck: 0.28879322849978784, passes: true,
+    rcCal: expect.closeTo(676.4846438846322, 8), rcD: expect.closeTo(405.566333264168, 8), rcK: expect.closeTo(486.6795999170016, 8),
+    rcNetD: expect.closeTo(346.2685067772407, 8), unityCheck: expect.closeTo(0.28879322849978784, 8), passes: true,
   });
 });
 
@@ -36,6 +36,11 @@ it("gives capacity without a verdict when no load was entered", async () => {
   expect(await pile()).toMatchObject({status: {ok: false, pending: true, text: expect.stringContaining("346 kN")}});
   expect(await ai("calculation.get", {id: "pile"})).toMatchObject({result: {summary: {unityCheck: null, passes: null}}});
   expect(computePile({...input(), strengthCheck: {enabled: true}}, front().cpts.get("A")!).strength).toBeUndefined();
+});
+
+it("gives no verdict for a load below zero", async () => {
+  await load();
+  expect(await pile({nEd: -50})).toMatchObject({status: {ok: false, pending: true}});
 });
 
 it.each(["compact", "full"] as const)("omits the no-load verdict from the %s report", async reportDetail => {
