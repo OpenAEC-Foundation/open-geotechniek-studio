@@ -11,6 +11,13 @@ export interface SummaryArgs {
   gammaM: number;
 }
 
+/** Zonder ontwerpbelasting wordt alleen het draagvermogen bepaald. */
+export function capacityCheck(nEd: number, rcNetD: number) {
+  if (!nEd) return { unityCheck: null, passes: null };
+  const unityCheck = rcNetD > 0 ? nEd / rcNetD : Infinity;
+  return { unityCheck, passes: unityCheck <= 1 };
+}
+
 export function computeSummary(args: SummaryArgs): SummaryResult {
   // Tabel A.10a n=1: ξ3 = ξ4 = 1.39
   const xi3 = 1.39;
@@ -20,7 +27,6 @@ export function computeSummary(args: SummaryArgs): SummaryResult {
   const rcK = xi === undefined ? rcCal / xi3 : xi * rcCal;
   const rcD = rcK / args.gammaM;
   const rcNetD = rcD - args.fnkD;
-  const unityCheck = rcNetD > 0 ? args.nEd / rcNetD : Infinity;
   return {
     historicalXi: xi,
     xi3,
@@ -29,7 +35,6 @@ export function computeSummary(args: SummaryArgs): SummaryResult {
     rcK,
     rcD,
     rcNetD,
-    unityCheck,
-    passes: unityCheck <= 1,
+    ...capacityCheck(args.nEd, rcNetD),
   };
 }
