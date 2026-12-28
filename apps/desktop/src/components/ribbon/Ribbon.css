@@ -64,12 +64,12 @@
 
 .ribbon-tab:hover {
   background: var(--theme-ribbon-btn-hover);
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 .ribbon-tab.active {
   background: var(--theme-bg);
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
   border-color: transparent;
 }
 
@@ -329,7 +329,7 @@
 }
 
 .ribbon-btn:hover .ribbon-btn-label {
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 .ribbon-btn.active .ribbon-btn-label {
@@ -475,6 +475,6 @@
   max-width: 190px;
   color: var(--theme-text);
   background: var(--theme-bg, #fff);
-  border: 1px solid var(--theme-border, #e7e5e4);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 2px;
 }

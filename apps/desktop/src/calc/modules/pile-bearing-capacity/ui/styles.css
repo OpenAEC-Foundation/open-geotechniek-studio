@@ -14,14 +14,14 @@
 .pile-visual h3 {
   margin: 0;
   font: 700 0.95rem "Inter", sans-serif;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 .pile-visual-empty {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   font: 500 0.85rem "Inter", sans-serif;
   font-style: italic;
 }
@@ -41,7 +41,7 @@
 .pile-visual-footnote {
   margin: 0;
   font: 500 0.78rem var(--font-code, "JetBrains Mono"), monospace;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   line-height: 1.5;
 }
 
@@ -54,7 +54,7 @@
   gap: 16px;
   padding: 8px 12px;
   background: var(--theme-bg-lighter, #fff);
-  border: 1px solid var(--theme-border, #e7e5e4);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 4px;
 }
 .pile-cross-section-svg {
@@ -68,7 +68,7 @@
 }
 .pile-cross-section-title {
   font: 700 0.78rem "Inter", sans-serif;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
   margin-bottom: 4px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -76,14 +76,14 @@
 .pile-cross-section-table {
   border-collapse: collapse;
   font: 500 0.78rem var(--font-code, "JetBrains Mono"), monospace;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 .pile-cross-section-table td {
   padding: 1px 6px 1px 0;
   vertical-align: top;
 }
 .pile-cross-section-table td:first-child {
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -99,7 +99,7 @@
   overflow-y: hidden;
   display: flex;
   background: var(--theme-bg-lighter, #fff);
-  border: 1px solid var(--theme-border, #e7e5e4);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 4px;
   padding: 4px;
   overflow: hidden;
@@ -134,7 +134,7 @@
   border-radius: 4px;
   font: 700 0.95rem "Inter", sans-serif;
   line-height: 1;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -142,16 +142,16 @@
   transition: background 80ms ease-out, border-color 80ms ease-out;
 }
 .pile-chart-ctrl-btn:hover {
-  background: var(--theme-bg-hover, #f4f4f5);
+  background: var(--theme-bg-hover, #FAF4EA);
   border-color: var(--theme-border-strong, #94a3b8);
 }
 .pile-chart-ctrl-btn:active {
   background: var(--theme-bg-active, #e4e4e7);
 }
 .pile-chart-ctrl-btn--reset {
-  background: var(--amber, #d97706);
-  color: white;
-  border-color: var(--amber, #d97706);
+  background: var(--amber, #F08C0A);
+  color: var(--theme-accent-text);
+  border-color: var(--amber, #F08C0A);
 }
 .pile-chart-ctrl-btn--reset:hover {
   background: #b45309;
@@ -193,23 +193,23 @@
   fill: var(--theme-bg-lighter, #fff);
 }
 .pile-cpt-plot-border {
-  stroke: var(--theme-border, #e7e5e4);
+  stroke: var(--theme-border, #E6D6BE);
   stroke-width: 1;
 }
 
 /* ─── Grid + axis labels ─── */
 .pile-cpt-grid,
 .pile-cpt-grid-vert {
-  stroke: var(--theme-border, #e7e5e4);
+  stroke: var(--theme-border, #E6D6BE);
   stroke-width: 0.5;
   stroke-dasharray: 2 3;
 }
 .pile-cpt-axis-label {
-  fill: var(--theme-text-secondary, #71717a);
+  fill: var(--theme-text-secondary, #675D53);
   font-size: calc(10px * var(--pile-chart-text-k, 1));
 }
 .pile-cpt-axis-title {
-  fill: var(--theme-text, #36363e);
+  fill: var(--theme-text, #1C1917);
   font-size: calc(11px * var(--pile-chart-text-k, 1));
   font-weight: 600;
 }
@@ -226,7 +226,7 @@
 }
 /* Basis: dunne grijze lijn over de hele sondering. */
 .pile-cpt-qc-curve--base {
-  stroke: #9ca3af;       /* slate-400 */
+  stroke: #8A7B69;       /* slate-400 */
   stroke-width: 1;
 }
 /* 8D-zone (qc;III invloed): bold blauw, boven paalpunt. */
@@ -295,7 +295,7 @@
    geven nog wel een vage achtergrond-hint van waar 8D/dc/4D zich bevinden.
 */
 .pile-cpt-zone-negkleef {
-  fill: rgba(245, 158, 11, 0.10);  /* warm gold, subtle */
+  fill: rgba(255, 159, 28, 0.10);  /* warm gold, subtle */
 }
 .pile-cpt-zone-8d {
   /* Polygon-fill voor de 8D zone — alleen tussen y-as en qc-curve, dus
@@ -356,7 +356,7 @@
 */
 .pile-qc-label {
   font: 700 11px var(--font-code, "JetBrains Mono"), monospace;
-  fill: #1f2937;
+  fill: #1C1917;
   pointer-events: none;
   paint-order: stroke;
   stroke: rgba(255, 255, 255, 0.92);
@@ -366,7 +366,7 @@
 }
 /* Per-zone-kleuren voor de labels — match met de vertikale gemiddelde-
    lijnen zodat lijn + label visueel bij elkaar horen. */
-.pile-qc-label--8d  { fill: #1d4ed8; }   /* iets donkerder blauw dan lijn */
+.pile-qc-label--8d  { fill: #B45309; }   /* iets donkerder blauw dan lijn */
 .pile-qc-label--dc  { fill: #1e3a8a; }   /* donkerblauw — was rood */
 .pile-qc-label--dc2 { fill: #1e40af; }   /* iets lichter blauw voor qc;II */
 .pile-qc-label--poskleef { fill: #15803d; } /* donkergroen — matcht pos-kleef arcering */
@@ -384,11 +384,11 @@
 
 /* ─── Overlay lines ─── */
 .pile-cpt-line-paalkop {
-  stroke: var(--theme-text, #36363e);
+  stroke: var(--theme-text, #1C1917);
   stroke-width: 1.2;
 }
 .pile-cpt-line-ontgraving {
-  stroke: var(--theme-text-secondary, #71717a);
+  stroke: var(--theme-text-secondary, #675D53);
   stroke-width: 1;
   stroke-dasharray: 5 3;
 }
@@ -403,7 +403,7 @@
   stroke-width: 1;
 }
 .pile-cpt-line-negkleef {
-  stroke: #F59E0B; /* warm gold */
+  stroke: #FF9F1C; /* warm gold */
   stroke-width: 1.2;
 }
 .pile-cpt-line-poskleef {
@@ -441,7 +441,7 @@
 
 /* ─── Overlay labels ─── */
 .pile-cpt-overlay-label {
-  fill: var(--theme-text, #36363e);
+  fill: var(--theme-text, #1C1917);
   font-size: calc(10px * var(--pile-chart-text-k, 1));
   font-weight: 500;
   pointer-events: none;
@@ -457,13 +457,13 @@
 
 /* ─── Right-side numbered labels (qc;I / qc;II / qc;III / qb;max) ─── */
 .pile-cpt-side-label {
-  fill: var(--theme-text-secondary, #71717a);
+  fill: var(--theme-text-secondary, #675D53);
   font-size: calc(10px * var(--pile-chart-text-k, 1));
   font-weight: 500;
   font-family: var(--font-code, "JetBrains Mono"), monospace;
 }
 .pile-cpt-side-label--strong {
-  fill: var(--theme-text, #36363e);
+  fill: var(--theme-text, #1C1917);
   font-weight: 700;
 }
 
@@ -476,7 +476,7 @@
   display: flex;
   justify-content: center;
   background: var(--theme-bg-lighter, #fff);
-  border: 1px solid var(--theme-border, #e7e5e4);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 4px;
   padding: 4px;
 }
@@ -491,21 +491,21 @@
   fill: var(--theme-bg-lighter, #fff);
 }
 .pile-zakking-plot-border {
-  stroke: var(--theme-border, #e7e5e4);
+  stroke: var(--theme-border, #E6D6BE);
   stroke-width: 1;
 }
 .pile-zakking-grid {
-  stroke: var(--theme-border, #e7e5e4);
+  stroke: var(--theme-border, #E6D6BE);
   stroke-width: 0.5;
   stroke-dasharray: 2 3;
 }
 .pile-zakking-axis-label {
-  fill: var(--theme-text-secondary, #71717a);
+  fill: var(--theme-text-secondary, #675D53);
   font-size: 9px;
   font-family: var(--font-code, "JetBrains Mono"), monospace;
 }
 .pile-zakking-axis-title {
-  fill: var(--theme-text, #36363e);
+  fill: var(--theme-text, #1C1917);
   font-size: 10px;
   font-weight: 600;
 }
@@ -532,12 +532,12 @@
   fill: none;
 }
 .pile-zakking-workpoint {
-  stroke: #d97706;
+  stroke: #B45309;
   stroke-width: 1.4;
   stroke-dasharray: 3 2;
 }
 .pile-zakking-workpoint--uls {
-  stroke: #1d4ed8;
+  stroke: #B45309;
   opacity: 0.75;
 }
 .pile-zakking-marker-rs {
@@ -564,7 +564,7 @@
 .pile-zakking-ref-label--rs    { fill: #15803d; }
 .pile-zakking-ref-label--rb    { fill: #1e3a8a; }
 .pile-zakking-ref-label--total { fill: #b45309; }
-.pile-zakking-ref-label--total-uls { fill: #1d4ed8; opacity: 0.85; }
+.pile-zakking-ref-label--total-uls { fill: #B45309; opacity: 0.85; }
 .pile-zakking-ref-label--max-rs { fill: #525252; }
 .pile-zakking-ref-label--max-rb { fill: #525252; }
 
@@ -611,7 +611,7 @@
 .pile-result section p {
   margin: 4px 0;
   font: 500 0.82rem var(--font-code, "JetBrains Mono"), monospace;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
   line-height: 1.5;
 }
 /* Invoer nog niet compleet: een openstaande vraag, geen foutmelding. */
@@ -628,11 +628,11 @@
 }
 .pile-warnings {
   padding: 8px 12px;
-  background: rgba(217, 119, 6, 0.08);
-  border-left: 3px solid var(--amber, #d97706);
+  background: rgba(240, 140, 10, 0.08);
+  border-left: 3px solid var(--amber, #F08C0A);
   border-radius: 0 4px 4px 0;
   font: 500 0.82rem "Inter", sans-serif;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 /* ─── Open Calculation Studio-stijl formule rendering ───
    3 regels per formule: symbolisch / ingevuld / uitkomst,
@@ -640,7 +640,7 @@
 .pile-formula {
   margin: 6px 0 10px;
   font: 500 0.78rem var(--font-code, "JetBrains Mono"), monospace;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 .pile-formula-row {
   display: grid;
@@ -651,27 +651,27 @@
 }
 .pile-formula-lhs {
   text-align: right;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
   font-weight: 600;
 }
 .pile-formula-eq {
   text-align: center;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 .pile-formula-rhs {
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 .pile-formula-row--cont .pile-formula-lhs {
   /* continuatie-regel — geen LHS herhalen, alleen visueel gelijk uitlijnen */
   visibility: hidden;
 }
 .pile-formula-row--result .pile-formula-rhs {
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 .pile-result-input {
   margin: 4px 0;
   font: 500 0.78rem var(--font-code, "JetBrains Mono"), monospace;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   line-height: 1.5;
 }
 
@@ -708,7 +708,7 @@
 }
 .pile-formula-table-sum {
   border-top: 1px solid var(--theme-border, #cbd5e1);
-  background: var(--theme-bg-lighter, #f5f5f4);
+  background: var(--theme-bg-lighter, #FAF4EA);
 }
 .pile-formula-table-sum td {
   font-weight: 600;
@@ -716,7 +716,7 @@
 .pile-result-footnote {
   margin: 4px 0 8px;
   font: 500 0.70rem var(--font-code, "JetBrains Mono"), monospace;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   line-height: 1.4;
 }
 .pile-formula-table th,
@@ -727,7 +727,7 @@
 }
 .pile-formula-table th {
   font-weight: 700;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 .pile-pass { color: #16A34A; }
 .pile-fail { color: #DC2626; }
@@ -745,14 +745,14 @@
 /* ─── Aanpassingen van de grondlaaginterpretatie ───
    Paneel en overzicht: calc/shared/interpretation/interpretation.css. */
 /* In de grafiek: band over het aangepaste traject, de nieuwe lijn met een gloed. */
-.pile-cpt-interp-band { fill: var(--amber, #d97706); fill-opacity: 0.09; }
+.pile-cpt-interp-band { fill: var(--amber, #B45309); fill-opacity: 0.09; }
 .pile-cpt-interp--active .pile-cpt-interp-band { fill-opacity: 0.2; }
 .pile-cpt-interp-band--draft { fill: #2563eb; fill-opacity: 0.14; stroke: #2563eb; stroke-width: 1; stroke-dasharray: 5 3; }
-.pile-cpt-interp-edge { stroke: var(--amber, #d97706); stroke-width: 1; stroke-dasharray: 5 3; }
+.pile-cpt-interp-edge { stroke: var(--amber, #B45309); stroke-width: 1; stroke-dasharray: 5 3; }
 .pile-cpt-interp-label { fill: #b45309; font-weight: 700; paint-order: stroke; stroke: var(--theme-bg-lighter, #fff); stroke-width: 3px; }
 .pile-cpt-interp-label--pick { pointer-events: auto; cursor: pointer; }
 .pile-cpt-interp-capture { fill: transparent; cursor: crosshair; }
-.pile-cpt-qc-curve--adjusted-halo { stroke: var(--amber, #d97706); stroke-width: 8; opacity: 0.3; }
+.pile-cpt-qc-curve--adjusted-halo { stroke: var(--amber, #B45309); stroke-width: 8; opacity: 0.3; }
 .pile-cpt-qc-curve--adjusted { stroke: #b45309; stroke-width: 1.8; }
 
 /* Beknopt rekenblad en sterktetoets: compacte tabellen. */

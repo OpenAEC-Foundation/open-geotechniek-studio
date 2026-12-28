@@ -56,8 +56,8 @@ export class ErrorBoundary extends Component<Props, State> {
         style={{
           padding: 24,
           font: "13px/1.45 'JetBrains Mono', ui-monospace, monospace",
-          background: "#fafaf9",
-          color: "#27272a",
+          background: "#FAF4EA",
+          color: "#1C1917",
           minHeight: "100vh",
           overflow: "auto",
         }}

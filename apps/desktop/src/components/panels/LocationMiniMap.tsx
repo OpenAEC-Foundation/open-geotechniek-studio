@@ -44,7 +44,7 @@ export default function LocationMiniMap({ cpts, activeId }: { cpts: Cpt[]; activ
       const html = `
         <div class="cpt-sondeer-marker${isActive ? " active" : ""}">
           <svg width="18" height="18" viewBox="0 0 22 22" overflow="visible">
-            <polygon points="2,2 20,2 11,20" fill="${fill}" stroke="#36363E" stroke-width="1.6" stroke-linejoin="round" />
+            <polygon points="2,2 20,2 11,20" fill="${fill}" stroke="#1C1917" stroke-width="1.6" stroke-linejoin="round" />
           </svg>
           <span class="cpt-sondeer-label">${cpt.id}</span>
         </div>

@@ -1467,7 +1467,7 @@ export default function SonderingstekeningView() {
             L.polyline(
               [[start.lat, start.lon], [previewCursor.lat, previewCursor.lng]],
               {
-                color: isDim ? "#d97706" : "#36363e",
+                color: isDim ? "#d97706" : "#1C1917",
                 weight: 1.6,
                 opacity: 0.8,
                 dashArray: "6 5",
@@ -1642,7 +1642,7 @@ export default function SonderingstekeningView() {
       // mirror/offset-source-keuze.
       const isSelected = selection?.kind === "line" && selection.id === ln.id;
       const baseColor = ln.color
-        ?? (ln.kind === "dimension" ? "#d97706" : "#36363e");
+        ?? (ln.kind === "dimension" ? "#d97706" : "#1C1917");
       const line = L.polyline(
         [[ln.lat1, ln.lon1], [ln.lat2, ln.lon2]],
         {
@@ -3264,7 +3264,7 @@ export default function SonderingstekeningView() {
   const brand = useReportBrand((s) => s.brand);
   const symbolColors = useMemo<SymbolColors>(
     () => ({
-      ink: readDrawingToken("--oa-brand-night-build", "#2A2A32"),
+      ink: readDrawingToken("--oa-brand-night-build", "#1C1917"),
       paper: "#FFFFFF",
       accent: `rgb(${brand.accent.join(", ")})`,
     }),

@@ -16,7 +16,7 @@
    visueel los staat van de donkere canvas-achtergrond. */
 .modal-dialog {
   background: var(--theme-dialog-bg, #ffffff);
-  border: 1px solid #36363e;
+  border: 1px solid #1C1917;
   border-radius: 4px;
   display: flex;
   flex-direction: column;
@@ -71,7 +71,7 @@
 
 .modal-close-btn:hover {
   background: var(--theme-ribbon-btn-hover);
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 /* Body */

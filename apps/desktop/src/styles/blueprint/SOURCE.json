@@ -1,8 +1,8 @@
 {
   "repository": "https://github.com/OpenAEC-Foundation/OpenAEC-Blueprint",
-  "commit": "6c9c8967b4025befa808aa4998bfbae03cc27025",
+  "commit": "9a5597afb17d763e911784a92f49130515f1e82d",
   "files": {
-    "openaec-tokens.css": "dde368310cb354a119594aaae212ef4b94854998d472da0b0cec1524bb8fd085",
+    "openaec-tokens.css": "773eb1996c075bb4568f6bc2de9609cd9c21ca7c3627098d6b24e4b7a0e244dd",
     "LICENSE": "b18be8239a52746e855b70199d77f181124300c2373ca7a49bf89ec77e1157d2",
     "openaec-fonts.css": "f059ace7e2e8bc8e966b941fb58f2813c13e333e517c000310458a2f17a69eb9",
     "fonts/NotoSans-Regular.woff2": "b74ff0c1dc0c06d780b96350f2454d6e398320cb8066bc7afdf654b57021701b",

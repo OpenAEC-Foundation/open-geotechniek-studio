@@ -5,17 +5,27 @@ brand:
   secondary_tagline: "Free and open-source tools for the built environment."
 
 colors:
-  primary: "#D97706"          # Construction Amber
-  secondary: "#36363E"        # Deep Forge
-  accent: "#EA580C"           # Signal Orange
-  warm_gold: "#F59E0B"        # Warm Gold
-  scaffold_gray: "#A1A1AA"    # Scaffold Gray
-  background_light: "#FAFAF9" # Blueprint White
-  background_card: "#F5F5F4"  # Concrete
-  background_dark: "#2A2A32"  # Night Build
-  text_dark: "#36363E"
-  text_light: "#FAFAF9"
-  text_muted: "#6B6B75"
+  primary: "#D97706"          # Deep orange: headings, labels and lines on white
+  secondary: "#1C1917"        # Black
+  accent: "#F08C0A"           # Orange: large shapes, with black text
+  warm_gold: "#FF9F1C"        # Light orange, on black
+  scaffold_gray: "#A89F95"    # Gray, readable on black
+  background_light: "#FFFFFF" # White
+  background_card: "#FAF4EA"  # Sand
+  background_dark: "#1C1917"  # Black
+  text: "#1C1917"
+  text_accent: "#B45309"      # Small orange text on white
+  background: "#FFFFFF"
+  background_alt: "#FAF4EA"
+  rule: "#D6CEC4"
+  separator: "#EFE4D3"
+  table_header_bg: "#D97706"
+  table_header_text: "#1C1917"
+  table_footer_bg: "#FAF4EA"
+  warning: "#B45309"
+  text_dark: "#1C1917"
+  text_light: "#FFFFFF"
+  text_muted: "#5C534B"
   success: "#16A34A"
   error: "#DC2626"
   info: "#2563EB"
@@ -43,4 +53,4 @@ margins:
   right_mm: 20
 
 gradient:
-  accent_strip: ["#D97706", "#F59E0B", "#EA580C"]
+  accent_strip: ["#F08C0A", "#FF9F1C", "#D97706"]

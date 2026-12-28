@@ -3,7 +3,7 @@
   align-items: flex-end;
   height: 30px;
   background: var(--theme-docbar-bg);
-  border-top: 1px solid rgba(217, 119, 6, 0.15);
+  border-top: 1px solid rgba(240, 140, 10, 0.15);
   border-bottom: 1px solid var(--theme-border);
   flex-shrink: 0;
   padding: 0 4px;
@@ -52,7 +52,7 @@
 }
 
 .document-tab.active {
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
   border-color: var(--theme-accent);
   border-bottom-color: transparent;
   background: var(--theme-accent-soft);
@@ -122,6 +122,6 @@
 
 @keyframes dock-flash {
   0%   { background: var(--theme-docbar-bg); }
-  30%  { background: rgba(217, 119, 6, 0.15); }
+  30%  { background: rgba(240, 140, 10, 0.15); }
   100% { background: var(--theme-docbar-bg); }
 }

@@ -25,7 +25,7 @@ export interface SymbolColors {
   accent: string;
 }
 
-export const DEFAULT_SYMBOL_COLORS: SymbolColors = { ink: "#2A2A32", paper: "#FFFFFF", accent: "#D97706" };
+export const DEFAULT_SYMBOL_COLORS: SymbolColors = { ink: "#1C1917", paper: "#FFFFFF", accent: "#D97706" };
 
 /** One line weight for every symbol, in viewBox units (24 wide). */
 export const SYMBOL_STROKE = 1.5;

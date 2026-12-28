@@ -76,14 +76,14 @@
 
 .backstage-item:hover {
   background: var(--theme-hover);
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 .backstage-item.active {
   background: var(--theme-hover-strong);
   border-left-color: var(--theme-accent);
   padding-left: 17px;
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 .backstage-item-icon {
@@ -150,7 +150,7 @@
 .bs-about-title {
   font-size: 22px;
   font-weight: 300;
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
   margin: 0 0 24px 0;
 }
 
@@ -183,7 +183,7 @@
 .bs-about-app-name {
   font-size: 20px;
   font-weight: 600;
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
   margin: 0 0 2px 0;
 }
 
@@ -217,7 +217,7 @@
 .bs-about-company-name {
   font-size: 14px;
   font-weight: 600;
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
   margin: 0 0 6px 0;
   display: flex;
   align-items: center;
@@ -269,7 +269,7 @@
 .bs-about-link:hover {
   background: var(--theme-hover-strong);
   border-color: var(--theme-accent);
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 .bs-about-link svg {
@@ -297,7 +297,7 @@
 .bs-export-title {
   font-size: 22px;
   font-weight: 300;
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
   margin: 0 0 24px 0;
 }
 
@@ -347,7 +347,7 @@
   margin: 0 0 4px 0;
   font-size: 13px;
   font-weight: 600;
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 .bs-export-card-info p {
@@ -363,7 +363,7 @@
   gap: 14px;
   padding: 16px 18px;
   background: var(--theme-bg-elevated, #fff);
-  border: 1px solid var(--theme-border, #E7E5E4);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 10px;
   cursor: pointer;
   text-align: left;
@@ -372,7 +372,7 @@
   color: inherit;
 }
 .bs-open-card:hover {
-  border-color: var(--amber, #D97706);
+  border-color: var(--amber, #F08C0A);
   background: var(--theme-bg-hover, var(--theme-bg-elevated, #fff));
   transform: translateY(-1px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
@@ -422,7 +422,7 @@
 .backstage-recent-list {
   margin: 4px 8px 12px 36px;
   padding: 6px 0 6px 10px;
-  border-left: 2px solid var(--theme-border, #e7e5e4);
+  border-left: 2px solid var(--theme-border, #E6D6BE);
 }
 .backstage-recent-header {
   display: flex;

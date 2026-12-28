@@ -76,7 +76,7 @@
 .report-sidebar-action:hover {
   background: var(--theme-hover);
   border-color: var(--theme-accent);
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 .report-sidebar-action svg {
@@ -223,7 +223,7 @@
 
 .report-reset-btn:hover {
   border-color: var(--theme-accent);
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
   background: var(--theme-hover);
 }
 
@@ -408,7 +408,7 @@
 .report-text-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .report-text-label { font-size: 12px; color: var(--theme-text); }
 .report-text-sample { padding: 2px 8px; background: transparent; border: 1px solid var(--theme-border); border-radius: 3px; color: var(--theme-text-secondary); font-size: 10px; font-family: inherit; cursor: pointer; }
-.report-text-sample:hover:not(:disabled) { border-color: var(--theme-accent); color: var(--theme-accent); background: var(--theme-hover); }
+.report-text-sample:hover:not(:disabled) { border-color: var(--theme-accent); color: var(--theme-accent-tint); background: var(--theme-hover); }
 .report-text-sample:disabled { opacity: 0.45; cursor: not-allowed; }
 .report-text-field textarea { width: 100%; min-height: 64px; padding: 6px; resize: vertical; background: var(--oa-panel); color: var(--oa-text); border: 1px solid var(--oa-border-strong); border-radius: 3px; font-family: inherit; font-size: 11px; line-height: 1.4; }
 .report-text-field textarea:disabled { opacity: 0.55; }

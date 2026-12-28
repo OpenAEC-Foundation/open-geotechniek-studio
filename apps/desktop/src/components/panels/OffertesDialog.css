@@ -6,7 +6,7 @@
   margin: 0 0 12px;
   padding: 0 4px;
   font: 400 0.78rem 'Inter', system-ui, sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   line-height: 1.45;
 }
 
@@ -26,16 +26,16 @@
   padding: 10px 12px;
   border: 1px solid var(--theme-border, #d4d4d4);
   border-radius: 6px;
-  background: var(--theme-bg, #fafaf9);
+  background: var(--theme-bg, #FAF4EA);
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
 }
 .offertes-row:hover {
-  border-color: var(--amber, #d97706);
+  border-color: var(--amber, #F08C0A);
 }
 .offertes-row.selected {
-  border-color: var(--amber, #d97706);
-  background: color-mix(in srgb, var(--amber, #d97706) 8%, var(--theme-bg, #fafaf9));
+  border-color: var(--amber, #F08C0A);
+  background: color-mix(in srgb, var(--amber, #F08C0A) 8%, var(--theme-bg, #FAF4EA));
 }
 
 .offertes-row input[type="checkbox"] {
@@ -43,7 +43,7 @@
   margin-top: 2px;
   width: 16px;
   height: 16px;
-  accent-color: var(--amber, #d97706);
+  accent-color: var(--amber, #B45309);
   cursor: pointer;
 }
 
@@ -57,7 +57,7 @@
 
 .offertes-row-name {
   font: 600 0.88rem 'Inter', system-ui, sans-serif;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
   line-height: 1.2;
 }
 
@@ -66,7 +66,7 @@
   gap: 10px;
   align-items: baseline;
   font: 500 0.72rem 'Inter', system-ui, sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 .offertes-city {
   text-transform: uppercase;
@@ -74,16 +74,16 @@
 }
 .offertes-dist {
   font-family: var(--font-code, 'JetBrains Mono'), monospace;
-  color: var(--amber, #d97706);
+  color: var(--theme-accent-tint, var(--amber, #B45309));
   font-weight: 600;
 }
 
 .offertes-row-contact {
   font: 400 0.74rem 'Inter', system-ui, sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 .offertes-row-contact a {
-  color: var(--amber, #d97706);
+  color: var(--theme-accent-tint, var(--amber, #B45309));
   text-decoration: none;
 }
 .offertes-row-contact a:hover {
@@ -96,7 +96,7 @@
 .offertes-more {
   margin: 10px 4px 0;
   font: 400 0.72rem 'Inter', system-ui, sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 .offertes-more code {
   font-family: var(--font-code, 'JetBrains Mono'), monospace;
@@ -116,14 +116,14 @@
 .offertes-footer-info {
   flex: 1;
   font: 500 0.78rem 'Inter', system-ui, sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 .offertes-btn-secondary,
 .offertes-btn-primary {
   appearance: none;
   border: 1px solid var(--theme-border, #d4d4d4);
-  background: var(--theme-bg, #fafaf9);
-  color: var(--theme-text, #36363e);
+  background: var(--theme-bg, #FAF4EA);
+  color: var(--theme-text, #1C1917);
   font: 600 0.8rem 'Inter', system-ui, sans-serif;
   padding: 7px 14px;
   border-radius: 6px;
@@ -133,12 +133,12 @@
   background: var(--theme-bg-lighter, #f4f4f3);
 }
 .offertes-btn-primary {
-  background: var(--amber, #d97706);
-  color: white;
-  border-color: var(--amber, #d97706);
+  background: var(--amber, #F08C0A);
+  color: var(--theme-accent-text);
+  border-color: var(--amber, #F08C0A);
 }
 .offertes-btn-primary:hover:not(:disabled) {
-  background: var(--signal-orange, #ea580c);
+  background: var(--signal-orange, #FF9F1C);
 }
 .offertes-btn-primary:disabled {
   opacity: 0.4;

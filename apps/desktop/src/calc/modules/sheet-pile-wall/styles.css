@@ -13,8 +13,8 @@
 .sw-detail { margin: 6px 0 0; }
 .sw-detail svg { width: 100%; max-width: 420px; font: 9px var(--oa-font-numbers, monospace); }
 .sw-detail text { fill: var(--oa-text-secondary, #555); }
-.sw-detail-plate { fill: #5b6470; stroke: #1f2937; stroke-width: .5; }
-.sw-detail-lock { fill: #1f2937; stroke: #1f2937; stroke-width: .5; }
+.sw-detail-plate { fill: #5b6470; stroke: #1C1917; stroke-width: .5; }
+.sw-detail-lock { fill: #1C1917; stroke: #1C1917; stroke-width: .5; }
 .sw-detail-axis { stroke: var(--oa-text-secondary, #666); stroke-width: .5; stroke-dasharray: 8 2 2 2; }
 .sw-detail-dim { fill: none; stroke: var(--oa-text-secondary, #666); stroke-width: .6; }
 .sw-detail .sw-detail-note { font-style: italic; font-size: 8px; }
@@ -23,7 +23,7 @@
 
 .sw-visual { display: flex; flex-direction: column; gap: 6px; padding: 8px; height: 100%; }
 .sw-tabs { display: flex; gap: 4px; align-items: center; }
-.sw-tabs button.active { border-color: var(--oa-accent, #d97706); background: var(--oa-selected, #fff7ed); color: var(--oa-accent-text, #92400e); }
+.sw-tabs button.active { border-color: var(--oa-accent, #F08C0A); background: var(--oa-selected, #fff7ed); color: var(--oa-accent-text, #92400e); }
 .sw-run { margin-left: auto; }
 .sw-scene { width: 100%; height: 480px; min-height: 280px; color: var(--oa-text, #222); }
 .sw-section { width: 100%; max-height: 760px; font: 9px var(--oa-font-numbers, monospace); }
@@ -32,7 +32,7 @@
 .sw-ground { fill: none; stroke: var(--oa-text, #222); stroke-width: 1.4; }
 .sw-original { stroke: var(--oa-text-secondary, #666); stroke-width: .7; stroke-dasharray: 4 3; }
 .sw-water-fill { fill: #3b82f6; opacity: .18; }
-.sw-wall { fill: #5b6470; stroke: #1f2937; stroke-width: .6; }
+.sw-wall { fill: #5b6470; stroke: #1C1917; stroke-width: .6; }
 .sw-wall-plank, .sw-wall-posts, .sw-board, .sw-waling { fill: #8a6239; stroke: #3f2a14; stroke-width: .6; }
 .sw-pressure { stroke-width: .6; }
 .sw-pressure-soil { fill: #b45309; fill-opacity: .38; stroke: #92400e; }
@@ -44,7 +44,7 @@
 .sw-level-water text { fill: #2563eb; }
 .sw-anchor line { stroke: #b45309; stroke-width: 2.2; }
 .sw-anchor-grout .sw-anchor-free, .sw-anchor-tie .sw-anchor-free { stroke-width: 1.3; }
-.sw-anchor line.sw-anchor-grout { stroke: #6b7280; stroke-linecap: round; opacity: .9; }
+.sw-anchor line.sw-anchor-grout { stroke: #5C534B; stroke-linecap: round; opacity: .9; }
 .sw-slip line { stroke: var(--oa-error, #b91c1c); stroke-width: .9; stroke-dasharray: 2 3; }
 .sw-slip text { fill: var(--oa-error, #b91c1c); font-size: 8px; }
 .sw-anchor circle { fill: #b45309; }
@@ -56,9 +56,9 @@
 .sw-anchor text.sw-strut-open-text { fill: #dc2626; font-weight: 500; font-size: 8px; }
 .sw-slip-passive line { stroke: #7c3aed; }
 .sw-slip-passive text { fill: #7c3aed; }
-.sw-tie { border-left: 2px solid var(--oa-border, #e5e7eb); padding-left: 8px; margin: 4px 0; }
-.sw-surcharge path { fill: none; stroke: #1d4ed8; stroke-width: 1; }
-.sw-surcharge text { fill: #1d4ed8; }
+.sw-tie { border-left: 2px solid var(--oa-border, #F7EEDF); padding-left: 8px; margin: 4px 0; }
+.sw-surcharge path { fill: none; stroke: #B45309; stroke-width: 1; }
+.sw-surcharge text { fill: #B45309; }
 .sw-side { font-size: 8.5px; font-style: italic; }
 .sw-scale { font-size: 8px; }
 .sw-column-title { font-size: 8.5px; font-weight: 600; }
@@ -70,7 +70,7 @@
 .sw-curve-fill { stroke: none; opacity: .14; }
 .sw-curve-y .sw-curve { stroke: #0f766e; } .sw-curve-y .sw-curve-fill, .sw-curve-y .sw-peak { fill: #0f766e; }
 .sw-curve-m .sw-curve { stroke: #b91c1c; } .sw-curve-m .sw-curve-fill, .sw-curve-m .sw-peak { fill: #b91c1c; }
-.sw-curve-v .sw-curve { stroke: #1d4ed8; } .sw-curve-v .sw-curve-fill, .sw-curve-v .sw-peak { fill: #1d4ed8; }
+.sw-curve-v .sw-curve { stroke: #B45309; } .sw-curve-v .sw-curve-fill, .sw-curve-v .sw-peak { fill: #B45309; }
 .sw-section .sw-peak-text { font-weight: 600; fill: var(--oa-text, #111); }
 
 .sw-result { padding: 12px 16px; font-size: 12px; }
@@ -90,7 +90,7 @@
 .sw-steps dd { margin: 0; overflow-wrap: anywhere; }
 /* Fasering, steunpunten en stappenplan. */
 .sw-envelope { stroke-width: .8; opacity: .35; }
-.sw-curve-y .sw-envelope { fill: #0f766e; stroke: #0f766e; } .sw-curve-m .sw-envelope { fill: #b91c1c; stroke: #b91c1c; } .sw-curve-v .sw-envelope { fill: #1d4ed8; stroke: #1d4ed8; }
+.sw-curve-y .sw-envelope { fill: #0f766e; stroke: #0f766e; } .sw-curve-m .sw-envelope { fill: #b91c1c; stroke: #b91c1c; } .sw-curve-v .sw-envelope { fill: #B45309; stroke: #B45309; }
 .sw-stage-table td input[type="text"] { min-width: 70px; } .sw-stage-table td:first-child input[type="text"] { min-width: 130px; }
 .sw-stage-table td input[type="checkbox"] { width: auto; min-width: 0; }
 .sw-ids label { display: inline-flex; align-items: center; gap: 2px; margin-right: 6px; white-space: nowrap; }
@@ -105,9 +105,9 @@
 .sw-layer-line { stroke-width: .8; stroke-opacity: .9; filter: brightness(.6); }
 .sw-qc-line { fill: none; stroke-width: .9; }
 .sw-qc-line.sw-qc-high { stroke: #b91c1c; }
-.sw-qc-line.sw-qc-low { stroke: #1d4ed8; }
+.sw-qc-line.sw-qc-low { stroke: #B45309; }
 .sw-section .sw-qc-key.sw-qc-high { fill: #b91c1c; }
-.sw-section .sw-qc-key.sw-qc-low { fill: #1d4ed8; }
+.sw-section .sw-qc-key.sw-qc-low { fill: #B45309; }
 .sw-visual-options { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 12px; }
 .sw-visual-options label { display: inline-flex; gap: 4px; align-items: center; }
 .sw-visual-options input[type="range"] { width: 120px; }

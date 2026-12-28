@@ -8,7 +8,7 @@
 .advice-frame { fill: var(--oa-panel); stroke: var(--oa-text); stroke-width: 1.2; }
 .advice-grid { stroke: var(--oa-border); stroke-width: .6; }
 .advice-gridlabel { fill: var(--oa-text-secondary); font: 9px var(--oa-font-numbers, inherit); }
-.advice-cpt polygon { fill: #d97706; stroke: var(--oa-text); stroke-width: .8; }
+.advice-cpt polygon { fill: #B45309; stroke: var(--oa-text); stroke-width: .8; }
 .advice-cptlabel { fill: var(--oa-text); font: 600 11px var(--oa-font-body); }
 .advice-north { fill: var(--oa-text); }
 .advice-bar { fill: var(--oa-panel); stroke: var(--oa-text); stroke-width: .8; }

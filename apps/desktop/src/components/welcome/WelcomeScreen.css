@@ -55,7 +55,7 @@
 .welcome-title {
   font-size: 22px;
   font-weight: 600;
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
   margin: 0;
 }
 
@@ -83,7 +83,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
   margin: 0 0 12px;
 }
 
@@ -111,7 +111,7 @@
 
 .welcome-action-btn.primary {
   border-color: var(--theme-accent);
-  background: rgba(217, 119, 6, 0.12);
+  background: rgba(240, 140, 10, 0.12);
 }
 
 .welcome-action-btn svg {
@@ -138,7 +138,7 @@
 }
 
 .welcome-action-btn:hover strong {
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 .welcome-empty {
@@ -242,7 +242,7 @@
 .welcome-skip-btn:hover {
   background: var(--theme-btn-secondary-hover-bg);
   border-color: var(--theme-accent);
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 .welcome-recent-item svg[data-icon] {

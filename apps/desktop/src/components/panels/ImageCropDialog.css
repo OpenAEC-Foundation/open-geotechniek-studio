@@ -76,7 +76,7 @@
 
 .icrop-rect {
   position: absolute;
-  border: 1.5px solid #f59e0b;
+  border: 1.5px solid #FF9F1C;
   cursor: move;
   box-sizing: border-box;
 }
@@ -104,7 +104,7 @@
   width: 12px;
   height: 12px;
   background: #ffffff;
-  border: 1.5px solid #f59e0b;
+  border: 1.5px solid #FF9F1C;
   border-radius: 50%;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
@@ -147,16 +147,16 @@
 }
 .icrop-btn:hover {
   background: var(--theme-bg-lighter, #f1f5f9);
-  border-color: var(--amber, #d97706);
-  color: var(--amber, #d97706);
+  border-color: var(--amber, #F08C0A);
+  color: var(--theme-accent-tint, var(--amber, #B45309));
 }
 .icrop-btn-primary {
-  background: var(--amber, #d97706);
-  color: #ffffff;
-  border-color: var(--amber, #d97706);
+  background: var(--amber, #F08C0A);
+  color: var(--theme-accent-text);
+  border-color: var(--amber, #F08C0A);
 }
 .icrop-btn-primary:hover {
-  background: var(--signal-orange, #ea580c);
-  border-color: var(--signal-orange, #ea580c);
+  background: var(--signal-orange, #FF9F1C);
+  border-color: var(--signal-orange, #FF9F1C);
   color: #ffffff;
 }

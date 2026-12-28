@@ -444,7 +444,7 @@ export default function TekeningProperties() {
                 type="color"
                 value={
                   snap.selectedLine.color ??
-                  (snap.selectedLine.kind === "dimension" ? "#d97706" : "#36363e")
+                  (snap.selectedLine.kind === "dimension" ? "#d97706" : "#1C1917")
                 }
                 onChange={(e) =>
                   window.dispatchEvent(

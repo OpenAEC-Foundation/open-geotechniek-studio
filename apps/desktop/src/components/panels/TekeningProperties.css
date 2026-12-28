@@ -13,12 +13,12 @@
   overflow-y: auto;
   height: 100%;
   background: var(--theme-bg, #fff);
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 
 .tekprops-empty {
   font: 500 0.82rem 'Inter', system-ui, sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 
 .tekprops-section {
@@ -33,9 +33,9 @@
   font: 600 0.7rem 'Inter', system-ui, sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   padding: 4px 0;
-  border-bottom: 1px solid var(--theme-border, #e7e5e4);
+  border-bottom: 1px solid var(--theme-border, #E6D6BE);
   margin-bottom: 6px;
 }
 
@@ -47,7 +47,7 @@
 
 .tekprops-hint {
   font: 400 0.75rem 'Inter', system-ui, sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   margin: 4px 0;
   line-height: 1.4;
 }
@@ -73,13 +73,13 @@
 }
 .tekprops-field > span {
   font: 500 0.65rem 'Inter', system-ui, sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 .tekprops-field-wide > span {
   font: 500 0.75rem 'Inter', system-ui, sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   min-width: 100px;
   flex-shrink: 0;
   text-transform: none;
@@ -93,10 +93,10 @@
   flex: 1;
   min-width: 0;
   padding: 4px 6px;
-  border: 1px solid var(--theme-border, #e7e5e4);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 4px;
   background: var(--theme-bg, #fff);
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
   font: 500 0.82rem 'Inter', system-ui, sans-serif;
 }
 .tekprops-field input[type="range"],
@@ -108,7 +108,7 @@
   width: 38px;
   text-align: right;
   font: 500 0.72rem var(--font-code, 'JetBrains Mono'), monospace;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 
 /* Schaal-presets — vier kleine chips onder de getypte schaal-input.
@@ -124,8 +124,8 @@
 .tekprops-scale-chip {
   appearance: none;
   border: 1px solid var(--theme-border, #c4c4c4);
-  background: var(--theme-bg, #fafaf9);
-  color: var(--theme-text, #36363e);
+  background: var(--theme-bg, #FAF4EA);
+  color: var(--theme-text, #1C1917);
   font: 600 0.7rem 'Inter', sans-serif;
   border-radius: 12px;
   padding: 2px 9px;
@@ -134,23 +134,23 @@
 }
 .tekprops-scale-chip:hover:not(.active) {
   background: var(--theme-bg-lighter, #f4f4f3);
-  border-color: var(--amber, #d97706);
+  border-color: var(--amber, #F08C0A);
 }
 .tekprops-scale-chip.active {
-  background: var(--amber, #d97706);
-  color: white;
-  border-color: var(--amber, #d97706);
+  background: var(--amber, #F08C0A);
+  color: var(--theme-accent-text);
+  border-color: var(--amber, #F08C0A);
 }
 
 .tekprops-btn {
   appearance: none;
   margin-top: 6px;
-  background: var(--theme-bg-lighter, #f5f5f4);
-  border: 1px solid var(--theme-border, #e7e5e4);
+  background: var(--theme-bg-lighter, #FAF4EA);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 5px;
   padding: 6px 10px;
   font: 600 0.78rem 'Inter', system-ui, sans-serif;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
   cursor: pointer;
   transition: background 0.12s;
 }

@@ -76,12 +76,12 @@ export default {
            DESIGN SYSTEM — Vaste brand kleuren
            Gebruik voor elementen die NIET per thema variëren.
            ═══════════════════════════════════════════════════════ */
-        "deep-forge":      "#36363E",
-        "night-build":     "#2A2A32",
+        "deep-forge":      "#1C1917",
+        "night-build":     "#1C1917",
         "signal-orange":   "#EA580C",
         "warm-gold":       "#F59E0B",
         "scaffold-gray":   "#A1A1AA",
-        "blueprint-white": "#FAFAF9",
+        "blueprint-white": "#FAF4EA",
         concrete:          "#F5F5F4",
         amber: {
           DEFAULT: "#D97706",

@@ -4,7 +4,7 @@
    InputPanel — formulier voor valblok + paal + qc + slagSet
    ============================================================ */
 .kalendering-input fieldset {
-  border: 1px solid var(--theme-border, #e7e5e4);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 6px;
   padding: 8px 12px;
   margin-bottom: 12px;
@@ -12,7 +12,7 @@
 .kalendering-input legend {
   font: 600 0.78rem "Inter", sans-serif;
   padding: 0 6px;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 .kalendering-input label {
   display: flex;
@@ -46,14 +46,14 @@
   margin-right: 4px;
 }
 .kalendering-input .kalendering-readonly {
-  background: var(--theme-bg-muted, #f5f5f4);
-  color: var(--theme-text-secondary, #71717a);
+  background: var(--theme-bg-muted, #FAF4EA);
+  color: var(--theme-text-secondary, #675D53);
   font-style: italic;
 }
 .kalendering-input .kalendering-hint {
   margin: 4px 0 0;
   font: 500 0.72rem "Inter", sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   font-style: italic;
 }
 
@@ -71,7 +71,7 @@
 .kalendering-visual h3 {
   margin: 0;
   font: 700 0.95rem "Inter", sans-serif;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 .kalendering-visual-svg-wrap {
   flex: 1;
@@ -79,9 +79,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--theme-border, #e7e5e4);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 4px;
-  background: var(--theme-bg, #fafaf9);
+  background: var(--theme-bg, #FAF4EA);
 }
 .kalendering-visual-svg {
   width: 100%;
@@ -91,7 +91,7 @@
 .kalendering-visual-footnote {
   margin: 0;
   font: 500 0.78rem var(--font-code, "JetBrains Mono"), monospace;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   line-height: 1.5;
 }
 
@@ -104,7 +104,7 @@
   gap: 12px;
   padding: 12px;
   font: 500 0.86rem "Inter", sans-serif;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 .kalendering-result-error {
   background: var(--theme-error-bg, #fef2f2);
@@ -128,7 +128,7 @@
   font: 700 0.84rem "Inter", sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 
 /* Formula — 3-rij grid (lhs | = | rhs) — gedeelde stijl met pile-formula. */
@@ -146,19 +146,19 @@
 .kalendering-formula-lhs {
   text-align: right;
   white-space: nowrap;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 .kalendering-formula-eq {
   text-align: center;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 .kalendering-formula-rhs {
   text-align: left;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 .kalendering-formula-row--result .kalendering-formula-rhs {
   font-weight: 700;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 
 /* Kerncijfer-blokjes voor slagen-per-set en slagen-per-meter. */
@@ -168,7 +168,7 @@
   gap: 8px;
 }
 .kalendering-stat {
-  border: 1px solid var(--theme-border, #e7e5e4);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 6px;
   padding: 8px 12px;
   background: var(--theme-bg-lighter, #fff);
@@ -177,15 +177,15 @@
   font: 500 0.72rem "Inter", sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   margin-bottom: 2px;
 }
 .kalendering-stat-value {
   font: 700 1.25rem var(--font-code, "JetBrains Mono"), monospace;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 .kalendering-stat-unit {
   font: 500 0.72rem "Inter", sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   margin-left: 4px;
 }
