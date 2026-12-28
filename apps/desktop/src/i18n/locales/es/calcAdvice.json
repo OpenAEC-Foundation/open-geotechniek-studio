@@ -87,6 +87,7 @@
     "cptOne": "{{count}} CPT",
     "cptMany": "{{count}} CPT",
     "calcOne": "{{count}} cálculo",
-    "calcMany": "{{count}} cálculos"
+    "calcMany": "{{count}} cálculos",
+    "incomplete": "Informe de cimentación incompleto. Faltan los ensayos CPT: {{ids}}."
   }
 }

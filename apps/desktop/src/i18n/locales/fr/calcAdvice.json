@@ -87,6 +87,7 @@
     "cptOne": "{{count}} essai CPT",
     "cptMany": "{{count}} essais CPT",
     "calcOne": "{{count}} calcul",
-    "calcMany": "{{count}} calculs"
+    "calcMany": "{{count}} calculs",
+    "incomplete": "Avis de fondation incomplet. Sondages CPT manquants : {{ids}}."
   }
 }

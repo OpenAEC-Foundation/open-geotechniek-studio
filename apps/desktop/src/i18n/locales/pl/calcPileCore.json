@@ -45,7 +45,8 @@
     "factorsMissingNoRow": "Ten system palowy nie ma własnego wiersza w tabeli 7.c tego wydania. Podaj współczynniki projektowe (deklaracja własna lub próbne obciążenie).",
     "rectInvalid": "Przekrój prostokątny a × b wymaga pala z drewna tartego o dodatnich bokach, bez zbieżności i bez osobnego wymiaru podstawy",
     "openTubeNoBase": "Otwarta rura nie ma płyty podstawy ani innego wymiaru podstawy",
-    "openTubePlugFactor": "Otwarta rura z korkiem: wpisz współczynnik korka η (większy od 0, najwyżej 1) i uzasadnij go. Bez współczynnika obliczenia nie są wykonywane."
+    "openTubePlugFactor": "Otwarta rura z korkiem: wpisz współczynnik korka η (większy od 0, najwyżej 1) i uzasadnij go. Bez współczynnika obliczenia nie są wykonywane.",
+    "qcMissing": "Sondowanie CPT {{id}}: brak qc na głębokości {{depth}} m."
   },
   "warnings": {
     "factors": "Współczynniki: {{edition}}; {{source}}.",
@@ -98,7 +99,8 @@
       "eaMissing": "brak EA",
       "notComputable": "nie do obliczenia",
       "factorsMissing": "brak współczynników pala",
-      "pileTooLong": "pal za długi"
+      "pileTooLong": "pal za długi",
+      "qcMissing": "brak qc"
     }
   },
   "report": {

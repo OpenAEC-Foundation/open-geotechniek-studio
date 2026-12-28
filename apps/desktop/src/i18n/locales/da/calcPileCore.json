@@ -45,7 +45,8 @@
     "factorsMissingNoRow": "Dette pælesystem har ingen egen række i tabel 7.c i denne udgave. Angiv projektfaktorer (egenerklæring eller prøvebelastning).",
     "rectInvalid": "Et rektangulært tværsnit a × b kræver en savet træpæl med positive sider, uden konicitet eller særskilt spidsmål",
     "openTubeNoBase": "Et åbent rør har ingen fodplade eller afvigende spidsmål",
-    "openTubePlugFactor": "Åbent rør med prop: indtast propfaktoren η (større end 0, højst 1) og begrund den. Uden faktor regnes der ikke."
+    "openTubePlugFactor": "Åbent rør med prop: indtast propfaktoren η (større end 0, højst 1) og begrund den. Uden faktor regnes der ikke.",
+    "qcMissing": "CPT {{id}}: qc mangler i {{depth}} m dybde."
   },
   "warnings": {
     "factors": "Faktorer: {{edition}}; {{source}}.",
@@ -98,7 +99,8 @@
       "eaMissing": "EA mangler",
       "notComputable": "kan ikke beregnes",
       "factorsMissing": "ingen pælefaktorer",
-      "pileTooLong": "pæl for lang"
+      "pileTooLong": "pæl for lang",
+      "qcMissing": "qc mangler"
     }
   },
   "report": {

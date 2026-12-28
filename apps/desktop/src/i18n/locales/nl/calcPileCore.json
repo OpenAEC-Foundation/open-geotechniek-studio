@@ -45,7 +45,8 @@
     "factorsMissingNoRow": "Dit paalsysteem heeft geen eigen rij in tabel 7.c van deze editie. Vul projectfactoren in (zelfverklaring of proefbelasting).",
     "rectInvalid": "Een rechthoekige doorsnede a × b vereist een gezaagde houten paal met positieve zijden, zonder tapsheid of losse voetmaat",
     "openTubeNoBase": "Een open buis heeft geen voetplaat of afwijkende puntmaat",
-    "openTubePlugFactor": "Open buis met prop: vul de propfactor η in (groter dan 0, ten hoogste 1) en onderbouw hem. Zonder factor wordt er niet gerekend."
+    "openTubePlugFactor": "Open buis met prop: vul de propfactor η in (groter dan 0, ten hoogste 1) en onderbouw hem. Zonder factor wordt er niet gerekend.",
+    "qcMissing": "Sondering {{id}}: qc ontbreekt op {{depth}} m diepte."
   },
   "warnings": {
     "factors": "Factoren: {{edition}}; {{source}}.",
@@ -98,7 +99,8 @@
       "eaMissing": "EA ontbreekt",
       "notComputable": "niet berekenbaar",
       "factorsMissing": "geen paalfactoren",
-      "pileTooLong": "paal te lang"
+      "pileTooLong": "paal te lang",
+      "qcMissing": "qc ontbreekt"
     }
   },
   "report": {

@@ -87,6 +87,7 @@
     "cptOne": "{{count}} sondering",
     "cptMany": "{{count}} sonderingen",
     "calcOne": "{{count}} berekening",
-    "calcMany": "{{count}} berekeningen"
+    "calcMany": "{{count}} berekeningen",
+    "incomplete": "Onvolledig funderingsadvies. Ontbrekende sonderingen: {{ids}}."
   }
 }

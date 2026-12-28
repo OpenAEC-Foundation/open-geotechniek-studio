@@ -71,6 +71,8 @@ export const OWN_SCHEMAS: IfcxSchemas = {
     }),
   },
   "openaec::geotechniek::bore": { value: record({ id: text, layers: arr(S("Object")), metadata: S("Object"), position: opt(S("Object")), final_depth: opt(length), groundwater_depth: opt(length) }) },
+  // De gedeelde definitie heeft ook het optionele veld `placement`. Hier niet: dan zou een bestand van een
+  // oudere versie bij opslaan zonder wijziging toch veranderen.
   "openaec::geotechniek::calculation": {
     value: record({ id: text, module_id: text, name: text, input: opt(S("Object")), created_at: opt(text), updated_at: opt(text), cpt_refs: opt(arr(text)), bore_refs: opt(arr(text)) }),
   },

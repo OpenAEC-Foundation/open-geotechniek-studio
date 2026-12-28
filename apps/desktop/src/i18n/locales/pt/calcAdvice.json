@@ -87,6 +87,7 @@
     "cptOne": "{{count}} CPT",
     "cptMany": "{{count}} CPT",
     "calcOne": "{{count}} cálculo",
-    "calcMany": "{{count}} cálculos"
+    "calcMany": "{{count}} cálculos",
+    "incomplete": "Parecer de fundação incompleto. Ensaios CPT em falta: {{ids}}."
   }
 }

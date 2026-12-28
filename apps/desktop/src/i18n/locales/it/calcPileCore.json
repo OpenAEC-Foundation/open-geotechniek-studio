@@ -45,7 +45,8 @@
     "factorsMissingNoRow": "Questo sistema di pali non ha una riga propria nella tabella 7.c di questa edizione. Inserire fattori di progetto (autodichiarazione o prova di carico).",
     "rectInvalid": "Una sezione rettangolare a × b richiede un palo in legno segato con lati positivi, senza rastremazione né dimensione di punta separata",
     "openTubeNoBase": "Un tubo aperto non ha piastra di base né dimensione di punta diversa",
-    "openTubePlugFactor": "Tubo aperto con tappo: inserire il fattore di tappo η (maggiore di 0, al massimo 1) e giustificarlo. Senza fattore non si calcola."
+    "openTubePlugFactor": "Tubo aperto con tappo: inserire il fattore di tappo η (maggiore di 0, al massimo 1) e giustificarlo. Senza fattore non si calcola.",
+    "qcMissing": "Prova CPT {{id}}: qc manca a {{depth}} m di profondità."
   },
   "warnings": {
     "factors": "Fattori: {{edition}}; {{source}}.",
@@ -98,7 +99,8 @@
       "eaMissing": "EA mancante",
       "notComputable": "non calcolabile",
       "factorsMissing": "nessun fattore del palo",
-      "pileTooLong": "palo troppo lungo"
+      "pileTooLong": "palo troppo lungo",
+      "qcMissing": "qc mancante"
     }
   },
   "report": {

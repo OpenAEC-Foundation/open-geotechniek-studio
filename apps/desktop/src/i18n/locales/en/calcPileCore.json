@@ -45,7 +45,8 @@
     "factorsMissingNoRow": "This pile system has no row of its own in table 7.c of this edition. Enter project factors (self-declaration or load test).",
     "rectInvalid": "A rectangular cross-section a × b requires a sawn timber pile with positive sides, without taper or a separate toe dimension",
     "openTubeNoBase": "An open tube has no base plate or deviating base size",
-    "openTubePlugFactor": "Open tube with plug: enter the plug factor η (greater than 0, at most 1) and substantiate it. Without a factor nothing is calculated."
+    "openTubePlugFactor": "Open tube with plug: enter the plug factor η (greater than 0, at most 1) and substantiate it. Without a factor nothing is calculated.",
+    "qcMissing": "CPT {{id}}: qc is missing at a depth of {{depth}} m."
   },
   "warnings": {
     "factors": "Factors: {{edition}}; {{source}}.",
@@ -98,7 +99,8 @@
       "eaMissing": "EA missing",
       "notComputable": "not calculable",
       "factorsMissing": "no pile factors",
-      "pileTooLong": "pile too long"
+      "pileTooLong": "pile too long",
+      "qcMissing": "qc missing"
     }
   },
   "report": {

@@ -87,6 +87,7 @@
     "cptOne": "{{count}} CPT",
     "cptMany": "{{count}} CPT",
     "calcOne": "{{count}} calcolo",
-    "calcMany": "{{count}} calcoli"
+    "calcMany": "{{count}} calcoli",
+    "incomplete": "Relazione di fondazione incompleta. Prove CPT mancanti: {{ids}}."
   }
 }

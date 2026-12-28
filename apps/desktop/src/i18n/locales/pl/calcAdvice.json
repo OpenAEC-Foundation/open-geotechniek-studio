@@ -87,6 +87,7 @@
     "cptOne": "{{count}} sondowanie",
     "cptMany": "Sondowania: {{count}}",
     "calcOne": "{{count}} obliczenie",
-    "calcMany": "Obliczenia: {{count}}"
+    "calcMany": "Obliczenia: {{count}}",
+    "incomplete": "Niepełne zalecenia fundamentowe. Brakujące sondowania CPT: {{ids}}."
   }
 }

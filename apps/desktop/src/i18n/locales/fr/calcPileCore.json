@@ -45,7 +45,8 @@
     "factorsMissingNoRow": "Ce système de pieux n'a pas de ligne propre dans le tableau 7.c de cette édition. Saisissez des facteurs de projet (autodéclaration ou essai de chargement).",
     "rectInvalid": "Une section rectangulaire a × b exige un pieu en bois scié à côtés positifs, sans conicité ni dimension de pointe distincte",
     "openTubeNoBase": "Un tube ouvert n'a pas de plaque de pied ni de dimension de pointe différente",
-    "openTubePlugFactor": "Tube ouvert avec bouchon : saisissez le facteur de bouchon η (supérieur à 0, au plus 1) et justifiez-le. Sans facteur, aucun calcul n'est effectué."
+    "openTubePlugFactor": "Tube ouvert avec bouchon : saisissez le facteur de bouchon η (supérieur à 0, au plus 1) et justifiez-le. Sans facteur, aucun calcul n'est effectué.",
+    "qcMissing": "Sondage CPT {{id}} : qc manque à {{depth}} m de profondeur."
   },
   "warnings": {
     "factors": "Facteurs : {{edition}} ; {{source}}.",
@@ -98,7 +99,8 @@
       "eaMissing": "EA manquant",
       "notComputable": "non calculable",
       "factorsMissing": "pas de facteurs de pieu",
-      "pileTooLong": "pieu trop long"
+      "pileTooLong": "pieu trop long",
+      "qcMissing": "qc manquant"
     }
   },
   "report": {

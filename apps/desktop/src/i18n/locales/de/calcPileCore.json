@@ -45,7 +45,8 @@
     "factorsMissingNoRow": "Dieses Pfahlsystem hat keine eigene Zeile in Tabelle 7.c dieser Ausgabe. Geben Sie Projektfaktoren ein (Selbsterklärung oder Probebelastung).",
     "rectInvalid": "Ein rechteckiger Querschnitt a × b erfordert einen gesägten Holzpfahl mit positiven Seiten, ohne Verjüngung oder gesondertes Fußmaß",
     "openTubeNoBase": "Ein offenes Rohr hat keine Fußplatte und kein abweichendes Spitzenmaß",
-    "openTubePlugFactor": "Offenes Rohr mit Pfropfen: Pfropfenfaktor η eingeben (größer als 0, höchstens 1) und begründen. Ohne Faktor wird nicht gerechnet."
+    "openTubePlugFactor": "Offenes Rohr mit Pfropfen: Pfropfenfaktor η eingeben (größer als 0, höchstens 1) und begründen. Ohne Faktor wird nicht gerechnet.",
+    "qcMissing": "Drucksondierung {{id}}: qc fehlt in {{depth}} m Tiefe."
   },
   "warnings": {
     "factors": "Faktoren: {{edition}}; {{source}}.",
@@ -98,7 +99,8 @@
       "eaMissing": "EA fehlt",
       "notComputable": "nicht berechenbar",
       "factorsMissing": "keine Pfahlfaktoren",
-      "pileTooLong": "Pfahl zu lang"
+      "pileTooLong": "Pfahl zu lang",
+      "qcMissing": "qc fehlt"
     }
   },
   "report": {

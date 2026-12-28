@@ -1,5 +1,5 @@
 .placement-bar { display: flex; align-items: center; gap: 6px; margin-left: auto; }
-.placement-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--oa-border); border-radius: 4px; background: var(--oa-panel); color: var(--oa-text); font: 12px var(--oa-font-body); cursor: pointer; }
+.placement-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--oa-border); border-radius: 4px; background: var(--oa-panel); color: var(--oa-text); font: 12px var(--oa-font-body); cursor: pointer; white-space: nowrap; }
 .placement-btn:hover:not(:disabled) { border-color: var(--icon-accent, #d97706); }
 .placement-btn:disabled { opacity: 0.5; cursor: default; }
 .placement-modal { width: min(720px, 94vw); max-height: 88vh; display: flex; flex-direction: column; }

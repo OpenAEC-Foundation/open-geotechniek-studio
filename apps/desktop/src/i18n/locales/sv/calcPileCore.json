@@ -45,7 +45,8 @@
     "factorsMissingNoRow": "Detta pålsystem har ingen egen rad i tabell 7.c i denna utgåva. Ange projektfaktorer (egendeklaration eller provbelastning).",
     "rectInvalid": "Ett rektangulärt tvärsnitt a × b kräver en sågad träpåle med positiva sidor, utan konicitet eller separat spetsmått",
     "openTubeNoBase": "Ett öppet rör har ingen fotplatta eller avvikande spetsmått",
-    "openTubePlugFactor": "Öppet rör med propp: ange proppfaktorn η (större än 0, högst 1) och motivera den. Utan faktor räknas inget."
+    "openTubePlugFactor": "Öppet rör med propp: ange proppfaktorn η (större än 0, högst 1) och motivera den. Utan faktor räknas inget.",
+    "qcMissing": "CPT {{id}}: qc saknas på {{depth}} m djup."
   },
   "warnings": {
     "factors": "Faktorer: {{edition}}; {{source}}.",
@@ -98,7 +99,8 @@
       "eaMissing": "EA saknas",
       "notComputable": "kan ej beräknas",
       "factorsMissing": "inga pålfaktorer",
-      "pileTooLong": "för lång påle"
+      "pileTooLong": "för lång påle",
+      "qcMissing": "qc saknas"
     }
   },
   "report": {

@@ -45,7 +45,8 @@
     "factorsMissingNoRow": "Este sistema de estacas não tem linha própria na tabela 7.c desta edição. Introduza fatores de projeto (autodeclaração ou ensaio de carga).",
     "rectInvalid": "Uma secção retangular a × b exige uma estaca de madeira serrada com lados positivos, sem conicidade nem dimensão de ponta separada",
     "openTubeNoBase": "Um tubo aberto não tem placa de base nem dimensão de ponta diferente",
-    "openTubePlugFactor": "Tubo aberto com tampão: introduza o fator de tampão η (maior que 0, no máximo 1) e justifique-o. Sem fator não se calcula."
+    "openTubePlugFactor": "Tubo aberto com tampão: introduza o fator de tampão η (maior que 0, no máximo 1) e justifique-o. Sem fator não se calcula.",
+    "qcMissing": "Ensaio CPT {{id}}: falta qc a {{depth}} m de profundidade."
   },
   "warnings": {
     "factors": "Coeficientes: {{edition}}; {{source}}.",
@@ -98,7 +99,8 @@
       "eaMissing": "EA em falta",
       "notComputable": "não calculável",
       "factorsMissing": "sem fatores de estaca",
-      "pileTooLong": "estaca demasiado longa"
+      "pileTooLong": "estaca demasiado longa",
+      "qcMissing": "qc em falta"
     }
   },
   "report": {

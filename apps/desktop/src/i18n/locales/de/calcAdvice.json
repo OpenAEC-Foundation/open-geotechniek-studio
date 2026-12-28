@@ -87,6 +87,7 @@
     "cptOne": "{{count}} Sondierung",
     "cptMany": "{{count}} Sondierungen",
     "calcOne": "{{count}} Berechnung",
-    "calcMany": "{{count}} Berechnungen"
+    "calcMany": "{{count}} Berechnungen",
+    "incomplete": "Unvollständige Gründungsempfehlung. Fehlende Drucksondierungen: {{ids}}."
   }
 }
