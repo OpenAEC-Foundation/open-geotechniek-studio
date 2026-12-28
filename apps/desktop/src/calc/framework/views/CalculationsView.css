@@ -18,7 +18,7 @@
   min-width: 0;
   overflow: auto;
   background: var(--theme-bg, #fff);
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 
 /* ─── Experimentele/tussenstand-banner — vult bovenste rij over alle
@@ -28,7 +28,7 @@
   grid-column: 1 / -1;
   grid-row: 1;
   padding: 10px 16px;
-  background: linear-gradient(90deg, #b45309 0%, #d97706 50%, #b45309 100%);
+  background: linear-gradient(90deg, #b45309 0%, #F08C0A 50%, #b45309 100%);
   color: #fff;
   font: 500 0.85rem "Inter", sans-serif;
   border-bottom: 2px solid #92400e;
@@ -49,7 +49,7 @@
 
 /* ─── Resizable splitter — 5 px vertical bar tussen panes ─── */
 .calc-splitter {
-  background: var(--theme-border, #e7e5e4);
+  background: var(--theme-border, #E6D6BE);
   cursor: col-resize;
   user-select: none;
   /* Subtle hit-area expansion: 5px breed visueel, maar pointer-events
@@ -65,7 +65,7 @@
   left: 50%;
   width: 2px;
   height: 28px;
-  background: var(--theme-text-secondary, #71717a);
+  background: var(--theme-text-secondary, #675D53);
   border-radius: 2px;
   transform: translate(-50%, -50%);
   opacity: 0;
@@ -73,20 +73,20 @@
   pointer-events: none;
 }
 .calc-splitter:hover {
-  background: var(--amber, #d97706);
+  background: var(--amber, #F08C0A);
 }
 .calc-splitter:hover::before {
   opacity: 0.6;
   background: #fff;
 }
 .calc-splitter:active {
-  background: var(--amber, #d97706);
+  background: var(--amber, #F08C0A);
 }
 .calc-pane-title {
   font: 700 0.95rem var(--font-heading, "Space Grotesk"), "Inter", sans-serif;
   margin: 0 0 12px;
   padding-bottom: 6px;
-  border-bottom: 1px solid var(--theme-border, #e7e5e4);
+  border-bottom: 1px solid var(--theme-border, #E6D6BE);
 }
 
 .calc-view-empty {
@@ -96,7 +96,7 @@
 }
 .calc-empty-state {
   text-align: center;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 .calc-empty-hint {
   font-size: 0.85rem;
@@ -119,7 +119,7 @@
 }
 .calc-coming-soon-norm {
   font: 500 0.78rem var(--font-code, "JetBrains Mono"), monospace;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   margin: 0 0 16px;
 }
 .calc-coming-soon-desc {
@@ -128,7 +128,7 @@
 }
 .calc-coming-soon-hint {
   font-size: 0.85rem;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 
 .calc-tree {
@@ -138,8 +138,8 @@
 }
 .calc-tree-add {
   padding: 8px 12px;
-  background: var(--amber, #d97706);
-  color: white;
+  background: var(--amber, #F08C0A);
+  color: var(--theme-accent-text);
   border: none;
   border-radius: 6px;
   font: 600 0.85rem "Inter", sans-serif;
@@ -149,13 +149,13 @@
 .calc-tree-empty,
 .calc-tree-empty-hint {
   font-size: 0.85rem;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 .calc-tree-group-title {
   font: 600 0.72rem "Inter", sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   margin-bottom: 4px;
 }
 .calc-tree ul {
@@ -185,17 +185,17 @@
   border: 0;
   border-radius: 3px;
   padding: 4px 8px;
-  color: var(--oa-text-secondary, #71717a);
+  color: var(--oa-text-secondary, #675D53);
   font: 400 0.78rem "Inter", sans-serif;
   cursor: pointer;
 }
 .calc-tree-child.depth-1 button { padding-left: 20px; }
-.calc-tree-child button:hover { background: var(--oa-hover, #f5f5f4); color: var(--oa-text, #36363e); }
-.calc-tree-child.current button { background: var(--oa-selected, #fef3c7); color: var(--oa-text, #36363e); font-weight: 600; }
+.calc-tree-child button:hover { background: var(--oa-hover, #FAF4EA); color: var(--oa-text, #1C1917); }
+.calc-tree-child.current button { background: var(--oa-selected, #fef3c7); color: var(--oa-text, #1C1917); font-weight: 600; }
 .calc-tree-child { flex-basis: 100%; }
 .calc-tree li.active .calc-tree-item {
-  background: var(--theme-bg-lighter, #f5f5f4);
-  border-color: var(--amber, #d97706);
+  background: var(--theme-bg-lighter, #FAF4EA);
+  border-color: var(--amber, #F08C0A);
 }
 .calc-tree-item {
   flex: 1;
@@ -210,7 +210,7 @@
   justify-content: space-between;
   align-items: center;
 }
-.calc-tree-item:hover { background: var(--theme-bg-lighter, #f5f5f4); }
+.calc-tree-item:hover { background: var(--theme-bg-lighter, #FAF4EA); }
 .calc-tree-badge {
   font-size: 11px;
   opacity: 0.7;
@@ -222,12 +222,12 @@
 .calc-tree-actions button {
   background: transparent;
   border: none;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   cursor: pointer;
   padding: 2px 4px;
   font-size: 14px;
 }
-.calc-tree-actions button:hover { color: var(--theme-text, #36363e); }
+.calc-tree-actions button:hover { color: var(--theme-text, #1C1917); }
 
 .calc-modal-backdrop {
   position: fixed;
@@ -253,7 +253,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid var(--theme-border, #e7e5e4);
+  border-bottom: 1px solid var(--theme-border, #E6D6BE);
 }
 .calc-modal-header h2 { margin: 0; font: 700 1.1rem "Inter", sans-serif; }
 .calc-modal-close {
@@ -261,7 +261,7 @@
   border: none;
   font-size: 22px;
   cursor: pointer;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 .calc-modal-body {
   padding: 16px 20px;
@@ -289,7 +289,7 @@
   font: 600 0.72rem "Inter", sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   margin-bottom: 4px;
 }
 .calc-modal-module {
@@ -300,14 +300,14 @@
   cursor: pointer;
 }
 .calc-modal-module:hover {
-  background: var(--theme-bg-lighter, #f5f5f4);
+  background: var(--theme-bg-lighter, #FAF4EA);
 }
 .calc-modal-module-text small {
   display: block;
   font: 400 0.72rem var(--font-code, "JetBrains Mono"), monospace;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
-.calc-modal-soon { color: var(--amber, #d97706); }
+.calc-modal-soon { color: var(--theme-accent-tint, var(--amber, #B45309)); }
 /* ALPHA-badge in NewCalculationDialog — vervangt de oude SOON-emoji.
    Onmiskenbaar amber pillvorm zodat duidelijk is dat de module nog niet
    productie-gereed is. */
@@ -315,8 +315,8 @@
   display: inline-block;
   margin-left: 6px;
   padding: 1px 7px;
-  background: #d97706;
-  color: #fff;
+  background: #F08C0A;
+  color: var(--theme-accent-text);
   font: 700 0.62rem "Inter", sans-serif;
   letter-spacing: 0.04em;
   border-radius: 3px;
@@ -324,7 +324,7 @@
 }
 .calc-modal-footer {
   padding: 12px 20px;
-  border-top: 1px solid var(--theme-border, #e7e5e4);
+  border-top: 1px solid var(--theme-border, #E6D6BE);
   display: flex;
   justify-content: flex-end;
   gap: 8px;
@@ -338,9 +338,9 @@
   font: 600 0.85rem "Inter", sans-serif;
 }
 .calc-modal-footer button.primary {
-  background: var(--amber, #d97706);
-  color: white;
-  border-color: var(--amber, #d97706);
+  background: var(--amber, #F08C0A);
+  color: var(--theme-accent-text);
+  border-color: var(--amber, #F08C0A);
 }
 .calc-modal-footer button.primary:disabled {
   opacity: 0.4;

@@ -19,22 +19,22 @@ page_types:
       color: "$secondary"
 
     zones:
-      # Amber geometric triangle top-left
+      # Orange geometric triangle top-left
       - type: rect
         x_mm: 0
         y_mm: 0
         w_mm: 115
         h_mm: 115
-        fill: "$primary"
+        fill: "$accent"
         clip: triangle_tl
 
-      # Amber geometric triangle bottom-right
+      # Orange geometric triangle bottom-right
       - type: rect
         x_mm: 348
         y_mm: 225
         w_mm: 72
         h_mm: 72
-        fill: "$primary"
+        fill: "$accent"
         clip: triangle_br
 
       # Document type title

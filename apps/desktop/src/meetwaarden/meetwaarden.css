@@ -14,7 +14,7 @@
 .mw-table th { position: sticky; top: 0; background: var(--theme-hover); font-weight: 600; font-size: 11px; color: var(--theme-text-secondary); }
 .mw-table tr:last-child td { border-bottom: 0; }
 .mw-nowrap { white-space: nowrap; }
-.mw-link { padding: 0; border: 0; background: none; color: var(--theme-accent, #D97706); font: inherit; cursor: pointer; white-space: nowrap; }
+.mw-link { padding: 0; border: 0; background: none; color: var(--theme-accent-tint, var(--theme-accent, #B45309)); font: inherit; cursor: pointer; white-space: nowrap; }
 .mw-link:hover { text-decoration: underline; }
 .mw-actions { display: flex; gap: 8px; margin-top: 8px; }
 .mw-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }

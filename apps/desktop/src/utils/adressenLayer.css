@@ -32,7 +32,7 @@
   transform-origin: 0 0;
   padding: 1px 4px;
   border-radius: 2px;
-  color: #1f2937;
+  color: #1C1917;
   /* White halo via stacked text-shadow — works on every background
      without needing a solid pill that would hide the underlying tiles. */
   text-shadow:
@@ -59,7 +59,7 @@
   /* "Normale" letters voor huisnummers — proportionele Inter
      (geen monospace), gewicht 500 voor leesbaarheid op luchtfoto. */
   font: 500 10px 'Inter', system-ui, sans-serif;
-  color: #1f2937;
+  color: #1C1917;
   text-transform: none;
   letter-spacing: 0;
 }

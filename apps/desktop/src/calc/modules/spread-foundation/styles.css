@@ -9,7 +9,7 @@
 
 .sf-visual { display: flex; flex-direction: column; gap: 6px; padding: 8px; height: 100%; }
 .sf-tabs { display: flex; gap: 4px; }
-.sf-tabs button.active { border-color: var(--oa-accent, #d97706); background: var(--oa-selected, #fff7ed); color: var(--oa-accent-text, #92400e); }
+.sf-tabs button.active { border-color: var(--oa-accent, #F08C0A); background: var(--oa-selected, #fff7ed); color: var(--oa-accent-text, #92400e); }
 .sf-scene { width: 100%; height: 440px; min-height: 280px; }
 .sf-section { width: 100%; max-height: 720px; font: 10px var(--oa-font-numbers, monospace); }
 .sf-section text { fill: var(--oa-text-secondary, #555); }
@@ -22,9 +22,9 @@
 .sf-level-water text { fill: #2563eb; }
 .sf-level-ze line { stroke: var(--oa-error, #b91c1c); stroke-dasharray: 2 3; }
 .sf-level-ze text { fill: var(--oa-error, #b91c1c); }
-.sf-footing { fill: #b8bcc4; stroke: #4b5563; stroke-width: 1; }
+.sf-footing { fill: #b8bcc4; stroke: #4A423B; stroke-width: 1; }
 .sf-axis { stroke: var(--oa-text-secondary, #666); stroke-width: .6; stroke-dasharray: 8 2 2 2; }
-.sf-pressure { fill: var(--oa-accent, #d97706); opacity: .55; }
+.sf-pressure { fill: var(--oa-accent, #B45309); opacity: .55; }
 .sf-slip polyline { fill: none; stroke: var(--oa-error, #b91c1c); stroke-width: 1.5; }
 .sf-slip-fill { fill: var(--oa-error, #b91c1c); opacity: .07; stroke: none; }
 .sf-slip-other polyline { stroke-width: .9; stroke-dasharray: 5 3; opacity: .8; }
@@ -33,7 +33,7 @@
 .sf-slip-undrained polyline { stroke: #7c3aed; stroke-dasharray: 6 3; stroke-width: 1.2; }
 .sf-punch line { stroke: var(--oa-text, #222); stroke-width: .8; stroke-dasharray: 1.5 2.5; }
 .sf-load line { stroke-width: 1.8; }
-.sf-load-v line { stroke: #1d4ed8; } .sf-load-v text, .sf-head-v { fill: #1d4ed8; }
+.sf-load-v line { stroke: #B45309; } .sf-load-v text, .sf-head-v { fill: #B45309; }
 .sf-load-h line { stroke: #b91c1c; } .sf-load-h text, .sf-head-h { fill: #b91c1c; }
 .sf-load-r line { stroke: var(--oa-text, #111827); stroke-dasharray: 5 2; } .sf-load-r text, .sf-head-r { fill: var(--oa-text, #111827); }
 .sf-note-strong { font-weight: 700; fill: var(--oa-accent-text, #92400e); }

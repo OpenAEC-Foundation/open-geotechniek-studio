@@ -65,7 +65,7 @@ export async function drawOverviewMap(doc: jsPDF, cpts: Cpt[]): Promise<void> {
         }
     }
     else {
-        doc.setFillColor('#FAFAF9');
+        doc.setFillColor('#FAF4EA');
         doc.rect(left, top, size, size, 'F');
         doc.setDrawColor('#E7E5E4');
         for (let i = 1; i < 4; i++) {
@@ -77,7 +77,7 @@ export async function drawOverviewMap(doc: jsPDF, cpts: Cpt[]): Promise<void> {
     }
     doc.setDrawColor('#444444');
     doc.rect(left, top, size, size);
-    doc.setTextColor('#27272A');
+    doc.setTextColor('#1C1917');
     doc.setFontSize(8);
     for (const cpt of cpts) {
         const p = cpt.position;

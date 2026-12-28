@@ -9,7 +9,7 @@
   flex: 1;
   min-height: 0;
   background: var(--theme-bg, #fff);
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
   padding: 16px 20px;
   gap: 16px;
   overflow: auto;
@@ -21,17 +21,17 @@
   align-items: flex-end;
   gap: 16px;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--theme-border, #e7e5e4);
+  border-bottom: 1px solid var(--theme-border, #E6D6BE);
 }
 .gwp-title {
   margin: 0;
   font: 700 1.4rem var(--font-heading, 'Space Grotesk'), 'Inter', sans-serif;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 .gwp-sub {
   margin: 2px 0 0;
   font: 500 0.85rem 'Inter', sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 .gwp-meta {
   display: grid;
@@ -41,11 +41,11 @@
   font: 500 0.78rem 'Inter', sans-serif;
 }
 .gwp-meta dt {
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 .gwp-meta dd {
   margin: 0;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 .gwp-meta code {
   font: 500 0.78rem var(--font-code, 'JetBrains Mono'), monospace;
@@ -58,16 +58,16 @@
 .gwp-link-btn {
   display: inline-block;
   padding: 6px 12px;
-  border: 1px solid var(--theme-border, #e7e5e4);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 6px;
   background: var(--theme-bg, #fff);
   font: 600 0.8rem 'Inter', sans-serif;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
   text-decoration: none;
   transition: background 0.12s;
 }
 .gwp-link-btn:hover {
-  background: var(--theme-bg-lighter, #f5f5f4);
+  background: var(--theme-bg-lighter, #FAF4EA);
 }
 
 .gwp-section {
@@ -78,22 +78,22 @@
 .gwp-section-title {
   margin: 0;
   font: 700 0.95rem var(--font-heading, 'Space Grotesk'), 'Inter', sans-serif;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
   padding-bottom: 4px;
-  border-bottom: 1px solid var(--theme-border, #e7e5e4);
+  border-bottom: 1px solid var(--theme-border, #E6D6BE);
 }
 .gwp-section-sub {
   margin: 0;
   font: 400 0.78rem 'Inter', sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 
 .gwp-empty {
   padding: 16px;
   font: 400 0.85rem 'Inter', sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   text-align: center;
-  border: 1px dashed var(--theme-border, #e7e5e4);
+  border: 1px dashed var(--theme-border, #E6D6BE);
   border-radius: 6px;
 }
 
@@ -101,7 +101,7 @@
 
 .gwp-table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--theme-border, #e7e5e4);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 6px;
 }
 .gwp-table {
@@ -113,14 +113,14 @@
 .gwp-table td {
   padding: 6px 10px;
   text-align: left;
-  border-bottom: 1px solid var(--theme-border, #e7e5e4);
+  border-bottom: 1px solid var(--theme-border, #E6D6BE);
 }
 .gwp-table thead th {
-  background: var(--theme-bg-lighter, #f5f5f4);
+  background: var(--theme-bg-lighter, #FAF4EA);
   font: 600 0.72rem 'Inter', sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   line-height: 1.25;
 }
 .gwp-table tbody tr:last-child td {
@@ -141,15 +141,15 @@
   flex-direction: column;
   gap: 4px;
   font: 400 0.78rem 'Inter', sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 .gwp-gld-list code {
   font: 600 0.78rem var(--font-code, 'JetBrains Mono'), monospace;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 .gwp-link-inline {
   margin-left: 8px;
-  color: var(--theme-accent, #0EA5E9);
+  color: var(--theme-accent-tint, var(--theme-accent, #0EA5E9));
   text-decoration: none;
 }
 .gwp-link-inline:hover {
@@ -164,7 +164,7 @@
   gap: 6px;
 }
 .gwp-chart {
-  border: 1px solid var(--theme-border, #e7e5e4);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 6px;
   background: var(--theme-bg, #fff);
   cursor: grab;
@@ -181,7 +181,7 @@
   gap: 12px;
   padding: 6px 4px;
   font: 500 0.75rem 'Inter', sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 .gwp-chart-legend-item {
   display: inline-flex;
@@ -196,5 +196,5 @@
 }
 .gwp-chart-legend code {
   font: 600 0.72rem var(--font-code, 'JetBrains Mono'), monospace;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }

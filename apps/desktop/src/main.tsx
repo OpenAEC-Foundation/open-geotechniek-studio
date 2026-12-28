@@ -26,7 +26,7 @@ function showError(label: string, err: unknown) {
     console.error(`[${label}]`, err);
     return;
   }
-  root.innerHTML = `<pre style="padding:20px;font:12px/1.4 'JetBrains Mono',monospace;color:#DC2626;background:#FAFAF9;white-space:pre-wrap;word-break:break-word">[${label}]\n${detail.replace(/[<>&]/g, c => ({"<":"&lt;",">":"&gt;","&":"&amp;"} as Record<string,string>)[c])}</pre>`;
+  root.innerHTML = `<pre style="padding:20px;font:12px/1.4 'JetBrains Mono',monospace;color:#DC2626;background:#FAF4EA;white-space:pre-wrap;word-break:break-word">[${label}]\n${detail.replace(/[<>&]/g, c => ({"<":"&lt;",">":"&gt;","&":"&amp;"} as Record<string,string>)[c])}</pre>`;
 }
 window.addEventListener("error", (e) => showError("window.error", e.error ?? e.message));
 window.addEventListener("unhandledrejection", (e) => showError("unhandledrejection", e.reason));

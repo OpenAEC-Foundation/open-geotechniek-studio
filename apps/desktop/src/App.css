@@ -80,7 +80,7 @@ body,
 }
 
 .left-panel-collapsed-tab:hover {
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 .left-panel-collapsed-tab span {
@@ -103,7 +103,7 @@ body,
   flex-shrink: 0;
   border-bottom: 1px solid var(--theme-border);
   background: var(--theme-bg-lighter);
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 .left-panel-title {
@@ -111,7 +111,7 @@ body,
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 .left-panel-close-btn {
@@ -187,7 +187,7 @@ body,
 
 .panel-section-header:hover {
   background: var(--theme-hover);
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 .panel-section-chevron {
@@ -239,7 +239,7 @@ body,
 }
 
 .right-panel-collapsed-tab:hover {
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 .right-panel-collapsed-tab span {
@@ -261,7 +261,7 @@ body,
   flex-shrink: 0;
   border-bottom: 1px solid var(--theme-border);
   background: var(--theme-bg-lighter);
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 .right-panel-title {
@@ -269,7 +269,7 @@ body,
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 .right-panel-close-btn {
@@ -367,8 +367,8 @@ body,
   align-items: center;
   justify-content: space-between;
   padding: 4px 12px;
-  background: var(--theme-accent, #D97706);
-  color: #fff;
+  background: var(--theme-accent, #F08C0A);
+  color: var(--theme-accent-text);
   font-size: 12px;
   gap: 8px;
 }
@@ -431,8 +431,8 @@ body,
 }
 
 .cpt-list li.active {
-  background: var(--amber, #D97706);
-  color: #fff;
+  background: var(--amber, #F08C0A);
+  color: var(--theme-accent-text);
 }
 
 .cpt-list-name {
@@ -481,7 +481,7 @@ body,
 }
 
 .cpt-list-eye.is-hidden {
-  color: var(--theme-text-muted, #A1A1AA);
+  color: var(--theme-text-muted, #8A7B69);
   opacity: 0.85;
 }
 
@@ -644,8 +644,8 @@ body,
   /* Shifted upward to clear the Topotijdreis slider docked at the very
      bottom of the wrap. */
   position: absolute; left: 12px; bottom: 96px;
-  background: var(--theme-bg, white); color: var(--theme-text, #36363E);
-  border: 1px solid var(--theme-border, #E7E5E4);
+  background: var(--theme-bg, white); color: var(--theme-text, #1C1917);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 4px; padding: 6px 10px;
   font: 500 0.75rem var(--font-code, "JetBrains Mono");
   z-index: 1000; box-shadow: 0 2px 4px rgba(0,0,0,0.1);
@@ -657,8 +657,8 @@ body,
   right: 12px;
   bottom: 96px; /* zelfde hoogte als map-status zodat Topotijdreis-slider niet overlapt */
   background: var(--theme-bg, white);
-  color: var(--theme-text, #36363E);
-  border: 1px solid var(--theme-border, #E7E5E4);
+  color: var(--theme-text, #1C1917);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 4px;
   padding: 6px 10px;
   font: 500 0.72rem var(--font-code, "JetBrains Mono");
@@ -674,7 +674,7 @@ body,
   gap: 8px;
 }
 .map-cursor-coords-label {
-  color: var(--theme-text-secondary, #71717A);
+  color: var(--theme-text-secondary, #675D53);
   font-weight: 700;
 }
 .map-cursor-coords-val {
@@ -691,7 +691,7 @@ body,
   height: 36px;
   padding: 0;
   background: var(--theme-bg, white);
-  border: 1px solid var(--theme-border, #E7E5E4);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 4px;
   cursor: pointer;
   font-size: 18px;
@@ -703,7 +703,7 @@ body,
   transition: background 80ms ease-out, border-color 80ms ease-out;
 }
 .map-export-btn:hover:not(:disabled) {
-  background: var(--theme-bg-hover, #f4f4f5);
+  background: var(--theme-bg-hover, #FAF4EA);
   border-color: var(--theme-border-strong, #94A3B8);
 }
 .map-export-btn:disabled {
@@ -726,13 +726,13 @@ body,
   align-items: center;
   gap: 6px;
   background: var(--theme-bg, white);
-  border: 1px solid var(--theme-border, #E7E5E4);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 6px;
   padding: 6px 10px;
   box-shadow: 0 2px 6px rgba(0,0,0,0.12);
 }
 .map-addrsearch-icon {
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   flex-shrink: 0;
 }
 .map-addrsearch-input {
@@ -742,31 +742,31 @@ body,
   outline: 0;
   background: transparent;
   font: inherit;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 .map-addrsearch-input::placeholder {
-  color: var(--theme-text-secondary, #a1a1aa);
+  color: var(--theme-text-secondary, #8A7B69);
 }
 .map-addrsearch-clear {
   appearance: none;
   background: none;
   border: 0;
-  color: var(--theme-text-secondary, #a1a1aa);
+  color: var(--theme-text-secondary, #8A7B69);
   cursor: pointer;
   padding: 2px 4px;
   font-size: 0.8rem;
   border-radius: 3px;
 }
 .map-addrsearch-clear:hover {
-  background: var(--theme-bg-lighter, #f5f5f4);
-  color: var(--theme-text, #36363e);
+  background: var(--theme-bg-lighter, #FAF4EA);
+  color: var(--theme-text, #1C1917);
 }
 .map-addrsearch-results {
   list-style: none;
   margin: 4px 0 0;
   padding: 4px;
   background: var(--theme-bg, white);
-  border: 1px solid var(--theme-border, #E7E5E4);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 6px;
   box-shadow: 0 4px 10px rgba(0,0,0,0.15);
   max-height: 320px;
@@ -786,11 +786,11 @@ body,
   border-radius: 4px;
   cursor: pointer;
   font: inherit;
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
 }
 .map-addrsearch-item.highlight,
 .map-addrsearch-item:hover {
-  background: var(--theme-hover, rgba(217, 119, 6, 0.08));
+  background: var(--theme-hover, rgba(240, 140, 10, 0.08));
 }
 .map-addrsearch-item-name {
   flex: 1;
@@ -800,7 +800,7 @@ body,
 }
 .map-addrsearch-item-type {
   font: 500 0.7rem var(--font-code, 'JetBrains Mono'), monospace;
-  color: var(--theme-text-secondary, #a1a1aa);
+  color: var(--theme-text-secondary, #8A7B69);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   flex-shrink: 0;
@@ -815,7 +815,7 @@ body,
 .map-addrsearch-item--coord .map-addrsearch-item-type {
   text-transform: none;
   letter-spacing: 0;
-  color: var(--theme-text-secondary, #71717A);
+  color: var(--theme-text-secondary, #675D53);
 }
 
 /* ── Topotijdreis slider — lives inside the GisLayerPanel section ── */
@@ -837,23 +837,23 @@ body,
 .topotijdreis-toggle input[type="checkbox"] {
   width: 14px;
   height: 14px;
-  accent-color: var(--amber, #D97706);
+  accent-color: var(--amber, #B45309);
   flex-shrink: 0;
 }
 .topotijdreis-toggle-label {
   font: 600 0.78rem 'Inter', system-ui, sans-serif;
-  color: var(--theme-text, #36363E);
+  color: var(--theme-text, #1C1917);
   flex: 1;
 }
 .topotijdreis-year-label {
   font: 700 1rem var(--font-heading, "Space Grotesk"), 'Inter', sans-serif;
   letter-spacing: -0.02em;
-  color: var(--amber, #D97706);
+  color: var(--theme-accent-tint, var(--amber, #B45309));
   line-height: 1;
 }
 .topotijdreis-year-off {
   font: 500 0.78rem 'Inter', system-ui, sans-serif;
-  color: var(--theme-text-secondary, #A1A1AA);
+  color: var(--theme-text-secondary, #8A7B69);
   line-height: 1;
 }
 .topotijdreis-controls {
@@ -864,9 +864,9 @@ body,
 .topotijdreis-off-btn,
 .topotijdreis-latest-btn {
   appearance: none;
-  background: var(--theme-bg-lighter, #F5F5F4);
-  color: var(--theme-text, #36363E);
-  border: 1px solid var(--theme-border, #E7E5E4);
+  background: var(--theme-bg-lighter, #FAF4EA);
+  color: var(--theme-text, #1C1917);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 4px;
   font: 600 0.7rem 'Inter', system-ui, sans-serif;
   padding: 3px 6px;
@@ -877,8 +877,8 @@ body,
 .topotijdreis-off-btn:hover:not(:disabled),
 .topotijdreis-latest-btn:hover:not(:disabled) {
   background: var(--theme-bg, white);
-  border-color: var(--amber, #D97706);
-  color: var(--amber, #D97706);
+  border-color: var(--amber, #F08C0A);
+  color: var(--theme-accent-tint, var(--amber, #B45309));
 }
 .topotijdreis-off-btn:disabled,
 .topotijdreis-latest-btn:disabled {
@@ -891,7 +891,7 @@ body,
   appearance: none;
   height: 6px;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #D97706 0%, #F59E0B 40%, #EA580C 100%);
+  background: linear-gradient(90deg, #F08C0A 0%, #FF9F1C 40%, #FF9F1C 100%);
   outline: none;
   cursor: pointer;
 }
@@ -900,7 +900,7 @@ body,
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--amber, #D97706);
+  background: var(--amber, #F08C0A);
   border: 2px solid var(--theme-bg, white);
   box-shadow: 0 1px 3px rgba(0,0,0,0.3);
   cursor: pointer;
@@ -909,7 +909,7 @@ body,
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--amber, #D97706);
+  background: var(--amber, #F08C0A);
   border: 2px solid var(--theme-bg, white);
   box-shadow: 0 1px 3px rgba(0,0,0,0.3);
   cursor: pointer;
@@ -926,7 +926,7 @@ body,
   position: absolute;
   transform: translateX(-50%);
   font: 500 0.6rem var(--font-code, "JetBrains Mono"), monospace;
-  color: var(--theme-text-secondary, #A1A1AA);
+  color: var(--theme-text-secondary, #8A7B69);
   white-space: nowrap;
   user-select: none;
 }
@@ -936,11 +936,11 @@ body,
   gap: 6px;
   margin-top: 4px;
   padding-top: 6px;
-  border-top: 1px solid var(--theme-border, #E7E5E4);
+  border-top: 1px solid var(--theme-border, #E6D6BE);
 }
 .topotijdreis-opacity-label {
   font: 500 0.65rem 'Inter', system-ui, sans-serif;
-  color: var(--theme-text-secondary, #A1A1AA);
+  color: var(--theme-text-secondary, #8A7B69);
   flex-shrink: 0;
 }
 .topotijdreis-opacity input[type="range"] {
@@ -948,7 +948,7 @@ body,
   min-width: 0;
   height: 4px;
   appearance: none;
-  background: var(--theme-border, #E7E5E4);
+  background: var(--theme-border, #E6D6BE);
   border-radius: 9999px;
   outline: none;
   cursor: pointer;
@@ -962,7 +962,7 @@ body,
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: var(--amber, #D97706);
+  background: var(--amber, #F08C0A);
   border: 1.5px solid var(--theme-bg, white);
   box-shadow: 0 1px 2px rgba(0,0,0,0.2);
   cursor: pointer;
@@ -971,14 +971,14 @@ body,
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: var(--amber, #D97706);
+  background: var(--amber, #F08C0A);
   border: 1.5px solid var(--theme-bg, white);
   box-shadow: 0 1px 2px rgba(0,0,0,0.2);
   cursor: pointer;
 }
 .topotijdreis-opacity-val {
   font: 500 0.65rem var(--font-code, "JetBrains Mono"), monospace;
-  color: var(--theme-text-secondary, #A1A1AA);
+  color: var(--theme-text-secondary, #8A7B69);
   width: 30px;
   text-align: right;
   flex-shrink: 0;
@@ -989,7 +989,7 @@ body,
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(54, 54, 62, 0.55);
+  background: rgba(28, 25, 23, 0.55);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
@@ -998,9 +998,9 @@ body,
   animation: drop-fade-in 0.12s ease-out;
 }
 .drop-overlay-card {
-  background: var(--theme-bg, #FAFAF9);
-  color: var(--amber, #D97706);
-  border: 2px dashed var(--amber, #D97706);
+  background: var(--theme-bg, #FAF4EA);
+  color: var(--theme-accent-tint, var(--amber, #B45309));
+  border: 2px dashed var(--amber, #F08C0A);
   border-radius: 12px;
   padding: 40px 64px;
   display: flex;
@@ -1042,33 +1042,33 @@ body,
   flex-wrap: wrap;
 }
 .ps-section-header .ps-section-title { margin-bottom: 0; }
-.ps-count { font-weight: 500; color: var(--theme-text-muted, #A1A1AA); font-size: 0.8rem; }
+.ps-count { font-weight: 500; color: var(--theme-text-muted, #8A7B69); font-size: 0.8rem; }
 .ps-section-actions { display: flex; align-items: center; gap: 8px; }
 .ps-link-btn {
   background: transparent; border: 0; padding: 4px 8px;
   font: 500 0.75rem 'Inter', sans-serif;
-  color: var(--theme-text-muted, #A1A1AA);
+  color: var(--theme-text-muted, #8A7B69);
   cursor: pointer;
 }
 .ps-link-btn:hover { color: var(--error, #DC2626); }
 .ps-add-btn {
   display: inline-flex; align-items: center; gap: 6px;
-  background: var(--amber, #D97706); color: white;
+  background: var(--amber, #F08C0A); color: var(--theme-accent-text);
   border: 0; border-radius: 8px;
   padding: 6px 12px;
   font: 600 0.8rem 'Inter', sans-serif;
   cursor: pointer;
   transition: background 0.15s ease;
 }
-.ps-add-btn:hover { background: var(--signal-orange, #EA580C); }
+.ps-add-btn:hover { background: var(--signal-orange, #FF9F1C); }
 .ps-empty {
-  border: 1.5px dashed var(--theme-border, #D6D3D1);
+  border: 1.5px dashed var(--theme-border, #E0CFB4);
   border-radius: 8px;
   padding: 16px 20px;
   margin-top: 8px;
   text-align: center;
   font-size: 0.8rem;
-  color: var(--theme-text-muted, #A1A1AA);
+  color: var(--theme-text-muted, #8A7B69);
 }
 .ps-empty p { margin: 0; }
 .ps-cpt-list {
@@ -1077,24 +1077,24 @@ body,
   margin: 8px 0 0;
   max-height: 180px;
   overflow-y: auto;
-  border: 1px solid var(--theme-border, #E7E5E4);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 8px;
 }
 .ps-cpt-item {
   display: flex; align-items: center; justify-content: space-between;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--theme-border-subtle, #F5F5F4);
+  border-bottom: 1px solid var(--theme-border-subtle, #FAF4EA);
   gap: 8px;
 }
 .ps-cpt-item:last-child { border-bottom: 0; }
 .ps-cpt-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .ps-cpt-id { font: 600 0.85rem var(--font-code, "JetBrains Mono"), monospace; color: var(--theme-text, inherit); }
-.ps-cpt-meta { font: 400 0.7rem 'Inter', sans-serif; color: var(--theme-text-muted, #A1A1AA); }
+.ps-cpt-meta { font: 400 0.7rem 'Inter', sans-serif; color: var(--theme-text-muted, #8A7B69); }
 .ps-remove-btn {
   background: transparent; border: 0; cursor: pointer;
   width: 28px; height: 28px; border-radius: 4px;
   font-size: 1.2rem; line-height: 1;
-  color: var(--theme-text-muted, #A1A1AA);
+  color: var(--theme-text-muted, #8A7B69);
   flex-shrink: 0;
 }
 .ps-remove-btn:hover { background: rgba(220, 38, 38, 0.1); color: var(--error, #DC2626); }
@@ -1102,7 +1102,7 @@ body,
   margin-top: 20px;
   display: flex; justify-content: flex-end; gap: 8px;
   padding-top: 16px;
-  border-top: 1px solid var(--theme-border, #E7E5E4);
+  border-top: 1px solid var(--theme-border, #E6D6BE);
 }
 /* Default footer-button styling (Annuleer / Sluiten). De primary
    variant (Opslaan / Nieuw project) krijgt amber via .btn-primary
@@ -1110,8 +1110,8 @@ body,
 .ps-footer button {
   appearance: none;
   border: 1px solid var(--theme-border, #d4d4d4);
-  background: var(--theme-bg, #fafaf9);
-  color: var(--theme-text, #36363e);
+  background: var(--theme-bg, #FAF4EA);
+  color: var(--theme-text, #1C1917);
   font: 600 0.8rem 'Inter', sans-serif;
   padding: 7px 14px;
   border-radius: 6px;
@@ -1120,18 +1120,18 @@ body,
 }
 .ps-footer button:hover {
   background: var(--theme-bg-lighter, #f4f4f3);
-  border-color: var(--amber, #d97706);
+  border-color: var(--amber, #F08C0A);
 }
 .ps-footer .btn-primary,
 .btn-primary {
-  background: var(--amber, #d97706);
-  color: white;
-  border-color: var(--amber, #d97706);
+  background: var(--amber, #F08C0A);
+  color: var(--theme-accent-text);
+  border-color: var(--amber, #F08C0A);
 }
 .ps-footer .btn-primary:hover,
 .btn-primary:hover {
-  background: var(--signal-orange, #ea580c);
-  border-color: var(--signal-orange, #ea580c);
+  background: var(--signal-orange, #FF9F1C);
+  border-color: var(--signal-orange, #FF9F1C);
   color: white;
 }
 
@@ -1150,16 +1150,16 @@ body,
   width: 100%;
   flex: 1;
   min-height: 120px;
-  border: 1px solid var(--theme-border, #E7E5E4);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 6px;
   overflow: hidden;
 }
 
 /* ── MapView: project CPT marker labels + distance labels ── */
 .cpt-marker-label {
-  background: var(--theme-bg, #FAFAF9);
-  color: var(--amber, #D97706);
-  border: 1px solid var(--amber, #D97706);
+  background: var(--theme-bg, #FAF4EA);
+  color: var(--theme-accent-tint, var(--amber, #B45309));
+  border: 1px solid var(--amber, #F08C0A);
   border-radius: 4px;
   padding: 1px 6px;
   font: 600 0.7rem 'JetBrains Mono', monospace;
@@ -1172,9 +1172,9 @@ body,
   display: flex; align-items: center; justify-content: center;
 }
 .cpt-distance-label span {
-  background: var(--theme-bg, #FAFAF9);
-  color: var(--theme-text, #36363E);
-  border: 1px solid var(--amber, #D97706);
+  background: var(--theme-bg, #FAF4EA);
+  color: var(--theme-text, #1C1917);
+  border: 1px solid var(--amber, #F08C0A);
   border-radius: 9px;
   padding: 1px 6px;
   font: 500 0.65rem 'JetBrains Mono', monospace;
@@ -1182,20 +1182,20 @@ body,
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
-.map-cpt-count { color: var(--amber, #D97706); font-weight: 600; }
+.map-cpt-count { color: var(--theme-accent-tint, var(--amber, #B45309)); font-weight: 600; }
 
 /* ── LeftPanel: project browser header + section + button ── */
 .project-header {
   display: flex; align-items: center; gap: 10px;
   padding: 10px 12px;
   background: var(--theme-bg-elevated, var(--theme-bg-lighter, transparent));
-  border-bottom: 1px solid var(--theme-border, #E7E5E4);
+  border-bottom: 1px solid var(--theme-border, #E6D6BE);
   margin-bottom: 4px;
 }
 .project-header-icon {
   width: 28px; height: 28px;
-  background: var(--amber, #D97706);
-  color: white;
+  background: var(--amber, #F08C0A);
+  color: var(--theme-accent-text);
   /* Op het oranje vlak: het icoon in één kleur. */
   --icon-accent: currentColor;
   border-radius: 6px;
@@ -1229,7 +1229,7 @@ body,
   align-self: center;
   transition: background 0.12s ease;
 }
-.panel-section-add:hover { background: rgba(217, 119, 6, 0.12); }
+.panel-section-add:hover { background: rgba(240, 140, 10, 0.12); }
 
 /* CPT-list: file icon + name */
 .cpt-list-name {
@@ -1256,9 +1256,9 @@ body,
   top: 50%;
   transform: translateY(-50%);
   white-space: nowrap;
-  background: var(--theme-bg, #FAFAF9);
-  color: var(--theme-text, #36363E);
-  border: 1px solid var(--amber, #D97706);
+  background: var(--theme-bg, #FAF4EA);
+  color: var(--theme-text, #1C1917);
+  border: 1px solid var(--amber, #F08C0A);
   border-radius: 3px;
   padding: 2px 6px;
   /* 0.7rem → 0.9rem: sondeernummer beter leesbaar op de kaart
@@ -1267,9 +1267,9 @@ body,
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
 }
 .cpt-sondeer-marker.active .cpt-sondeer-label {
-  background: var(--amber, #D97706);
-  color: white;
-  border-color: var(--amber, #D97706);
+  background: var(--amber, #F08C0A);
+  color: var(--theme-accent-text);
+  border-color: var(--amber, #F08C0A);
 }
 /* Geselecteerde sondering: amber-gloed rond de driehoek + amber outline
    op het label, zonder de bestaande active/inactive kleuren te
@@ -1277,15 +1277,15 @@ body,
    amber-on-amber wat extra opvalt). */
 .cpt-sondeer-marker.selected svg {
   filter:
-    drop-shadow(0 0 3px var(--amber, #D97706))
-    drop-shadow(0 0 1.5px var(--amber, #D97706))
+    drop-shadow(0 0 3px var(--amber, #F08C0A))
+    drop-shadow(0 0 1.5px var(--amber, #F08C0A))
     drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.35));
 }
 .cpt-sondeer-marker.selected .cpt-sondeer-label {
-  border-color: var(--amber, #D97706);
+  border-color: var(--amber, #F08C0A);
   border-width: 2px;
   padding: 0 4px;
-  box-shadow: 0 0 6px rgba(217, 119, 6, 0.55);
+  box-shadow: 0 0 6px rgba(240, 140, 10, 0.55);
 }
 
 /* Floating selectie-badge linksboven op de kaart. Bouw op de zelfde
@@ -1301,9 +1301,9 @@ body,
   display: flex;
   align-items: center;
   gap: 8px;
-  background: var(--theme-bg, #FAFAF9);
-  color: var(--theme-text, #36363E);
-  border: 1.5px solid var(--amber, #D97706);
+  background: var(--theme-bg, #FAF4EA);
+  color: var(--theme-text, #1C1917);
+  border: 1.5px solid var(--amber, #F08C0A);
   border-radius: 999px;
   padding: 5px 8px 5px 12px;
   font: 600 0.75rem 'Inter', sans-serif;
@@ -1311,20 +1311,20 @@ body,
   pointer-events: auto;
 }
 .map-selection-count {
-  color: var(--amber, #D97706);
+  color: var(--theme-accent-tint, var(--amber, #B45309));
 }
 .map-selection-clear {
   appearance: none;
   border: 0;
-  background: var(--amber, #D97706);
-  color: white;
+  background: var(--amber, #F08C0A);
+  color: var(--theme-accent-text);
   font: 600 0.7rem 'Inter', sans-serif;
   border-radius: 999px;
   padding: 3px 10px;
   cursor: pointer;
 }
 .map-selection-clear:hover {
-  background: var(--signal-orange, #EA580C);
+  background: var(--signal-orange, #FF9F1C);
 }
 
 /* ── MapView: BRO archive sonderingen (small grey triangles) ── */
@@ -1349,7 +1349,7 @@ body,
   display: flex; align-items: center; justify-content: center;
 }
 .cpt-measure-label span {
-  background: var(--theme-bg, #FAFAF9);
+  background: var(--theme-bg, #FAF4EA);
   color: #2563EB;
   border: 1.5px solid #2563EB;
   border-radius: 10px;
@@ -1362,7 +1362,7 @@ body,
    gestyld dan de definitieve label zodat de gebruiker visueel kan
    zien dat de meting nog niet vastgelegd is. */
 .cpt-measure-label-preview span {
-  background: rgba(250, 250, 249, 0.92);
+  background: rgba(237, 228, 216, 0.92);
   border-style: dashed;
   opacity: 0.85;
 }
@@ -1389,18 +1389,18 @@ body,
   gap: 8px;
   padding: 4px 6px;
   font-size: 0.78rem;
-  color: var(--theme-text, #36363E);
+  color: var(--theme-text, #1C1917);
   cursor: pointer;
   border-radius: 3px;
   transition: background 0.12s ease;
 }
 .gis-layer-row:hover {
-  background: var(--theme-hover, rgba(217, 119, 6, 0.08));
+  background: var(--theme-hover, rgba(240, 140, 10, 0.08));
 }
 .gis-layer-row input[type="checkbox"] {
   width: 13px;
   height: 13px;
-  accent-color: var(--amber, #D97706);
+  accent-color: var(--amber, #B45309);
   cursor: inherit;
   flex-shrink: 0;
 }
@@ -1423,7 +1423,7 @@ body,
   min-width: 0;
   height: 4px;
   appearance: none;
-  background: var(--theme-border, #E7E5E4);
+  background: var(--theme-border, #E6D6BE);
   border-radius: 9999px;
   outline: none;
   cursor: pointer;
@@ -1437,7 +1437,7 @@ body,
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: var(--amber, #D97706);
+  background: var(--amber, #F08C0A);
   border: 1.5px solid var(--theme-bg, white);
   box-shadow: 0 1px 2px rgba(0,0,0,0.2);
   cursor: pointer;
@@ -1446,14 +1446,14 @@ body,
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: var(--amber, #D97706);
+  background: var(--amber, #F08C0A);
   border: 1.5px solid var(--theme-bg, white);
   box-shadow: 0 1px 2px rgba(0,0,0,0.2);
   cursor: pointer;
 }
 .gis-layer-opacity-val {
   font: 500 0.65rem var(--font-code, "JetBrains Mono"), monospace;
-  color: var(--theme-text-secondary, #A1A1AA);
+  color: var(--theme-text-secondary, #8A7B69);
   width: 30px;
   text-align: right;
   flex-shrink: 0;
@@ -1463,13 +1463,13 @@ body,
 .gis-layer-legend {
   margin: 4px 6px 8px 27px;
   padding: 6px 8px;
-  background: var(--theme-bg-lighter, #F5F5F4);
-  border: 1px solid var(--theme-border, #E7E5E4);
+  background: var(--theme-bg-lighter, #FAF4EA);
+  border: 1px solid var(--theme-border, #E6D6BE);
   border-radius: 4px;
 }
 .gis-legend-title {
   font: 600 0.65rem 'Inter', system-ui, sans-serif;
-  color: var(--theme-text-secondary, #A1A1AA);
+  color: var(--theme-text-secondary, #8A7B69);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   margin-bottom: 4px;
@@ -1496,7 +1496,7 @@ body,
 }
 .gis-legend-label {
   font: 500 0.7rem var(--font-code, "JetBrains Mono"), monospace;
-  color: var(--theme-text, #36363E);
+  color: var(--theme-text, #1C1917);
 }
 
 /* ── GisLayerPanel: BRO load summary footer ── */
@@ -1508,8 +1508,8 @@ body,
   margin-top: 6px;
   padding: 6px 8px;
   font-size: 0.72rem;
-  color: var(--theme-text-muted, #71717A);
-  background: var(--theme-hover, rgba(217, 119, 6, 0.05));
+  color: var(--theme-text-muted, #675D53);
+  background: var(--theme-hover, rgba(240, 140, 10, 0.05));
   border-radius: 4px;
 }
 .gis-bro-counts {
@@ -1518,8 +1518,8 @@ body,
 }
 .gis-bro-refresh {
   border: 1px solid var(--theme-border, #D4D4D8);
-  background: var(--theme-bg, #FAFAF9);
-  color: var(--theme-text, #36363E);
+  background: var(--theme-bg, #FAF4EA);
+  color: var(--theme-text, #1C1917);
   font: 600 0.72rem 'Inter', system-ui, sans-serif;
   padding: 3px 9px;
   border-radius: 4px;
@@ -1527,15 +1527,15 @@ body,
   transition: background 0.12s ease, border-color 0.12s ease;
 }
 .gis-bro-refresh:hover {
-  background: var(--amber, #D97706);
-  color: white;
-  border-color: var(--amber, #D97706);
+  background: var(--amber, #F08C0A);
+  color: var(--theme-accent-text);
+  border-color: var(--amber, #F08C0A);
 }
 
 /* ── MapView: BRO popup styling ── */
 .bro-popup {
   font: 0.78rem/1.4 'Inter', system-ui, sans-serif;
-  color: var(--theme-text, #36363E);
+  color: var(--theme-text, #1C1917);
 }
 .bro-popup-header {
   display: flex;
@@ -1548,11 +1548,11 @@ body,
 .bro-popup-header strong {
   font-size: 0.86rem;
   font-family: 'JetBrains Mono', monospace;
-  color: var(--amber, #D97706);
+  color: var(--theme-accent-tint, var(--amber, #B45309));
 }
 .bro-popup-kind {
   font-size: 0.7rem;
-  color: var(--theme-text-muted, #71717A);
+  color: var(--theme-text-muted, #675D53);
 }
 .bro-popup-table {
   width: 100%;
@@ -1564,7 +1564,7 @@ body,
   vertical-align: top;
 }
 .bro-popup-table td:first-child {
-  color: var(--theme-text-muted, #71717A);
+  color: var(--theme-text-muted, #675D53);
   white-space: nowrap;
 }
 .bro-popup-table td:last-child {
@@ -1584,7 +1584,7 @@ body,
 .bro-popup-actions a.bro-popup-merge,
 .bro-popup-actions a.bro-popup-add-to-project {
   font-weight: 600;
-  color: var(--amber, #D97706);
+  color: var(--theme-accent-tint, var(--amber, #B45309));
   text-decoration: none;
   cursor: pointer;
 }
@@ -1595,14 +1595,14 @@ body,
 }
 .bro-popup-actions a.bro-popup-merge,
 .bro-popup-actions a.bro-popup-add-to-project {
-  color: var(--theme-accent, #2563EB);
+  color: var(--theme-accent-tint, var(--theme-accent, #2563EB));
 }
 
 /* ── Chart context menu (right-click on marker) ── */
 .chart-context-menu {
   z-index: 9999;
-  background: var(--theme-bg, #FAFAF9);
-  border: 1px solid var(--theme-border, #D6D3D1);
+  background: var(--theme-bg, #FAF4EA);
+  border: 1px solid var(--theme-border, #E0CFB4);
   border-radius: 6px;
   padding: 4px;
   min-width: 140px;
@@ -1627,8 +1627,8 @@ body,
 /* ── Soil-layer tooltip (follows the cursor inside the chart) ── */
 .chart-soil-tooltip {
   z-index: 10000;
-  background: rgba(54, 54, 62, 0.92);
-  color: #FAFAF9;
+  background: rgba(28, 25, 23, 0.92);
+  color: #FAF4EA;
   border-radius: 4px;
   padding: 3px 8px;
   font: 600 0.72rem 'Inter', system-ui, sans-serif;
@@ -1656,7 +1656,7 @@ body,
 .bore-photo-hint {
   margin: 0;
   font: 400 0.75rem 'Inter', system-ui, sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 .bore-photo-link {
   display: inline-block;
@@ -1665,15 +1665,15 @@ body,
   border: 1px solid var(--theme-border, #cbd5e1);
   border-radius: 4px;
   background: var(--theme-bg, #fff);
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
   text-decoration: none;
   font: 600 0.78rem 'Inter', system-ui, sans-serif;
   transition: background 0.12s, border-color 0.12s, color 0.12s;
 }
 .bore-photo-link:hover {
-  background: var(--theme-bg-lighter, #f5f5f4);
-  border-color: var(--amber, #d97706);
-  color: var(--amber, #d97706);
+  background: var(--theme-bg-lighter, #FAF4EA);
+  border-color: var(--amber, #F08C0A);
+  color: var(--theme-accent-tint, var(--amber, #B45309));
 }
 .bore-raw-copy {
   position: absolute;
@@ -1681,7 +1681,7 @@ body,
   right: 4px;
   appearance: none;
   background: var(--theme-bg, #ffffff);
-  color: var(--theme-text, #36363e);
+  color: var(--theme-text, #1C1917);
   border: 1px solid var(--theme-border, #cbd5e1);
   border-radius: 3px;
   padding: 2px 8px;
@@ -1691,19 +1691,19 @@ body,
 }
 .bore-raw-copy:hover {
   background: var(--theme-bg-lighter, #f1f5f9);
-  border-color: var(--amber, #d97706);
-  color: var(--amber, #d97706);
+  border-color: var(--amber, #F08C0A);
+  color: var(--theme-accent-tint, var(--amber, #B45309));
 }
 .bore-raw-pre {
   margin: 0;
   padding: 8px 10px;
   background: var(--theme-bg-lighter, #f8fafc);
-  border: 1px solid var(--theme-border-subtle, #e7e5e4);
+  border: 1px solid var(--theme-border-subtle, #E6D6BE);
   border-radius: 4px;
   font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
   font-size: 11px;
   line-height: 1.45;
-  color: var(--theme-text, #1f2937);
+  color: var(--theme-text, #1C1917);
   white-space: pre;
   overflow: auto;
   max-height: 320px;

@@ -7,7 +7,7 @@
   margin: 0 0 12px;
   padding: 0 4px;
   font: 400 0.8rem 'Inter', system-ui, sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
   line-height: 1.45;
 }
 .ifcx-preview-hint code {
@@ -22,7 +22,7 @@
   padding: 24px;
   text-align: center;
   font: 500 0.85rem 'Inter', sans-serif;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 
 .ifcx-preview-error {
@@ -51,8 +51,8 @@
   min-height: 0;
   overflow: auto;
   background: #1a1a1f;
-  color: #e7e5e4;
-  border: 1px solid #36363e;
+  color: #E6D6BE;
+  border: 1px solid #1C1917;
   border-radius: 6px;
   font: 500 0.74rem var(--font-code, 'JetBrains Mono'), monospace;
   line-height: 1.45;
@@ -70,14 +70,14 @@
 .ifcx-preview-info {
   flex: 1;
   font: 500 0.75rem var(--font-code, 'JetBrains Mono'), monospace;
-  color: var(--theme-text-secondary, #71717a);
+  color: var(--theme-text-secondary, #675D53);
 }
 .ifcx-preview-btn-secondary,
 .ifcx-preview-btn-primary {
   appearance: none;
   border: 1px solid var(--theme-border, #d4d4d4);
-  background: var(--theme-bg, #fafaf9);
-  color: var(--theme-text, #36363e);
+  background: var(--theme-bg, #FAF4EA);
+  color: var(--theme-text, #1C1917);
   font: 600 0.8rem 'Inter', sans-serif;
   padding: 7px 14px;
   border-radius: 6px;
@@ -87,12 +87,12 @@
   background: var(--theme-bg-lighter, #f4f4f3);
 }
 .ifcx-preview-btn-primary {
-  background: var(--amber, #d97706);
-  color: white;
-  border-color: var(--amber, #d97706);
+  background: var(--amber, #F08C0A);
+  color: var(--theme-accent-text);
+  border-color: var(--amber, #F08C0A);
 }
 .ifcx-preview-btn-primary:hover:not(:disabled) {
-  background: var(--signal-orange, #ea580c);
+  background: var(--signal-orange, #FF9F1C);
 }
 .ifcx-preview-btn-primary:disabled {
   opacity: 0.4;

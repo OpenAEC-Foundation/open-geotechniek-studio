@@ -65,7 +65,7 @@
   margin: 8px 10px;
   padding: 6px 8px;
   border: 1px solid var(--theme-border);
-  border-left: 3px solid var(--oa-warning, #d97706);
+  border-left: 3px solid var(--oa-warning, #F08C0A);
   border-radius: 3px;
   background: var(--theme-bg);
 }

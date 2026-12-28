@@ -17,7 +17,7 @@
 .tp-legend line.tp-qc { stroke-width: 1.4; }
 /* Aanpassingen van de grondlaaginterpretatie: de meting dun en grijs, het traject gemarkeerd. */
 .tp-qc.tp-qc--measured, .tp-legend line.tp-qc--measured { stroke: var(--oa-text-secondary, #888); stroke-width: 0.8; opacity: 0.7; }
-.tp-interp-band { fill: var(--amber, #d97706); fill-opacity: 0.12; }
+.tp-interp-band { fill: var(--amber, #B45309); fill-opacity: 0.12; }
 .tp-interp-band--active { fill-opacity: 0.24; }
 .tp-interp-band--draft { fill: #2563eb; fill-opacity: 0.14; stroke: #2563eb; stroke-width: 1; stroke-dasharray: 5 3; pointer-events: none; }
 .tp-visual text.tp-interp-label { fill: #b45309; font-weight: 700; }
@@ -44,6 +44,6 @@
 
 /* Niveaus verslepen */
 .tp-hit { stroke: transparent; stroke-width: 10; cursor: ns-resize; }
-.tp-hit:hover, .tp-hit-active { stroke: var(--oa-accent, #d97706); stroke-opacity: 0.25; }
+.tp-hit:hover, .tp-hit-active { stroke: var(--oa-accent, #B45309); stroke-opacity: 0.25; }
 .tp-dragging { user-select: none; }
 .tp-top-label { font-size: 9px; }

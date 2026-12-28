@@ -1,11 +1,11 @@
 .placement-bar { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .placement-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--oa-border); border-radius: 4px; background: var(--oa-panel); color: var(--oa-text); font: 12px var(--oa-font-body); cursor: pointer; white-space: nowrap; }
-.placement-btn:hover:not(:disabled) { border-color: var(--icon-accent, #d97706); }
+.placement-btn:hover:not(:disabled) { border-color: var(--icon-accent, #F08C0A); }
 .placement-btn:disabled { opacity: 0.5; cursor: default; }
 .placement-modal { width: min(720px, 94vw); max-height: 88vh; display: flex; flex-direction: column; }
 .placement-body { overflow: auto; display: flex; flex-direction: column; gap: 10px; font: 12px var(--oa-font-body); }
 .placement-intro { margin: 0; color: var(--oa-text-secondary); }
-.placement-warn { margin: 0; padding: 6px 8px; border-left: 3px solid #d97706; background: color-mix(in srgb, #d97706 10%, transparent); }
+.placement-warn { margin: 0; padding: 6px 8px; border-left: 3px solid #F08C0A; background: color-mix(in srgb, #F08C0A 10%, transparent); }
 .placement-draw, .placement-row, .placement-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .placement-draw button, .placement-actions button, .placement-actions select, .placement-open { padding: 4px 10px; border: 1px solid var(--oa-border); border-radius: 4px; background: var(--oa-panel); color: var(--oa-text); font: inherit; cursor: pointer; }
 .placement-table { border-collapse: collapse; width: 100%; }
@@ -25,5 +25,5 @@
 /* Werkbalk voor het tekenen op de kaart en de situatietekening. */
 .placement-drawbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 4px; background: #fff; color: #1f2933; box-shadow: 0 1px 4px rgba(0,0,0,0.3); font: 12px system-ui, sans-serif; max-width: 420px; }
 .placement-drawbar button { padding: 3px 8px; border: 1px solid #cbd5e1; border-radius: 3px; background: #f8fafc; cursor: pointer; font: inherit; }
-.placement-drawbar button.primary { background: #d97706; border-color: #d97706; color: #fff; }
+.placement-drawbar button.primary { background: #F08C0A; border-color: #F08C0A; color: var(--theme-accent-text); }
 .placement-pile-icon { background: none; border: none; }

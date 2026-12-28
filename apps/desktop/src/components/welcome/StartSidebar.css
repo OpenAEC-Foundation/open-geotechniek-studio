@@ -27,7 +27,7 @@
 
 .start-sidebar-collapsed-tab:hover {
   color: var(--theme-text);
-  background: rgba(217, 119, 6, 0.08);
+  background: rgba(240, 140, 10, 0.08);
 }
 
 .start-sidebar-collapsed-tab span {
@@ -74,7 +74,7 @@
 }
 
 .start-sidebar-close-btn:hover {
-  background: rgba(217, 119, 6, 0.08);
+  background: rgba(240, 140, 10, 0.08);
   color: var(--theme-text);
 }
 
@@ -141,7 +141,7 @@
 }
 
 .start-action-btn:hover {
-  background: rgba(217, 119, 6, 0.08);
+  background: rgba(240, 140, 10, 0.08);
   border-color: var(--theme-accent);
 }
 
@@ -191,7 +191,7 @@
 }
 
 .start-recent-item:hover {
-  background: rgba(217, 119, 6, 0.08);
+  background: rgba(240, 140, 10, 0.08);
 }
 
 .start-recent-item svg {

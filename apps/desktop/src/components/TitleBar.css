@@ -39,7 +39,7 @@
   width: 20px;
   height: 20px;
   flex-shrink: 0;
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
 }
 
 .titlebar-icon svg {
@@ -53,7 +53,7 @@
   transform: translateX(-50%);
   font-size: 12px;
   font-weight: 400;
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -160,7 +160,7 @@
   border: none;
   font-size: 11px;
   font-family: inherit;
-  color: var(--theme-accent);
+  color: var(--theme-accent-tint);
   padding: 0 4px;
   margin-right: 12px;
   cursor: default;

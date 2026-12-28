@@ -81,12 +81,12 @@
 .cs-paper-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 20px; background: var(--oa-frame); }
 /* Papier is altijd licht, ook in het donkere thema: dit komt op de printer. */
 .cs-paper {
-  --oa-text: #2A2A32; --oa-text-secondary: #5F5F65; --oa-border: #E2E2E2; --oa-border-strong: #7F7F84;
+  --oa-text: #1C1917; --oa-text-secondary: #5F5F65; --oa-border: #E2E2E2; --oa-border-strong: #7F7F84;
   --oa-hover: #F2F2F3; --oa-success: #166534; --oa-error: #B91C1C; --oa-warning: #854D0E;
   --oa-success-tint: #E8F0EB; --oa-error-tint: #F8E8E8; --oa-warning-tint: #F3EDE7;
-  --theme-text: #2A2A32; --theme-border: #E2E2E2;
+  --theme-text: #1C1917; --theme-border: #E2E2E2;
   max-width: 760px; margin: 0 auto; padding: 32px 36px 40px;
-  background: #fff; color: #2A2A32; box-shadow: var(--oa-shadow-panel); color-scheme: light;
+  background: #fff; color: #1C1917; box-shadow: var(--oa-shadow-panel); color-scheme: light;
 }
 
 /* ─── Draagvermogentabel: formulier links, tabel rechts ────── */

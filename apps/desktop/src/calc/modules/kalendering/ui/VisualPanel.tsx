@@ -71,7 +71,7 @@ export function VisualPanel({ input, result }: Props) {
           preserveAspectRatio="xMidYMid meet"
         >
           {/* ─── Lucht-achtergrond (boven grondniveau) ─── */}
-          <rect x={0} y={0} width={V_W} height={groundY} fill="#fafaf9" />
+          <rect x={0} y={0} width={V_W} height={groundY} fill="#FAF4EA" />
           {/* ─── Grondarcering (onder grondniveau) ─── */}
           <defs>
             <pattern id="kal-soil" patternUnits="userSpaceOnUse" width="10" height="10" patternTransform="rotate(45)">
@@ -150,7 +150,7 @@ export function VisualPanel({ input, result }: Props) {
             x={blokLeft - 40}
             y={(valStartY + blokTop) / 2}
             textAnchor="end"
-            fill="#27272a"
+            fill="#1C1917"
             fontSize="11"
             fontFamily="Inter, sans-serif"
             fontWeight="600"
@@ -162,7 +162,7 @@ export function VisualPanel({ input, result }: Props) {
           <text
             x={blokLeft + blokW + 14}
             y={blokTop + blokH / 2 - 4}
-            fill="#27272a"
+            fill="#1C1917"
             fontSize="11"
             fontFamily="Inter, sans-serif"
             fontWeight="600"
@@ -172,7 +172,7 @@ export function VisualPanel({ input, result }: Props) {
           <text
             x={blokLeft + blokW + 14}
             y={blokTop + blokH / 2 + 12}
-            fill="#27272a"
+            fill="#1C1917"
             fontSize="11"
             fontFamily="Inter, sans-serif"
           >
@@ -218,7 +218,7 @@ export function VisualPanel({ input, result }: Props) {
             x={pileLeft - 8}
             y={(pileTopY + pileBotY) / 2}
             textAnchor="end"
-            fill="#27272a"
+            fill="#1C1917"
             fontSize="10"
             fontFamily="Inter, sans-serif"
           >

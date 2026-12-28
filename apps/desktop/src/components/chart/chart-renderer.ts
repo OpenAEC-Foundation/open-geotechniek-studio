@@ -203,9 +203,9 @@ function readColors(): ChartColors {
     const v = cs.getPropertyValue(name).trim();
     return v || fallback;
   };
-  const bg = cssVar("--theme-bg", "#FAFAF9");
+  const bg = cssVar("--theme-bg", "#FAF4EA");
   const panelBg = cssVar("--theme-bg-elevated", cssVar("--theme-bg-lighter", "#FFFFFF"));
-  const text = cssVar("--theme-text", "#36363E");
+  const text = cssVar("--theme-text", "#1C1917");
   const gridLine = cssVar("--theme-border-subtle", "#E7E5E4");
   const gridMajor = cssVar("--theme-border", "#D6D3D1");
   return {

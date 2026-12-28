@@ -16,8 +16,8 @@ import { OaIcon } from "../icons/oaIcon";
 import { IS_PLATFORM } from "../../utils/buildMode";
 
 const THEME_OPTIONS = [
-  { value: "light", labelKey: "appearance.light", swatches: ["#F1EEEA", "#FFFFFF", "#D97706", "#2A2A32"] },
-  { value: "dark", labelKey: "appearance.dark", swatches: ["#2A2A32", "#33333C", "#D97706", "#EDEBE8"] },
+  { value: "light", labelKey: "appearance.light", swatches: ["#FAF4EA", "#FFFFFF", "#F08C0A", "#1C1917"] },
+  { value: "dark", labelKey: "appearance.dark", swatches: ["#1C1917", "#262220", "#F08C0A", "#EDE4D8"] },
   { value: "blueprint", labelKey: "appearance.blueprint", swatches: ["#142842", "#1B3556", "#60A5FA", "#E0E7FF"] },
   { value: "high-contrast-dark", labelKey: "appearance.contrast", swatches: ["#000000", "#FFFFFF", "#FFD700", "#FFFFFF"] },
   { value: "high-contrast-light", labelKey: "appearance.contrastLight", swatches: ["#FFFFFF", "#000000", "#92400E", "#000000"] },

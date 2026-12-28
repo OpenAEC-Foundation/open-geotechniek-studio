@@ -271,7 +271,7 @@ function BrandPreview() {
       <h3 style={{ marginTop: 16 }}>{t("brand.current", "Huidige rapporthuisstijl")}</h3>
       <div className="brand-preview-row">
         {brand.coverImage ? <img className="brand-cover-thumb" src={brand.coverImage} alt="" /> : (
-          <div className="brand-preview" style={{ background: brand.dark ? rgb(brand.dark) : "#36363e" }}>
+          <div className="brand-preview" style={{ background: brand.dark ? rgb(brand.dark) : "#1C1917" }}>
             {logo && <img src={logo} alt="" />}
             <span style={{ color: rgb(brand.accent) }}>{brand.organization}</span>
             <span className="brand-swatches">

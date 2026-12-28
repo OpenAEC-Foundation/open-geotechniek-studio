@@ -35,12 +35,12 @@
   transition: transform 0.08s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 }
 .pcrop-thumb:hover {
-  border-color: var(--amber, #d97706);
-  box-shadow: 0 4px 10px rgba(217, 119, 6, 0.18);
+  border-color: var(--amber, #F08C0A);
+  box-shadow: 0 4px 10px rgba(240, 140, 10, 0.18);
   transform: translateY(-1px);
 }
 .pcrop-thumb:focus-visible {
-  outline: 2px solid var(--amber, #d97706);
+  outline: 2px solid var(--amber, #F08C0A);
   outline-offset: 2px;
 }
 
