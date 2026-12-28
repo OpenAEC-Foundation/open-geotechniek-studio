@@ -108,6 +108,8 @@
 .cs-row-missing { grid-column: 1 / -1; margin-top: -2px; color: var(--oa-warning); font-size: 11px; line-height: 1.35; }
 /* "Niet berekend" is een openstaande vraag, geen rood alarm. */
 .cs-uc-badge.pending { background: var(--oa-warning-tint); color: var(--oa-warning); }
+/* Zonder uitkomst staat hier een hele zin: die loopt door op de volgende regel. */
+.cs-param-header .cs-uc-badge.pending { max-width: 60%; white-space: normal; font: 600 12px/1.4 var(--oa-font-body, inherit); }
 .cs-row-label { color: var(--oa-text); font-size: 12px; line-height: 1.3; }
 .cs-row-control { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .cs-row-control > input, .cs-row-control > select { flex: 1 1 auto; min-width: 0; }
@@ -186,3 +188,7 @@
 
 /* Getalveld met een ongeldige waarde tijdens het typen (wordt niet overgenomen). */
 .calc-workspace input[aria-invalid="true"] { border-color: var(--oa-error) !important; background: var(--oa-error-tint) !important; }
+
+/* Past de balk niet op één regel, dan gaan de knoppen naar de tweede; de namen breken niet. */
+.cs-viewbar { flex-wrap: wrap; row-gap: 4px; }
+.cs-viewtabs button, .cs-viewbar-status { white-space: nowrap; }
